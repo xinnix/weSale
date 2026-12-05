@@ -193,7 +193,6 @@ setting:create / setting:delete    ← 语义不存在
 AI 与自动化               ▾
   LLM 接入                /llm-configs          llmconfig:read
   Agent 配置              /agent-profiles       agentprofile:read
-  接待管线                /agent-pipelines      agentpipeline:read
   定时触发器              /agent-triggers       agenttrigger:read
   工具清单                /agent-tools          agentTools:read ← 独立权限
   知识库                  /knowledge            knowledge:read

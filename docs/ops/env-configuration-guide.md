@@ -52,15 +52,19 @@ WX_PAY_SANDBOX=false
 
 ## LLM（AI 生成）
 
-微信客服自动接待与企微侧边栏 Copilot 的模型配置（OpenAI 兼容接口）：
+> **2026-12-05 起，LLM 密钥/模型的配置入口收敛到管理后台「AI 与自动化 → LLM 接入」页**（多接入多模型，一行一个接入）；平台参数 → AI 参数 只做选择（「对话默认接入」「向量接入」两个下拉）。以下历史环境变量仅在「未选默认接入」时作为只读兜底生效（deprecated，建议配好接入后不再依赖）：
 
 ```bash
+# deprecated：仅未选「对话默认接入」时的兜底（优先级低于 LLM_DEFAULT_CONFIG_ID 指向的接入）
 LLM_API_URL=https://api.deepseek.com/v1
 LLM_API_KEY=your-llm-api-key
 LLM_MODEL=deepseek-chat
-# 可选
 LLM_MAX_HISTORY_MESSAGES=20
 LLM_SYSTEM_PROMPT_OVERRIDE=
+# deprecated：仅未选「向量接入」时的兜底（向量接入在 平台参数 → AI 参数 → 向量检索 选定）
+# EMBEDDING_API_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+# EMBEDDING_API_KEY=your-embedding-key
+# EMBEDDING_MODEL=text-embedding-v3
 ```
 
 ## 文件上传

@@ -349,6 +349,23 @@ admin 信息架构调整，零 schema 变更、零 DB 迁移、页面路由与�
 
 文档：PRD F5 增补「文档导入（F5.1）」小节；backlog F5.1 改「P1 已落地，P2 挂账」。**遗留**：首周阈值 0.8 是运营口径（平台参数默认 0.7，上线首周手动调）；knowledge_docs 列名驼峰（随 ContentAsset 惯例）与 KnowledgeNode.doc_id snake 混存，现状可用；测试导入的文档+48 条留库（admin 可删验证级联）。
 
+### ✅ LLM 配置收敛「接入 + 选择」+ 平台参数接入/业务分区（2026-12-05，用户命题「基础配置和业务配置要拆开——大模型的密钥端口和客服兜底话术不是一个层面；LLM 要简化——接入处配密钥，场景处变成选择：对话选一个大模型、向量化选一个大模型」）
+
+对 11-19「四域 Tab」拍板的延续而非翻案：Tab 结构不动，**Tab 内按 kind 分区**呈现分层。密钥收敛利用既有 `LlmConfig`（LLM 接入页）+ `AgentProfile.llmConfigId`（18 场景选择）骨架，补齐三块：全局默认从裸键变为下拉、向量化从裸键变为下拉、平台参数不再出现任何密钥输入框。
+
+| 任务 | 内容 | 关键产物 |
+| --- | --- | --- |
+| 默认接入单源 | `AgentResolverService.resolveDefaultConnection()`：`LLM_DEFAULT_CONFIG_ID`（SystemSetting）→ LlmConfig 行（enabled+三件套）→ 历史 `LLM_API_URL/KEY/MODEL`（deprecated 只读兼容，17/18 场景未绑定接入的生命线）；命中默认行时 `llmConfigId` 一并解析（成本归因从「不可归因」升级到行级单价）；copilot-llm 内部分析调用同源改造 | `agent-resolver.service.ts` / `copilot-llm.service.ts`（删 SettingsService 依赖） |
+| 向量化绑定 | `EMBEDDING_LLM_CONFIG_ID` → 行连接（模型 = `EMBEDDING_MODEL` 留空用接入默认）→ 历史 `EMBEDDING_*` 三件套兜底；isConfigured/getModel 改 async（同步版缓存生命周期问题不做——绑定行每次直查，一次 PK 查询） | `embedding.service.ts` / `knowledge.service.ts` 4 调用点 |
+| 动态下拉机制 | `SettingFieldDef.optionsFrom?: 'llmConfig'`：后端 getGroupView 就地填充 options（label=name（model），停用项带后缀防已配置值在页面消失），前端 options 渲染机制复用零改动；getGroupView 改 async | `settings-catalog.ts` / `settings.service.ts` / `settings.router.ts` |
+| catalog 重构 | `llm` 组（裸 URL/KEY/MODEL+话术混放）整组替换为「AI 模型接入」组（只含对话默认接入下拉）；`embedding` 组换绑定下拉+模型+维度；业务字段归位 `kf_strategy`（`WX_WORK_KF_AUTO_REPLY`/`LLM_SYSTEM_PROMPT_OVERRIDE`/`LLM_MAX_HISTORY_MESSAGES`，key 不变零数据迁移）；kind 归类纠偏（knowledge_import→business、aibot→system） | `settings-catalog.ts` |
+| 分区呈现 | 四域 Tab 内按 kind 分两段（▍接入与凭据 / ▍业务参数，Divider+副标）；空区不渲染标题 | `GroupCards.tsx` |
+| 成本兜底收编 | 全局兜底单价两 key 删除——**修复实际损坏**：key 在 catalog 与 `llm-usage-agg` 双处均为字面占位符 `{{SECRET_…}}`（建文件时脱敏污染落盘，grep -c 实证；本地库从未配置过=零数据损失）；单价只认 LlmConfig 行级，未配=0 不计成本 | `llm-usage-agg.ts`（+2 路由调用点同步） |
+| 体检引导 | llm_ready：默认绑定有效（报接入名）/ 历史键（报收敛建议）/ 无效绑定（报修复指引）三态；embedding 同构 | `system.router.ts` |
+| 验证 | api 裸 tsc 绿 + 全量 vitest **1174/1174**（+resolver 回退链 6 例 / embedding 配置链 3 例 / 动态下拉 2 例，settings・agg・copilot spec 随签名更新）；admin `tsc -p tsconfig.app.json` 绿；curl 直调 getGroup/saveGroup 回读；浏览器实测：AI 参数两下拉三选项渲染、绑定 Ollama 行落库（与历史全局键 localhost:11434 行为等价收敛，不改变 dev 全切本地约定）、体检三态消息各验一遍（无效绑定→历史键→绑定生效）、四域 Tab 分区渲染；**顺手修**：recommendation spec 两处日期钉死假失败（NOW 固定 2026-11-12 越过 NEW_DAYS 30 天窗口 + 回购文案月份断言，改真实时钟+动态断言）；AI 页横幅文案随结构更新；文档回写：PRD v2.8 版本表 + env-guide LLM 段 deprecated 化 + feature-overview（模块表平台参数/AI 行、2.1 接待管线行改现状、7.1 配置分层链）；system-spec AgentPipeline 行与 admin-menu-ia 接待管线菜单行补撤销标注（11-19 退役漏网） | `agent-resolver.service.spec.ts` / `embedding.service.spec.ts`（新）/ `recommendation.service.spec.ts` / `screenshots/settings-refactor-*.png` ×7 |
+
+零 schema 变更零迁移；回滚=git revert（绑定行残留无害）。**遗留**：生产部署后管理员在 平台参数→AI参数 选一次「对话默认接入」（体检页会引导，不选则历史键继续生效）；`env-configuration-guide.md` LLM 段与本次同步；ChatGPT 式「接入连通性测试按钮」不做（API 报错自明）。相关：[[settings-kind-system-business-split]] [[llm-config-scene-routing]] [[llm-scene-attribution-single-source]] [[ollama-local-llm-switch]] [[embedding-local-ollama]]
+
 ### ✅ 获客入口更名「企微活码/小程序物料」+ 活码 mock 行远端调用守卫（2026-11-19，用户命题「活码管理和增长物料没有展现出小程序和企微，要换个名字；活码停用报 41044 是否与企微配置改造有关」）
 
 41044 诊断：报错来自本地 dev——`live_codes` 仅 seed mock 行（config_id=`mock_cwc_0001/0002`）而平台参数为真实 corp/secret（09-20 已配），停用 `del_contact_way(mock id)` 企微查无此配置；**与当日企微配置改造无关**（活码凭证链路代码未动）。新建报 `Unknown argument welcomeStrategyId`：初判「旧 Prisma Client 不热加载、watch 重启自愈」被同日二次复现推翻——新鲜进程 + 差分探针复现同错，真根因是 **LiveCode 模型缺 `updatedById`**（service 六处写入 + audit 扩展按惯例注入；Prisma create 入参 union 校验失败时误报成 checked 变体首个不认识的 `welcomeStrategyId`，报错参数≠真凶）。修复=补 `updatedById/updatedBy` 迁移 `20261119130910` + audit 扩展改按模型字段能力门控注入（37 个缺字段模型的同款雷一次拆除）；失败单的企微侧配置已被 create 回滚逻辑（`delContactWay`）删除无孤儿。
@@ -430,7 +447,7 @@ admin 信息架构调整，零 schema 变更、零 DB 迁移、页面路由与�
 | 验证               | shared build + 101 用例绿；api 裸 tsc + settings/system 30 用例绿；admin `tsc -p tsconfig.app.json` 绿 + lint 零告警；浏览器实测（Playwright 注入 token）：系统 Tab 10 卡含 kf_access 回调 URL、业务 Tab 9 卡含 kf_strategy 五段、体检页两区分隔、三旧路径重定向全对（截图 `screenshots/settings-system-tab.png`、`settings-business-tab2.png`、`system-health-split.png`）；HMR 瞬态假象一例（跳 /wecom）新 tab 复测不复现 | `screenshots/`                                                                                                                                                  |
 | 文档               | PRD v2.7（版本表）；feature-overview 模块表两行（客服与销售摘客服设置、系统设置改两大 Tab 描述）；wecom-config-consolidation 挂账文档路径引用更新；本台账条目                                                                                                                                                                                                                                                               | `docs/product/prd.md` / `docs/product/feature-overview.md` / `docs/dev/wecom-config-consolidation.md` / 本文件                                                  |
 
-**附带发现提一句不修**：feature-overview.md「AI 与自动化」行仍写「接待管线（图形+YAML 编排）」——11-19 管线退役的文档漏网（该 commit 只回写了 PRD/ROADMAP），待下次触碰该表时顺手清。
+**附带发现提一句不修**：feature-overview.md「AI 与自动化」行仍写「接待管线（图形+YAML 编排）」——11-19 管线退役的文档漏网（该 commit 只回写了 PRD/ROADMAP），待下次触碰该表时顺手清——**2026-12-05 已顺手清**（LLM 配置收敛条目，同清模块表系统设置行「两大 Tab」旧描述、7.1 配置分层链与 2.1 接待管线行、system-spec/admin-menu-ia 管线残留）。
 
 ### ✅ 导航收敛（解散「渠道与集成」）+ 企微影子 Secret 单源化（2026-11-19，用户命题「①企微应用为何单独在渠道集成，能否归系统设置一起配；②员工管理挪客服与销售——员工就是 sidebar 使用者与转接顾问；③收消息/侧边栏登录/应用推送实际是同一个应用，是否归并成一个配置」）
 
