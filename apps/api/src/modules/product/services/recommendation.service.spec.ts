@@ -201,7 +201,9 @@ describe('rankProducts', () => {
 });
 
 describe('RecommendationService', () => {
-  const NOW = new Date('2026-11-12T12:00:00+08:00');
+  // 服务内部 getRecommendations 用真实时钟（new Date()），此处基准必须跟随——
+  // 固定日期会在 createdAt 越过 NEW_DAYS 窗口后永久假失败（2026-12-05 实证）
+  const NOW = new Date();
 
   function buildService(opts: {
     products?: ProductCandidate[];
@@ -322,6 +324,8 @@ describe('RecommendationService', () => {
     });
     const ranked = await svc.getRecommendations('u1', 6);
     expect(ranked[0].reason?.type).toBe('REPURCHASE');
-    expect(ranked[0].reason?.text).toContain('10 月');
+    // 月份随真实时钟动态断言（confirmedAt = now-30d，文案渲染其所在月）
+    const month = confirmedAt.getMonth() + 1;
+    expect(ranked[0].reason?.text).toContain(`${month} 月`);
   });
 });
