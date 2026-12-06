@@ -86,6 +86,18 @@ const PageViewedPayload = z.object({
   utmSource: z.string().max(128).optional(),
   utmMedium: z.string().max(128).optional(),
   utmCampaign: z.string().max(128).optional(),
+  /** 落地页首页 A/B 分组（中间件写入的分组 cookie 值）；未分组的访问不带 */
+  variant: z.string().max(16).optional(),
+});
+
+/** 落地页转化动作（点击 / 播放）：匿名会话无身份键，靠 sessionId 串联 */
+const LandingInteractionPayload = z.object({
+  /** 动作发生时的页面路径 */
+  path: z.string().max(255),
+  /** 点击目标（站内路径 / 锚点 / 外域主机名 / 按钮文字）或视频文件名 */
+  target: z.string().max(255),
+  /** 落地页首页 A/B 分组（中间件写入的分组 cookie 值） */
+  variant: z.string().max(16).optional(),
 });
 
 const ProductViewedPayload = z.object({
@@ -236,6 +248,20 @@ const defs: EventTypeDef[] = [
     source: 'landing',
     description: '落地页浏览（LandingPageView 双写）',
     payloadSchema: PageViewedPayload,
+  },
+  {
+    type: 'behavior.cta_clicked',
+    category: 'behavior',
+    source: 'landing',
+    description: '落地页转化动作点击（链接 / 按钮；只进事件流，不落访问表）',
+    payloadSchema: LandingInteractionPayload,
+  },
+  {
+    type: 'behavior.video_played',
+    category: 'behavior',
+    source: 'landing',
+    description: '落地页介绍视频开始播放（只进事件流，不落访问表）',
+    payloadSchema: LandingInteractionPayload,
   },
   {
     type: 'behavior.product_viewed',
