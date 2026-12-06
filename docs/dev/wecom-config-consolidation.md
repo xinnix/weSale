@@ -11,13 +11,13 @@
 
 ### 2.1 基建(全部现成,新增集成零地基工作)
 
-| 基建                     | 位置                                                                                   | 说明                                                                                                                                                                  |
-| ------------------------ | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 企微 API 单源封装        | `apps/api/src/modules/wecom/services/wecom-api.service.ts`                             | 30+ 端点;token/ticket Redis 缓存(secret 指纹防串用)                                                                                                                   |
-| 4 把企微 secret 全 DB 化 | `infra/shared/src/settings-catalog.ts`(channel/kf/ai 域)                               | 主应用 `WX_WORK_SECRET`、客户联系 `WX_WORK_SIDEBAR_SECRET`、微信客服 `WX_WORK_KF_SECRET`、智能机器人 `WX_WORK_AIBOT_SECRET`;页面在 `/settings/wechat`、`/kf/settings` |
-| 回调验签解密             | `wecom-crypto.service.ts` + `/api/wecom/callback/:configId`、`/api/wechat-kf/callback` | 回调 URL 平台参数页一键复制引导                                                                                                                                       |
-| admin 权限双粒度         | `infra/shared/src/admin-nav.ts`(SSOT)+ `setting:<domain>:read\|update`                 | 新增配置页只需在 ADMIN_NAV/GRANT_GROUPS 声明                                                                                                                          |
-| KF 域包装层              | `apps/api/src/modules/wechat-kf/services/kf-api.service.ts`                            | sendText/Link/BusinessCard/MiniProgram、trans、upgrade_service                                                                                                        |
+| 基建                     | 位置                                                                                   | 说明                                                                                                                                                                                                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 企微 API 单源封装        | `apps/api/src/modules/wecom/services/wecom-api.service.ts`                             | 30+ 端点;token/ticket Redis 缓存(secret 指纹防串用)                                                                                                                                                                                                                    |
+| 4 把企微 secret 全 DB 化 | `infra/shared/src/settings-catalog.ts`(channel/kf/ai 域)                               | 主应用 `WX_WORK_SECRET`、客户联系 `WX_WORK_SIDEBAR_SECRET`、微信客服 `WX_WORK_KF_SECRET`、智能机器人 `WX_WORK_AIBOT_SECRET`;页面在平台参数 `/settings`（2026-12-06 起：企微主应用/侧边栏在「微信生态」Tab，微信客服凭据在「客服接待」Tab，智能机器人在「AI 参数」Tab） |
+| 回调验签解密             | `wecom-crypto.service.ts` + `/api/wecom/callback/:configId`、`/api/wechat-kf/callback` | 回调 URL 平台参数页一键复制引导                                                                                                                                                                                                                                        |
+| admin 权限双粒度         | `infra/shared/src/admin-nav.ts`(SSOT)+ `setting:<domain>:read\|update`                 | 新增配置页只需在 ADMIN_NAV/GRANT_GROUPS 声明                                                                                                                                                                                                                           |
+| KF 域包装层              | `apps/api/src/modules/wechat-kf/services/kf-api.service.ts`                            | sendText/Link/BusinessCard/MiniProgram、trans、upgrade_service                                                                                                                                                                                                         |
 
 ### 2.2 已有写能力(11 类,对应企微后台的这些配置已无需去那边做)
 
@@ -31,14 +31,14 @@ KF 账号增删改、KF 接待人员增删/上下线、企微原生标签字典 
 
 ### A 档:已集成,无需再去企微后台
 
-| 功能                          | 承载                                                                                                                                                                                   |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 全部企微凭据/回调参数         | 平台参数页 `/settings/system`（2026-11-19 起 kf 参数回归平台参数：`/settings/system` 系统参数 Tab 收接入凭据、`/settings/business` 业务参数 Tab 收接待策略；原 `/kf/settings` 已撤销） |
-| 「联系我」活码增删改查        | `/growth/live-code`(码面不变、改配置即换接待成员)                                                                                                                                      |
-| 加好友欢迎语、KF 进会话欢迎语 | API 自动下发(`welcome-message.service.ts` / `send_msg_on_event`);**与企微后台原生欢迎语互斥,那边必须关**(见 §五)                                                                       |
-| 朋友圈发表、计划群发          | `/content`(ContentTask)、`/moment`、`/campaign`(成员客户端确认制)                                                                                                                      |
-| KF 会话转接/接管/回收         | `/kf/sessions`(trans/接单/结束状态机)                                                                                                                                                  |
-| 客户打标(已有标签)            | `mark_tags` 双写(自有 `Contact.tags` 为 SSOT)                                                                                                                                          |
+| 功能                          | 承载                                                                                                                                                                                                                                                        |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 全部企微凭据/回调参数         | 平台参数页 `/settings`（2026-12-06 起五 Tab：「微信生态」收渠道凭据、「客服接待」收微信客服接入与策略/话术/合规/媒体回执；2026-11-19 系统/业务两 Tab 试验期的 `/settings/system`、`/settings/business` 已重定向回总览与业务规则；原 `/kf/settings` 已撤销） |
+| 「联系我」活码增删改查        | `/growth/live-code`(码面不变、改配置即换接待成员)                                                                                                                                                                                                           |
+| 加好友欢迎语、KF 进会话欢迎语 | API 自动下发(`welcome-message.service.ts` / `send_msg_on_event`);**与企微后台原生欢迎语互斥,那边必须关**(见 §五)                                                                                                                                            |
+| 朋友圈发表、计划群发          | `/content`(ContentTask)、`/moment`、`/campaign`(成员客户端确认制)                                                                                                                                                                                           |
+| KF 会话转接/接管/回收         | `/kf/sessions`(trans/接单/结束状态机)                                                                                                                                                                                                                       |
+| 客户打标(已有标签)            | `mark_tags` 双写(自有 `Contact.tags` 为 SSOT)                                                                                                                                                                                                               |
 
 ### B 档:可集成(有官方 API),按优先级
 
