@@ -76,8 +76,12 @@
 | lifecycle.friend_added        | lifecycle    | wecom       | 企微加好友回调（活码归因/欢迎语入口，dedupeKey 按日桶防 5s 重试双计，次日重加不拦） |
 | touch.message_sent            | touch        | copilot     | 侧边栏 SendEvent 上报（人工确认后）                                                 |
 | behavior.page_viewed          | behavior     | landing     | 落地页埋点（匿名，sessionId 串联）                                                  |
+| behavior.cta_clicked          | behavior     | landing     | 落地页转化动作点击（链接 / 按钮；只进事件流，不落访问表）                           |
+| behavior.video_played         | behavior     | landing     | 落地页介绍视频开始播放（只进事件流，不落访问表）                                    |
 
 注：identity/risk 类尚未产生实际事件（身份融合/风险事件 V2+）；lifecycle 已有 friend_added。
+landing 的 behavior.\* 事件 payload 可带 `variant`（a / b，首页 A/B 分组，分组在 `apps/landing/src/middleware.ts`）；
+点击 / 播放只进事件流，访问表 `landing_page_views` 的 PV 口径不混入点击。
 
 ## 三、技术集成
 
