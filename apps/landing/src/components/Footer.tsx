@@ -1,3 +1,5 @@
+import { AbNavLinks, HOME_SECTION_NAV_B } from '@/components/AbNav';
+
 const FOOTER_NAV = [
   { href: '/#paradigm', label: '新范式' },
   { href: '/#architecture', label: '系统架构' },
@@ -42,11 +44,12 @@ export default function Footer() {
             className="flex flex-wrap items-center gap-x-4 gap-y-3 text-xs text-ink-soft sm:gap-x-5"
             aria-label="页脚导航"
           >
-            {FOOTER_NAV.map((item) => (
-              <a key={item.label} href={item.href} className="transition-colors hover:text-accent">
-                {item.label}
-              </a>
-            ))}
+            {/* 章节链接随访客分组切换：B 组访客看到的是老板的一天那几章 */}
+            <AbNavLinks
+              a={FOOTER_NAV}
+              b={HOME_SECTION_NAV_B}
+              className="transition-colors hover:text-accent"
+            />
             <span aria-hidden className="mx-1 h-3 w-px bg-canvas-border" />
             {FOOTER_PAGE_NAV.map((item) => (
               <a

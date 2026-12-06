@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useWechatKf } from '@/hooks/useWechatKf';
 import LogoMark from '@/components/LogoMark';
+import { AbNavLinks, HOME_SECTION_NAV_B } from '@/components/AbNav';
 
 /** 首页内锚点分栏：思考/企业主页是独立页面，不与分栏混排 */
 const SECTION_NAV = [
@@ -100,15 +101,12 @@ export default function Header() {
           className="hidden items-center gap-7 text-sm tracking-wide text-ink-soft md:flex"
           aria-label="主导航"
         >
-          {SECTION_NAV.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="py-1 transition-colors hover:text-accent"
-            >
-              {item.label}
-            </a>
-          ))}
+          {/* 章节分栏随访客分组切换：B 组访客看到的是老板的一天那几章 */}
+          <AbNavLinks
+            a={SECTION_NAV}
+            b={HOME_SECTION_NAV_B}
+            className="py-1 transition-colors hover:text-accent"
+          />
           <span aria-hidden className="h-4 w-px bg-canvas-border" />
           {PAGE_NAV.map((item) => (
             <a
@@ -200,16 +198,12 @@ export default function Header() {
               </button>
             </div>
             <nav className="flex flex-col px-6 pb-10 pt-2" aria-label="移动导航">
-              {SECTION_NAV.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setDrawerOpen(false)}
-                  className="border-b border-canvas-border py-3.5 text-base text-ink-soft transition-colors hover:text-accent"
-                >
-                  {item.label}
-                </a>
-              ))}
+              <AbNavLinks
+                a={SECTION_NAV}
+                b={HOME_SECTION_NAV_B}
+                className="border-b border-canvas-border py-3.5 text-base text-ink-soft transition-colors hover:text-accent"
+                onNavigate={() => setDrawerOpen(false)}
+              />
               <span aria-hidden className="my-2 h-px bg-canvas-border" />
               {PAGE_NAV.map((item) => (
                 <a

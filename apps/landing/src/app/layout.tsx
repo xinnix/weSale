@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { TrackInteractions } from '@/components/TrackInteractions';
 import './globals.css';
 
 export const viewport: Viewport = {
@@ -52,12 +53,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="zh-CN">
       <head>
         <link rel="icon" href="/icon.png" type="image/png" />
+        {/* 首页 A/B：首屏渲染前把分组 cookie 写到 <html data-ab-home>，导航分栏据此显隐（不等 hydration，不闪屏） */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var m=document.cookie.match(/(?:^|;\\s*)wesale_ab_home=([ab])(?:;|$)/);if(m)document.documentElement.setAttribute('data-ab-home',m[1])}catch(e){}`,
+          }}
+        />
         <noscript>
           {/* 滚动渐入依赖 JS：无 JS 环境下内容直接可见 */}
           <style>{`.reveal-item,.reveal-stagger>*{opacity:1;transform:none}`}</style>
         </noscript>
       </head>
-      <body className="flex min-h-screen flex-col">{children}</body>
+      <body className="flex min-h-screen flex-col">
+        {/* 全站点击 / 播放埋点：事件委托，不改任何业务组件 */}
+        <TrackInteractions />
+        {children}
+      </body>
     </html>
   );
 }

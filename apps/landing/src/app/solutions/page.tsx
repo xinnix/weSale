@@ -1,8 +1,10 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CtaSection from '@/components/CtaSection';
 import ScenarioExplorer from '@/components/ScenarioExplorer';
+import { TrackPageView } from '@/components/TrackPageView';
 
 export const metadata: Metadata = {
   title: '行业方案 — 如故 Remo',
@@ -13,6 +15,9 @@ export const metadata: Metadata = {
 export default function SolutionsPage() {
   return (
     <>
+      <Suspense fallback={null}>
+        <TrackPageView />
+      </Suspense>
       <Header />
       <main className="w-full flex-1">
         {/* 页头 */}

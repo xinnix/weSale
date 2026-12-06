@@ -1,9 +1,11 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CtaSection from '@/components/CtaSection';
 import RoiCalculator from '@/components/RoiCalculator';
 import RoiVideo from '@/components/RoiVideo';
+import { TrackPageView } from '@/components/TrackPageView';
 
 /**
  * 收益卡的机制句必须对应 HighlightsSection 里真实存在的能力，禁止无中生有。
@@ -46,6 +48,9 @@ export const metadata: Metadata = {
 export default function BenefitsPage() {
   return (
     <>
+      <Suspense fallback={null}>
+        <TrackPageView />
+      </Suspense>
       <Header />
       <main className="w-full flex-1">
         {/* 页头 */}

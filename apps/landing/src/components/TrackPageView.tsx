@@ -2,60 +2,30 @@
 
 import { useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { getOrCreateSessionId, readAbVariant, sendTrack } from '@/lib/track';
 
-const SESSION_KEY = 'wesale_sid';
+type Props = {
+  /**
+   * 页面实际渲染的分组。首页 B 组由页面显式声明（以渲染结果为准）；
+   * 其余页面不传，回落到分组 cookie——访客从哪一版首页过来，就记到哪一组。
+   */
+  variant?: string;
+};
 
-function getOrCreateSessionId(): string {
-  if (typeof window === 'undefined') return '';
-  try {
-    let sid = sessionStorage.getItem(SESSION_KEY);
-    if (!sid) {
-      sid = crypto.randomUUID();
-      sessionStorage.setItem(SESSION_KEY, sid);
-    }
-    return sid;
-  } catch {
-    return '';
-  }
-}
-
-export function TrackPageView() {
+export function TrackPageView({ variant }: Props = {}) {
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    const utmSource = searchParams.get('utm_source');
-    const utmMedium = searchParams.get('utm_medium');
-    const utmCampaign = searchParams.get('utm_campaign');
-
-    const sid = getOrCreateSessionId();
-    const payload: Record<string, string | null> = {
+    sendTrack({
       path: window.location.pathname,
       referrer: document.referrer || null,
-      utmSource,
-      utmMedium,
-      utmCampaign,
-      sessionId: sid,
-    };
-
-    const endpoint = process.env.NEXT_PUBLIC_TRACK_ENDPOINT || '/api/landing/track';
-    const url = endpoint.startsWith('http') ? endpoint : `${window.location.origin}${endpoint}`;
-
-    const body = JSON.stringify(payload);
-    // sendBeacon for reliability on unload; fall back to fetch
-    if (navigator.sendBeacon) {
-      const blob = new Blob([body], { type: 'application/json' });
-      const queued = navigator.sendBeacon(url, blob);
-      if (queued) return;
-    }
-    fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body,
-      keepalive: true,
-    }).catch(() => {
-      // silent fail — tracking must not break the page
+      utmSource: searchParams.get('utm_source'),
+      utmMedium: searchParams.get('utm_medium'),
+      utmCampaign: searchParams.get('utm_campaign'),
+      sessionId: getOrCreateSessionId(),
+      variant: variant ?? readAbVariant(),
     });
-  }, [searchParams]);
+  }, [searchParams, variant]);
 
   return null;
 }
