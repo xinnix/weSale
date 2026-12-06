@@ -17,6 +17,18 @@ const { Title, Text } = Typography;
 
 type RangeDay = 7 | 14 | 30;
 
+/** 与 API LandingTrackService.getAbTest 的单组返回对齐（AppRouter 类型在 admin 侧为 unknown） */
+type AbVariantStats = {
+  homeVisitors: number;
+  videoPlays: number;
+  clicks: number;
+  calcClicks: number;
+  benefitsVisitors: number;
+  solutionsClicks: number;
+  solutionsVisitors: number;
+  experienceClicks: number;
+};
+
 export function LandingStatsPage() {
   const [days, setDays] = useState<RangeDay>(7);
   // AppRouter 类型在 monorepo 中暂为 unknown（已知问题），这里通过 any 转发到 tRPC proxy
@@ -46,13 +58,44 @@ export function LandingStatsPage() {
     refetchInterval: 60_000,
   });
 
+  const abTest = useQuery({
+    queryKey: ['landingStats', 'abTest', days],
+    queryFn: () => trpc.landingStats.abTest.query({ days }),
+    refetchInterval: 60_000,
+  });
+
   const isLoading =
-    overview.isLoading || timeSeries.isLoading || topPaths.isLoading || topSources.isLoading;
+    overview.isLoading ||
+    timeSeries.isLoading ||
+    topPaths.isLoading ||
+    topSources.isLoading ||
+    abTest.isLoading;
 
   const chartData = useMemo(
     () => (timeSeries.data || []).map((d) => ({ date: d.date.slice(5), PV: d.pv, UV: d.uv })),
     [timeSeries.data],
   );
+
+  const abRows = useMemo(() => {
+    const data = abTest.data as { a?: AbVariantStats; b?: AbVariantStats } | undefined;
+    const rate = (num: number, den: number) =>
+      den > 0 ? `${((num / den) * 100).toFixed(1)}%` : '-';
+    return (['a', 'b'] as const).map((variant) => {
+      const s = data?.[variant];
+      const home = s?.homeVisitors ?? 0;
+      return {
+        variant,
+        label: variant === 'a' ? 'A · 原首页' : 'B · 老板的一天',
+        homeVisitors: home,
+        videoPlays: s?.videoPlays ?? 0,
+        calcClicks: s?.calcClicks ?? 0,
+        benefitsVisitors: s?.benefitsVisitors ?? 0,
+        benefitsRate: rate(s?.benefitsVisitors ?? 0, home),
+        experienceClicks: s?.experienceClicks ?? 0,
+        solutionsVisitors: s?.solutionsVisitors ?? 0,
+      };
+    });
+  }, [abTest.data]);
 
   return (
     <div style={{ padding: 24 }}>
@@ -194,6 +237,31 @@ export function LandingStatsPage() {
             </Card>
           </Col>
         </Row>
+
+        <Card title="首页 A/B 实验（按分组）" style={{ marginTop: 16 }}>
+          <Table
+            size="small"
+            dataSource={abRows}
+            rowKey="variant"
+            pagination={false}
+            columns={[
+              { title: '分组', dataIndex: 'label' },
+              { title: '首页访客', dataIndex: 'homeVisitors', width: 100, align: 'right' },
+              { title: '视频播放', dataIndex: 'videoPlays', width: 90, align: 'right' },
+              { title: '点击算账', dataIndex: 'calcClicks', width: 90, align: 'right' },
+              { title: '到达算账页', dataIndex: 'benefitsVisitors', width: 110, align: 'right' },
+              { title: '算账页到达率', dataIndex: 'benefitsRate', width: 120, align: 'right' },
+              { title: '进入体验区', dataIndex: 'experienceClicks', width: 110, align: 'right' },
+              { title: '进入行业方案', dataIndex: 'solutionsVisitors', width: 120, align: 'right' },
+            ]}
+            locale={{ emptyText: <Empty description="暂无分组数据" /> }}
+          />
+          <Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 12 }}>
+            访客首次打开首页时按 cookie 五五分组，30 天内保持同一版；爬虫固定看 A 组、不计入。到达率
+            = 打开过算账页的访客 ÷
+            首页访客。样本小的时候差异没有统计意义——每组至少几百访客再下结论。
+          </Text>
+        </Card>
       </Spin>
     </div>
   );
