@@ -880,6 +880,7 @@ export const SETTING_GROUPS: SettingGroupDef[] = [
         isSecret: false,
         placeholder: 'oss-cn-hangzhou',
         optional: true,
+        help: '填区域 ID（如 oss-cn-beijing），不要带 .aliyuncs.com 后缀',
       },
       {
         key: 'OSS_ENDPOINT',
