@@ -3,6 +3,18 @@ import { PrismaService } from '../../../prisma/prisma.service';
 import { EventService } from '../../event/services/event.service';
 import { createHash } from 'crypto';
 
+/** /landing/track 接受的事件类型：访问落访问表；点击 / 播放只进统一事件流 */
+export const LANDING_TRACK_EVENTS = ['page_view', 'cta_click', 'video_play'] as const;
+export type LandingTrackEvent = (typeof LANDING_TRACK_EVENTS)[number];
+
+type AbVariant = 'a' | 'b';
+
+const AB_EVENT_TYPES = [
+  'behavior.page_viewed',
+  'behavior.cta_clicked',
+  'behavior.video_played',
+] as const;
+
 @Injectable()
 export class LandingTrackService {
   private readonly logger = new Logger(LandingTrackService.name);
@@ -13,7 +25,7 @@ export class LandingTrackService {
     private readonly eventService?: EventService,
   ) {}
 
-  async recordView(input: {
+  async track(input: {
     path: string;
     referrer?: string | null;
     utmSource?: string | null;
@@ -22,6 +34,9 @@ export class LandingTrackService {
     sessionId?: string | null;
     userAgent?: string | null;
     ip?: string | null;
+    event?: LandingTrackEvent;
+    target?: string | null;
+    variant?: string | null;
   }) {
     const path = (input.path || '/').slice(0, 255);
     const referrer = (input.referrer || null)?.slice(0, 512) || null;
@@ -29,6 +44,9 @@ export class LandingTrackService {
     const utmMedium = (input.utmMedium || null)?.slice(0, 128) || null;
     const utmCampaign = (input.utmCampaign || null)?.slice(0, 128) || null;
     const userAgent = (input.userAgent || null)?.slice(0, 512) || null;
+    const target = (input.target || null)?.slice(0, 255) || null;
+    const variant: AbVariant | undefined =
+      input.variant === 'a' || input.variant === 'b' ? input.variant : undefined;
 
     const sessionId =
       input.sessionId?.slice(0, 64) ||
@@ -36,6 +54,19 @@ export class LandingTrackService {
     const ipHash = input.ip ? this.hashIp(input.ip) : null;
 
     try {
+      if (input.event && input.event !== 'page_view') {
+        // 行为事件只进统一事件流：匿名会话没有身份键，也不该落访问表——PV 口径不能被点击污染。
+        // 没有目标的点击无从聚合，直接丢弃。
+        if (target) {
+          await this.eventService?.emit({
+            type: input.event === 'cta_click' ? 'behavior.cta_clicked' : 'behavior.video_played',
+            sessionId,
+            payload: { path, target, variant },
+          });
+        }
+        return;
+      }
+
       const view = await this.prisma.landingPageView.create({
         data: {
           path,
@@ -58,11 +89,12 @@ export class LandingTrackService {
           utmSource: utmSource ?? undefined,
           utmMedium: utmMedium ?? undefined,
           utmCampaign: utmCampaign ?? undefined,
+          variant,
         },
         occurredAt: view.createdAt,
       });
     } catch (err) {
-      this.logger.warn(`Failed to record page view: ${(err as Error).message}`);
+      this.logger.warn(`Failed to record landing event: ${(err as Error).message}`);
     }
   }
 
@@ -151,6 +183,67 @@ export class LandingTrackService {
       .map(([source, v]) => ({ source, pv: v.pv, uv: v.uvSet.size }))
       .sort((a, b) => b.pv - a.pv)
       .slice(0, limit);
+  }
+
+  /**
+   * 首页 A/B 实验：按分组聚合「首页访客 → 转化动作」。
+   * 数据源是统一事件流而不是访问表——访问表没有分组列，且它的 PV 口径不能混进点击。
+   * 只认 source=landing（小程序端也能上报 behavior.* 事件，不混进来）。
+   */
+  async getAbTest(since: Date) {
+    const rows = await this.prisma.event.findMany({
+      where: { source: 'landing', type: { in: [...AB_EVENT_TYPES] }, occurredAt: { gte: since } },
+      select: { type: true, sessionId: true, payload: true },
+    });
+
+    const empty = () => ({
+      home: new Set<string>(),
+      benefits: new Set<string>(),
+      solutions: new Set<string>(),
+      videoPlays: 0,
+      calcClicks: 0,
+      solutionsClicks: 0,
+      experienceClicks: 0,
+      clicks: 0,
+    });
+    const acc: Record<AbVariant, ReturnType<typeof empty>> = { a: empty(), b: empty() };
+
+    for (const r of rows) {
+      const p = (r.payload ?? {}) as Record<string, unknown>;
+      if (p.variant !== 'a' && p.variant !== 'b') continue;
+      const sid = r.sessionId || '';
+      const path = typeof p.path === 'string' ? p.path : '';
+      const target = typeof p.target === 'string' ? p.target : '';
+      const a = acc[p.variant];
+
+      // 首页访客 = 在首页有过任何访问或动作的会话。访问事件是 best-effort 写入，
+      // 只认访问事件的话，丢了访问的会话会出现「有转化、没访客」，把到达率抬高。
+      if (path === '/') a.home.add(sid);
+
+      if (r.type === 'behavior.page_viewed') {
+        if (path.startsWith('/benefits')) a.benefits.add(sid);
+        else if (path.startsWith('/solutions')) a.solutions.add(sid);
+      } else if (r.type === 'behavior.video_played') {
+        a.videoPlays += 1;
+      } else {
+        a.clicks += 1;
+        if (target.startsWith('/benefits')) a.calcClicks += 1;
+        else if (target.startsWith('/solutions')) a.solutionsClicks += 1;
+        else if (target.startsWith('#experience')) a.experienceClicks += 1;
+      }
+    }
+
+    const out = (a: ReturnType<typeof empty>) => ({
+      homeVisitors: a.home.size,
+      videoPlays: a.videoPlays,
+      clicks: a.clicks,
+      calcClicks: a.calcClicks,
+      benefitsVisitors: a.benefits.size,
+      solutionsClicks: a.solutionsClicks,
+      solutionsVisitors: a.solutions.size,
+      experienceClicks: a.experienceClicks,
+    });
+    return { a: out(acc.a), b: out(acc.b) };
   }
 
   private normalizeReferrer(referrer: string | null): string | null {

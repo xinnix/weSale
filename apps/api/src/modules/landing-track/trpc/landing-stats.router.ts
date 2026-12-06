@@ -38,4 +38,9 @@ export const landingStatsRouter = {
     const days = getDays(input);
     return getService(ctx).getTopSources(sinceDate(days), 5);
   }),
+
+  abTest: readStats.input(rangeSchema.optional()).query(async ({ ctx, input }) => {
+    const days = getDays(input);
+    return getService(ctx).getAbTest(sinceDate(days));
+  }),
 };
