@@ -284,7 +284,7 @@ class AliyunOssStrategy implements IFileStorage {
     const accessKeyId = settings.get('OSS_ACCESS_KEY_ID');
     const accessKeySecret = settings.get('OSS_ACCESS_KEY_SECRET');
     const bucket = settings.get('OSS_BUCKET');
-    const region = settings.get('OSS_REGION') ?? 'oss-cn-hangzhou';
+    const region = this.normalizeRegion(settings.get('OSS_REGION') ?? 'oss-cn-hangzhou');
 
     if (!accessKeyId || !accessKeySecret || !bucket) {
       const missing = [];
@@ -301,12 +301,39 @@ class AliyunOssStrategy implements IFileStorage {
       // Endpoint 选填：缺省时 SDK 按 region 派生（https://{region}.aliyuncs.com），
       // 与平台参数页「可选，默认按 Region 拼接」的承诺一致
       ...(endpoint ? { endpoint } : {}),
+      // 落库 URL 与签名 URL 统一 https（SDK 默认 http 会产出混合内容被浏览器拦截的签名链接）
+      secure: true,
       accessKeyId,
       accessKeySecret,
       bucket,
     });
 
     this.bucket = bucket;
+  }
+
+  /**
+   * Region 归一化：宽容「oss-cn-beijing.aliyuncs.com」这类误填完整域名的写法。
+   * 必须归一的原因：填了 Endpoint 时 SDK 走 endpoint 分支、不再校验 region，
+   * 错误值会静默流入落库 URL 拼接，产出 `bucket.oss-cn-beijing.aliyuncs.com.aliyuncs.com`
+   * 形状的双域名死链（2026-12-06 生产实例）。
+   */
+  private normalizeRegion(raw: string): string {
+    const region = raw
+      .trim()
+      .replace(/^https?:\/\//i, '')
+      .replace(/\.aliyuncs\.com(\/)?$/i, '')
+      .replace(/\/+$/, '');
+    if (!/^[a-zA-Z0-9_-]+$/.test(region)) {
+      throw new Error(
+        `OSS_REGION 格式不正确：「${raw}」。请填区域 ID（如 oss-cn-beijing），不要带 .aliyuncs.com 后缀（管理后台 → 平台参数 → 文件存储）`,
+      );
+    }
+    return region;
+  }
+
+  /** 对外访问基址：与 SDK 实际请求 host 同源（getReqUrl 的 `${bucket}.${endpoint.host}` 规则） */
+  private publicBaseUrl(): string {
+    return `https://${this.bucket}.${this.client.options.endpoint.host}`;
   }
 
   async upload(file: UploadedFile, dirPath: string): Promise<UploadResult> {
@@ -324,8 +351,8 @@ class AliyunOssStrategy implements IFileStorage {
       },
     });
 
-    // 返回 OSS URL
-    const url = `https://${this.bucket}.${this.client.options.region}.aliyuncs.com/${objectName}`;
+    // 返回 OSS URL（与 SDK 实际上传位置同源，勿按 region 手拼——region 误填域名时会产出双域名死链）
+    const url = `${this.publicBaseUrl()}/${objectName}`;
 
     return {
       url,
@@ -411,7 +438,7 @@ class AliyunOssStrategy implements IFileStorage {
         expiration,
         bucket: this.bucket,
         region: this.client.options.region,
-        endpoint: `https://${this.bucket}.${this.client.options.region}.aliyuncs.com`,
+        endpoint: this.publicBaseUrl(),
         policy: policyBase64,
         signature,
         xOssSignatureVersion: 'OSS_POST_POLICY', // 标记使用 Post Policy
