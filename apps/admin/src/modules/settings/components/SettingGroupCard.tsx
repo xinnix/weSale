@@ -146,7 +146,7 @@ export const SettingGroupCard = ({ group, sections, extraContent }: SettingGroup
       return (
         <Select
           value={displayValue(f) || undefined}
-          onChange={(v: string) => setEdit(f.key, v)}
+          onChange={(v) => setEdit(f.key, v ?? '')}
           options={f.options}
           placeholder={f.placeholder ?? '请选择'}
           allowClear

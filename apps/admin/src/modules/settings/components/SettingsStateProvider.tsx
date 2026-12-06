@@ -59,15 +59,28 @@ export const SettingsStateProvider = ({ children }: { children: ReactNode }) => 
       const group = groups.find((g) => g.key === groupKey);
       if (!group) return;
       const values: Record<string, string> = {};
+      const clearKeys: string[] = [];
       for (const field of group.fields) {
         if (field.derivedOnly) continue;
-        if (edits[field.key] !== undefined) {
-          values[field.key] = edits[field.key];
+        const edit = edits[field.key];
+        if (edit === undefined) continue;
+        if (field.isSecret) {
+          // 敏感项留空 = 不修改（掩码展示下的既有语义）
+          if (edit !== '') values[field.key] = edit;
+        } else if (edit === '') {
+          // 普通字段清空 = 清除已存值（后端删 DB 行，读取回落 env/派生兜底）
+          clearKeys.push(field.key);
+        } else {
+          values[field.key] = edit;
         }
       }
       setSavingGroup(groupKey);
       try {
-        const { fields } = await trpcClient.settings.saveGroup.mutate({ group: groupKey, values });
+        const { fields } = await trpcClient.settings.saveGroup.mutate({
+          group: groupKey,
+          values,
+          clearKeys,
+        });
         setGroups((prev) => prev.map((g) => (g.key === groupKey ? { ...g, fields } : g)));
         if (groupKey === 'base') {
           setPublicOrigin(
@@ -77,6 +90,7 @@ export const SettingsStateProvider = ({ children }: { children: ReactNode }) => 
         setEdits((prev) => {
           const next = { ...prev };
           for (const key of Object.keys(values)) delete next[key];
+          for (const key of clearKeys) delete next[key];
           return next;
         });
         message.success(`「${group.label}」已保存，改动即时生效`);
