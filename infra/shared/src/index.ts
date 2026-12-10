@@ -2785,21 +2785,26 @@ export function parseCustomerProfileUpdate(data: unknown): CustomerProfileUpdate
 // ContactMemory Schemas（管理端/侧边栏人工写入）
 // ============================================
 
-/** 管理端/侧边栏保存记忆（人工条目自动上锁，LLM 不可覆盖） */
-export const SaveContactMemorySchema = z.object({
-  contactId: z.string().min(1),
-  id: z.string().optional(), // 有 = 编辑既有条目
-  type: ContactMemoryTypeSchema,
-  subject: z
-    .string()
-    .transform((s) => s.trim().slice(0, 12))
-    .refine((s) => s.length > 0, '主题词不能为空'),
-  content: z
-    .string()
-    .transform((s) => s.trim().slice(0, 200))
-    .refine((s) => s.length > 0, '内容不能为空'),
-  confidence: z.number().min(0).max(1).optional(),
-});
+/** 管理端/侧边栏保存记忆（人工条目自动上锁，LLM 不可覆盖）；contactId/userId 双轨主体二选一 */
+export const SaveContactMemorySchema = z
+  .object({
+    contactId: z.string().min(1).optional(), // 企微联系人维度主体
+    userId: z.string().min(1).optional(), // 商城 User 维度主体（双轨；与 contactId 二选一）
+    id: z.string().optional(), // 有 = 编辑既有条目
+    type: ContactMemoryTypeSchema,
+    subject: z
+      .string()
+      .transform((s) => s.trim().slice(0, 12))
+      .refine((s) => s.length > 0, '主题词不能为空'),
+    content: z
+      .string()
+      .transform((s) => s.trim().slice(0, 200))
+      .refine((s) => s.length > 0, '内容不能为空'),
+    confidence: z.number().min(0).max(1).optional(),
+  })
+  .refine((v) => Boolean(v.contactId || v.userId), {
+    message: 'contactId 与 userId 必须二选一',
+  });
 export type SaveContactMemoryInput = z.infer<typeof SaveContactMemorySchema>;
 
 /** tRPC update 沿用的记忆字段校验（编辑既有条目） */

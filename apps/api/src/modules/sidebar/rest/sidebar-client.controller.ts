@@ -435,21 +435,32 @@ export class SidebarClientController {
     'AUTHORIZATION',
   ];
 
-  /** externalUserId → contactId（unique 优先，openId 同体系回退，对齐 getProfile） */
-  private async resolveContactId(externalUserId: string): Promise<string> {
+  /** externalUserId → Contact 行（unique 优先，openId 同体系回退，对齐 getProfile） */
+  private async resolveContact(externalUserId: string) {
     const contact =
       (await this.prisma.contact.findUnique({ where: { externalUserId } })) ??
       (await this.prisma.contact.findFirst({ where: { openId: externalUserId } }));
     if (!contact) throw new NotFoundException('客户档案不存在');
-    return contact.id;
+    return contact;
   }
 
-  /** 跨客户写防护：memoryId 必须归属当前解析出的客户 */
-  private async assertMemoryInScope(memoryId: string, contactId: string): Promise<void> {
+  /**
+   * 跨客户写防护：memoryId 必须归属当前解析出的客户——contactId 直挂，
+   * 或该行挂在此 Contact 关联的商城 User 上（双轨并集展示的行可管理）。
+   * 校验通过返回行（编辑时按行自身维度路由写入主体）。
+   */
+  private async assertMemoryInScope(
+    memoryId: string,
+    contact: { id: string; userId: string | null },
+  ) {
     const row = await this.prisma.contactMemory.findUnique({ where: { id: memoryId } });
-    if (!row || row.contactId !== contactId) {
+    if (
+      !row ||
+      (row.contactId !== contact.id && (!contact.userId || row.userId !== contact.userId))
+    ) {
       throw new NotFoundException('记忆不存在');
     }
+    return row;
   }
 
   /** 新建/编辑记忆（人工条目自动上锁，免疫 AI 覆盖） */
@@ -471,11 +482,16 @@ export class SidebarClientController {
     if (!SidebarClientController.MEMORY_TYPES.includes(body.type)) {
       throw new BadRequestException('非法记忆类型');
     }
-    const contactId = await this.resolveContactId(body.externalUserId);
-    if (body.memoryId) await this.assertMemoryInScope(body.memoryId, contactId);
+    const contact = await this.resolveContact(body.externalUserId);
+    // 编辑既有行：按行自身维度路由（user 维度行改写仍落 user 维度）
+    const dimension = body.memoryId
+      ? await this.assertMemoryInScope(body.memoryId, contact).then((row) =>
+          row.userId ? { userId: row.userId } : { contactId: row.contactId! },
+        )
+      : { contactId: contact.id };
     return this.contactMemory.upsertManual(
       {
-        contactId,
+        ...dimension,
         id: body.memoryId,
         type: body.type as never,
         subject: body.subject.trim().slice(0, 12),
@@ -489,8 +505,8 @@ export class SidebarClientController {
   @Post('memories/:id/confirm')
   async confirmMemory(@Param('id') id: string, @Body() body: { externalUserId?: string }) {
     if (!body?.externalUserId) throw new BadRequestException('缺少 externalUserId');
-    const contactId = await this.resolveContactId(body.externalUserId);
-    await this.assertMemoryInScope(id, contactId);
+    const contact = await this.resolveContact(body.externalUserId);
+    await this.assertMemoryInScope(id, contact);
     return this.contactMemory.confirm(id);
   }
 
@@ -498,8 +514,8 @@ export class SidebarClientController {
   @Post('memories/:id/delete')
   async deleteMemory(@Param('id') id: string, @Body() body: { externalUserId?: string }) {
     if (!body?.externalUserId) throw new BadRequestException('缺少 externalUserId');
-    const contactId = await this.resolveContactId(body.externalUserId);
-    await this.assertMemoryInScope(id, contactId);
+    const contact = await this.resolveContact(body.externalUserId);
+    await this.assertMemoryInScope(id, contact);
     return this.contactMemory.remove(id);
   }
 }

@@ -294,6 +294,8 @@ describe('customer-profile.service', () => {
     // resolveContact 拿到有旧画像的 contact（有素材）；persist 读 tags 拿到预置标签
     prisma.contact.findUnique
       .mockResolvedValueOnce(makeContact({ profileSummary: '旧画像' }))
+      // 第二次 = listInjectable 双轨探查（contact.userId），消耗掉避免顶位 tags 读取
+      .mockResolvedValueOnce(makeContact({ profileSummary: '旧画像' }))
       .mockResolvedValueOnce(
         makeContact({
           profileSummary: '旧画像',

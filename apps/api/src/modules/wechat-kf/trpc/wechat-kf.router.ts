@@ -670,6 +670,7 @@ const contactMemoryRouter = createCrudRouterWithCustom(
         return getContactMemoryService().upsertManual(
           {
             contactId: input.contactId,
+            userId: input.userId,
             id: input.id,
             type: input.type,
             subject: input.subject,

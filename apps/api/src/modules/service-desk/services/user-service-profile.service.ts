@@ -58,13 +58,8 @@ export class UserServiceProfileService {
         row?.preferences ? UserServicePreferencesSchema.safeParse(row.preferences) : null,
       );
       if (!contactRows) {
-        contactRows = await this.prisma.contact
-          .findMany({
-            where: { userId },
-            select: { memories: true },
-          })
-          .then((contacts) => contacts.flatMap((c) => c.memories))
-          .catch(() => undefined);
+        // 双轨并集（记忆跟着「人」走）：userId 直挂 ∪ 名下全部 Contact 行，ACTIVE/待确认口径
+        contactRows = await this.contactMemory.listInjectableForUser(userId).catch(() => undefined);
       }
     }
 
