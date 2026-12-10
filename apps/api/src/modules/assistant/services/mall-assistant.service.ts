@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ForbiddenException,
+  HttpStatus,
+  HttpException,
   Injectable,
   Logger,
   NotFoundException,
@@ -21,6 +23,7 @@ import { ProductContextProvider, MallContextRef } from './context-provider';
 import { MallLlmKernel } from './mall-llm-kernel';
 import { UserServiceProfileService } from '../../service-desk/services/user-service-profile.service';
 import { MallAgentService } from './mall-agent.service';
+import { LlmClientService } from '../../../shared/services/llm-client.service';
 
 // ─── 入参契约（REST 手动校验；小程序端不入 tRPC 强类型体系） ─────────────
 
@@ -80,6 +83,7 @@ export class MallAssistantService {
     kernel: MallLlmKernel,
     agent: MallAgentService,
     private readonly userServiceProfile: UserServiceProfileService,
+    private readonly llm: LlmClientService,
   ) {
     // mall 通道引擎装配（KF 侧同构：createKfConversationEngine 工厂在 wechat-kf）
     this.engine = new ConversationEngine({
@@ -92,6 +96,97 @@ export class MallAssistantService {
       knowledge,
       compliance,
     });
+  }
+
+  // ─── 语音输入（长按说话 → 后端 ASR 转写） ────────────────────
+
+  /** 转写音频限制：与 qwen3-asr 服务端上限一致（10MB）；格式白名单对应 input_audio 支持集 */
+  static readonly VOICE_MAX_BYTES = 10 * 1024 * 1024;
+  static readonly VOICE_FORMATS = new Set(['mp3', 'aac', 'wav', 'm4a']);
+
+  /**
+   * 语音转文字：multipart 音频 → OpenAI 兼容 ASR（input_audio）→ 文本。
+   * 只做输入手段，不落库不进会话；未配置 ASR 接入时 400 可读提示（文字输入不受影响）。
+   */
+  async transcribeVoice(file: {
+    buffer: Buffer;
+    size?: number;
+    originalname?: string;
+  }): Promise<{ text: string }> {
+    this.assertEnabled();
+    if (!file?.buffer?.length) throw new BadRequestException('缺少音频文件');
+    if (file.size > MallAssistantService.VOICE_MAX_BYTES) {
+      throw new BadRequestException('录音过长（上限 10MB）');
+    }
+    const ext = (file.originalname?.split('.').pop() ?? '').toLowerCase();
+    if (!MallAssistantService.VOICE_FORMATS.has(ext)) {
+      throw new BadRequestException('不支持的录音格式');
+    }
+
+    const cfg = await this.resolveAsrConfig();
+    if (!cfg) {
+      throw new BadRequestException('语音识别未配置，请联系商家管理员');
+    }
+    try {
+      const text = await this.llm.transcribeAudio({
+        audioBase64: file.buffer.toString('base64'),
+        format: ext,
+        apiUrl: cfg.apiUrl,
+        apiKey: cfg.apiKey,
+        model: cfg.model,
+        timeoutMs: 15_000,
+        trace: {
+          sceneKey: 'mall_assistant',
+          refType: 'assistant_voice',
+          llmConfigId: cfg.llmConfigId,
+        },
+      });
+      return { text };
+    } catch (e) {
+      this.logger.warn(`语音转写失败: ${(e as Error).message}`);
+      // 502 = 上游 ASR 失败（与 400 参数错区分）；HttpException 保住可读文案（裸 Error 会被过滤器吞成 Internal server error）
+      throw new HttpException('语音识别失败，请重试或改用文字输入', HttpStatus.BAD_GATEWAY);
+    }
+  }
+
+  /**
+   * 语音识别配置解析链（对齐 EmbeddingService.resolveConfig）：
+   * 平台参数「语音识别接入」（ASR_LLM_CONFIG_ID → LlmConfig 行）优先；
+   * 无效/未选回退历史键 ASR_API_URL/KEY（deprecated，配置入口已从平台参数移除）；
+   * 全空 = null（语音输入不可用）。模型：ASR_MODEL 显式 > 接入默认模型 > qwen3-asr-flash。
+   * 绑定行每次解析直查，配置改完即生效（Embedding 同款，无缓存生命周期问题）。
+   */
+  private async resolveAsrConfig(): Promise<{
+    apiUrl: string;
+    apiKey: string;
+    model: string;
+    llmConfigId?: string;
+  } | null> {
+    const boundId = this.settings.get('ASR_LLM_CONFIG_ID')?.trim();
+    if (boundId) {
+      const cfg = await this.prisma.llmConfig
+        .findUnique({ where: { id: boundId } })
+        .catch(() => null);
+      if (cfg?.enabled && cfg.apiUrl && cfg.apiKey) {
+        return {
+          apiUrl: cfg.apiUrl.replace(/\/+$/, ''),
+          apiKey: cfg.apiKey,
+          model: this.settings.get('ASR_MODEL')?.trim() || cfg.model || 'qwen3-asr-flash',
+          llmConfigId: cfg.id,
+        };
+      }
+      this.logger.warn(
+        `平台参数「语音识别接入」指向的 LLM 接入无效（停用或缺少地址/密钥），回退历史 ASR_* 配置: ${boundId}`,
+      );
+    }
+    const apiUrl = this.settings.get('ASR_API_URL')?.trim();
+    const apiKey = this.settings.get('ASR_API_KEY')?.trim();
+    if (!apiUrl || !apiKey) return null;
+    return {
+      apiUrl,
+      apiKey,
+      model: this.settings.get('ASR_MODEL')?.trim() || 'qwen3-asr-flash',
+    };
   }
 
   // ─── 配置与会话 ────────────────────────────────────────────
