@@ -70,6 +70,16 @@ const OrderRefPayload = z.object({
     .optional(),
 });
 
+const OrderShippedPayload = z.object({
+  orderId: z.string(),
+  orderNo: z.string(),
+  /** 订单来源渠道（mall/douyin 等，原样透传进任务 payload） */
+  source: z.string().max(20),
+  totalAmountFen: z.number().int().nonnegative(),
+  /** 多商品时为首商品概要（可空：无商品档案） */
+  productName: z.string().nullable().optional(),
+});
+
 const TouchMessageSentPayload = z.object({
   sendEventId: z.string(),
   memberUserId: z.string(),
@@ -177,6 +187,13 @@ const defs: EventTypeDef[] = [
     source: 'mall',
     description: '订单支付成功（支付回调确认）',
     payloadSchema: OrderRefPayload,
+  },
+  {
+    type: 'trade.order_shipped',
+    category: 'trade',
+    source: 'mall',
+    description: '订单发货完成（履约钩子打点；跟进任务规则引擎的排期锚点）',
+    payloadSchema: OrderShippedPayload,
   },
   {
     type: 'trade.order_cancelled',
