@@ -17,5 +17,7 @@ declare module 'vue' {
     CustomTabBar: typeof import('./components/CustomTabBar.vue')['default']
     GlobalLoading: typeof import('./components/GlobalLoading.vue')['default']
     NewsPopup: typeof import('./components/NewsPopup.vue')['default']
+    UiIcon: typeof import('./components/UiIcon.vue')['default']
+    VoiceHoldOverlay: typeof import('./components/VoiceHoldOverlay.vue')['default']
   }
 }

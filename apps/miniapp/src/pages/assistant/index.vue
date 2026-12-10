@@ -8,6 +8,7 @@ import { onLoad } from '@dcloudio/uni-app'
 import { nextTick, ref } from 'vue'
 import { assistantApi } from '@/api/assistant'
 import { formatPrice } from '@/api/mall'
+import { createAssistantVoice } from '@/composables/useAssistantVoice'
 import { useCustomerService } from '@/composables/useCustomerService'
 
 definePage({
@@ -33,6 +34,31 @@ const typing = ref(false)
 const scrollInto = ref('')
 const quickQuestions = ref<string[]>([])
 const { open: openHumanService } = useCustomerService()
+
+// 长按输入框说话（仅微信小程序渲染入口，H5 隐藏）：转写文字回填输入框，可编辑再发送。
+// 按住中提示走 VoiceHoldOverlay 中央浮层（微信原生范式）；手势在 input 与外层 wrapper 双绑，
+// 部分平台原生组件触摸事件不冒泡，handler 幂等去重。
+const voice = createAssistantVoice(
+  (text) => {
+    input.value = text
+  },
+  { canHold: () => !typing.value },
+)
+const { recording, transcribing, cancelPending, startHold, moveHold, endHold } = voice
+
+// focus 受控：点击打字时同步 true，长按起录前置 false 收键盘（focus true→false 驱动 blur）
+const inputFocus = ref(false)
+function onInputFocus() {
+  inputFocus.value = true
+}
+/** 长按输入框起录：先收键盘再起录 */
+function beginVoice(e: { touches: { clientY: number }[] }) {
+  inputFocus.value = false
+  startHold(e)
+}
+function onMicHintTap() {
+  uni.showToast({ title: '长按输入框即可语音输入', icon: 'none' })
+}
 
 let seq = 0
 function scrollToBottom() {
@@ -264,7 +290,37 @@ function resetChat() {
     </scroll-view>
 
     <!-- 输入栏（fixed：left/right 定位而非 w-full，规避 content-box 撑宽） -->
+    <VoiceHoldOverlay :recording="recording" :cancel="cancelPending" />
     <view class="input-bar">
+      <!-- #ifdef MP-WEIXIN -->
+      <view class="mic-btn" @tap="onMicHintTap">
+        <UiIcon name="mic" :size="36" color="#8a6d4f" />
+      </view>
+      <view
+        class="input-wrap"
+        @longpress="beginVoice"
+        @touchmove="moveHold"
+        @touchend="endHold"
+        @touchcancel="endHold"
+      >
+        <input
+          v-model="input"
+          class="input"
+          type="text"
+          placeholder="问问商品、订单、积分…"
+          confirm-type="send"
+          :disabled="typing || transcribing"
+          :focus="inputFocus"
+          @focus="onInputFocus"
+          @confirm="() => send()"
+          @longpress="beginVoice"
+          @touchmove="moveHold"
+          @touchend="endHold"
+          @touchcancel="endHold"
+        />
+      </view>
+      <!-- #endif -->
+      <!-- #ifndef MP-WEIXIN -->
       <input
         v-model="input"
         class="input"
@@ -274,6 +330,7 @@ function resetChat() {
         :disabled="typing"
         @confirm="() => send()"
       />
+      <!-- #endif -->
       <button class="send-btn" :disabled="typing || !input.trim()" @tap="() => send()">发送</button>
     </view>
   </view>
@@ -500,12 +557,28 @@ function resetChat() {
   box-sizing: border-box;
 }
 .input {
-  flex: 1;
+  width: 100%;
   height: 72rpx;
   padding: 0 24rpx;
   background: #fff;
   border-radius: 36rpx;
   font-size: 28rpx;
+  box-sizing: border-box;
+}
+/* 长按输入框说话：mic 提示图标（点击出提示）+ input 包裹层（longpress 起录） */
+.mic-btn {
+  width: 72rpx;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border-radius: 36rpx;
+  flex-shrink: 0;
+}
+.input-wrap {
+  flex: 1;
+  min-width: 0;
 }
 .send-btn {
   background: #c2410c;

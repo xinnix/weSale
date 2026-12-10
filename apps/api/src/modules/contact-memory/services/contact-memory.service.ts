@@ -42,7 +42,8 @@ export interface ApplyRunResultStats {
 }
 
 export interface ManualMemoryInput {
-  contactId: string;
+  contactId?: string; // 企微联系人维度主体（与 userId 二选一）
+  userId?: string; // 商城 User 维度主体（双轨；contactId 可空后承接无企微联系人场景）
   id?: string; // 有 = 编辑既有条目（自动上锁）
   type: ContactMemoryType;
   subject: string;
@@ -182,8 +183,39 @@ export class ContactMemoryService {
     }
   }
 
-  /** 注入用可入 prompt 的记忆（ACTIVE + NEEDS_REVIEW，按更新时间新→旧） */
+  /**
+   * 注入用可入 prompt 的记忆（ACTIVE + NEEDS_REVIEW，按更新时间新→旧）。
+   * 双轨并集（记忆跟着「人」走）：contact 关联了 User 时返回
+   * 「userId 直挂 ∪ 该 User 名下全部 Contact 行」的并集（原 contact-only 行为是其子集，不回退）；
+   * 未关联 User 的 Contact 保持原 contact-only 查询。
+   */
   async listInjectable(contactId: string): Promise<ContactMemoryRow[]> {
+    const contact = await this.prisma.contact.findUnique({
+      where: { id: contactId },
+      select: { userId: true },
+    });
+    if (contact?.userId) return this.listInjectableForUser(contact.userId);
+    return this.listInjectableForContactOnly(contactId);
+  }
+
+  /**
+   * 注入用记忆（User 维度）：直挂 userId 的行 ∪ 该 userId 名下 Contact 的行。
+   * OR 单查询按行天然去重（同一行不会重复出现）；orderBy updatedAt 新→旧。
+   */
+  async listInjectableForUser(userId: string): Promise<ContactMemoryRow[]> {
+    const contactIds = await this.prisma.contact
+      .findMany({ where: { userId }, select: { id: true } })
+      .then((rows) => rows.map((r) => r.id));
+    return this.prisma.contactMemory.findMany({
+      where: {
+        OR: [{ userId }, ...(contactIds.length ? [{ contactId: { in: contactIds } }] : [])],
+        status: { in: ['ACTIVE', 'NEEDS_REVIEW'] },
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+  }
+
+  private listInjectableForContactOnly(contactId: string): Promise<ContactMemoryRow[]> {
     return this.prisma.contactMemory.findMany({
       where: { contactId, status: { in: ['ACTIVE', 'NEEDS_REVIEW'] } },
       orderBy: { updatedAt: 'desc' },
@@ -216,12 +248,15 @@ export class ContactMemoryService {
 
   /**
    * 人工写入（admin/侧边栏）：create/update 均自动上锁——人工修正默认免疫 LLM，解锁是显式动作。
-   * 编辑时校验 id 归属 contactId（防跨客户写）。
+   * 双轨主体：contactId/userId 二选一（缺一即拒）；编辑时按行自身维度校验 id 归属（防跨客户写）。
    */
   async upsertManual(
     input: ManualMemoryInput,
     source: ManualMemorySource,
   ): Promise<ContactMemoryRow> {
+    if (!input.contactId && !input.userId) {
+      throw new Error('memory_subject_required');
+    }
     const stableKey = normalizeMemoryKey(input.type, input.subject);
     const base = {
       type: input.type,
@@ -231,27 +266,40 @@ export class ContactMemoryService {
       lockedAt: new Date(),
       status: 'ACTIVE' as ContactMemoryStatus,
     };
+    const sourceData = { sourceType: source.type, sourceRef: source.ref ?? null };
     if (input.id) {
       const row = await this.prisma.contactMemory.findUnique({ where: { id: input.id } });
-      if (!row || row.contactId !== input.contactId) {
+      const inScope =
+        !!row &&
+        (input.contactId ? row.contactId === input.contactId : row.userId === input.userId);
+      if (!inScope) {
         throw new Error('memory_not_found');
       }
       return this.prisma.contactMemory.update({
         where: { id: input.id },
-        data: { ...base, stableKey, sourceType: source.type, sourceRef: source.ref ?? null },
+        data: { ...base, stableKey, ...sourceData },
       });
     }
-    // 同键已存在（含 RETIRED 墓碑）→ 人工改写即复活并接管
-    return this.prisma.contactMemory.upsert({
-      where: { contactId_stableKey: { contactId: input.contactId, stableKey } },
-      create: {
-        contactId: input.contactId,
-        stableKey,
-        ...base,
-        sourceType: source.type,
-        sourceRef: source.ref ?? null,
-      },
-      update: { ...base, stableKey, sourceType: source.type, sourceRef: source.ref ?? null },
+    if (input.contactId) {
+      // contact 维度：复合唯一 upsert（同键已存在含 RETIRED 墓碑 → 人工改写即复活并接管）
+      return this.prisma.contactMemory.upsert({
+        where: { contactId_stableKey: { contactId: input.contactId, stableKey } },
+        create: { contactId: input.contactId, stableKey, ...base, ...sourceData },
+        update: { ...base, stableKey, ...sourceData },
+      });
+    }
+    // user 维度：Prisma 复合唯一输入不收 null → findFirst + update/create（可空列复合键约定）
+    const existing = await this.prisma.contactMemory.findFirst({
+      where: { userId: input.userId, stableKey },
+    });
+    if (existing) {
+      return this.prisma.contactMemory.update({
+        where: { id: existing.id },
+        data: { ...base, stableKey, ...sourceData },
+      });
+    }
+    return this.prisma.contactMemory.create({
+      data: { userId: input.userId, stableKey, ...base, ...sourceData },
     });
   }
 

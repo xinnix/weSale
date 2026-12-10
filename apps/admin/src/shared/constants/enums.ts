@@ -194,6 +194,16 @@ export const ArticleStatusOptions = [
   { label: 'OFFLINE', value: 'OFFLINE' },
 ] as const;
 
+export const ArticleCommentAuthorTypeOptions = [
+  { label: '顾客', value: 'USER' },
+  { label: '官方', value: 'ADMIN_OFFICIAL' },
+] as const;
+
+export const ArticleCommentStatusOptions = [
+  { label: '显示中', value: 'VISIBLE' },
+  { label: '已隐藏', value: 'HIDDEN' },
+] as const;
+
 export const CopilotTaskTypeOptions = [
   { label: 'REPURCHASE', value: 'REPURCHASE' },
   { label: 'FOLLOW_UP', value: 'FOLLOW_UP' },
@@ -279,6 +289,7 @@ export const LlmCallTypeOptions = [
   { label: 'CHAT_STREAM', value: 'CHAT_STREAM' },
   { label: 'AGENT_LOOP', value: 'AGENT_LOOP' },
   { label: 'EMBEDDING', value: 'EMBEDDING' },
+  { label: 'ASR', value: 'ASR' },
 ] as const;
 
 export const AgentTriggerActionOptions = [

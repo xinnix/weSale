@@ -849,6 +849,18 @@ async function main() {
       thinkingEnabled: false,
     },
   });
+  // 文章 AI 总结（资讯互动）：顾客首开详情懒生成三要点+takeaway，articles.aiSummary 缓存
+  await prisma.agentProfile.upsert({
+    where: { sceneKey: 'article_digest' },
+    update: {},
+    create: {
+      sceneKey: 'article_digest',
+      name: '文章AI总结',
+      enabled: true,
+      // 结构化 JSON 出参（恰好 3 要点 + takeaway），显式关 thinking（同上）
+      thinkingEnabled: false,
+    },
+  });
   console.log('✅ Seeded agent profiles (…, kf_query_fix, mall_assistant, style_analysis)');
 
   // 接待管线退役（2026-11-19 拍板）：清理历史遗留的场景配置与权限行（agent_pipelines 表由迁移 DROP）

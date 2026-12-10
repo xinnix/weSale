@@ -7,10 +7,12 @@ const makePrisma = (profile: any, contacts: any[] = []) => ({
   contact: { findMany: vi.fn(async () => contacts.map((memories) => ({ memories }))) },
 });
 
-const makeMemoryService = () => ({
+const makeMemoryService = (fallbackRows: any[] = []) => ({
   formatForPrompt: vi.fn((rows: any[]) =>
     rows.length ? rows.map((r) => `[MEM] ${r.type}:${r.content}`).join('\n') : '',
   ),
+  // 双轨并集取数（userId 直挂 ∪ 名下 Contact 行）——fallback 路径走这里而非 prisma.contact
+  listInjectableForUser: vi.fn(async () => fallbackRows),
 });
 
 type MemoryType = 'PREFERENCE' | 'TABOO' | 'CYCLE' | 'HISTORY' | 'CONTEXT' | 'AUTHORIZATION';
@@ -42,7 +44,7 @@ const make = (profile: any, contacts: any[] = []) => {
   );
   const svc = new UserServiceProfileService(
     prisma as any,
-    makeMemoryService() as any,
+    makeMemoryService(contacts) as any,
     prefQuestions,
   );
   return { svc, prisma };

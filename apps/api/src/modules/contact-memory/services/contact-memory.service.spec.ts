@@ -10,6 +10,7 @@ function makeRow(overrides: Record<string, unknown> = {}): Record<string, unknow
   return {
     id: 'cm_1',
     contactId: 'contact_1',
+    userId: null,
     type: 'PREFERENCE',
     subject: '香型',
     content: '偏好木质香',
@@ -39,8 +40,21 @@ function makePrisma(rows: Record<string, unknown>[] = []) {
     return Promise.resolve(existing ? { ...existing, ...update } : { id: 'cm_new', ...create });
   });
   return {
+    contact: {
+      findUnique: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
+    },
     contactMemory: {
       findMany: vi.fn().mockResolvedValue(rows),
+      findFirst: vi.fn().mockResolvedValue(null),
+      findUnique: vi
+        .fn()
+        .mockImplementation(({ where }) =>
+          Promise.resolve(rows.find((r) => r.id === where.id) ?? null),
+        ),
+      create: vi
+        .fn()
+        .mockImplementation(({ data }) => Promise.resolve({ id: 'cm_created', ...data })),
       update,
       upsert,
     },
@@ -210,6 +224,154 @@ describe('ContactMemoryService.applyRunResult', () => {
       { trigger: 'kf_message' },
     );
     expect(stats.created).toBe(0);
+  });
+});
+
+describe('ContactMemoryService.listInjectable / listInjectableForUser（双轨并集）', () => {
+  it('contact 未关联 User → 原 contact-only 查询（行为子集不回退）', async () => {
+    const { service, prisma } = makeService([makeRow()]);
+    prisma.contact.findUnique.mockResolvedValue({ userId: null });
+    const rows = await service.listInjectable('contact_1');
+    expect(prisma.contactMemory.findMany).toHaveBeenCalledWith({
+      where: { contactId: 'contact_1', status: { in: ['ACTIVE', 'NEEDS_REVIEW'] } },
+      orderBy: { updatedAt: 'desc' },
+    });
+    expect(rows).toHaveLength(1);
+  });
+
+  it('contact 关联 User → userId 直挂 ∪ 名下全部 Contact 行（同人多 contact 合并）', async () => {
+    const { service, prisma } = makeService();
+    prisma.contact.findUnique.mockResolvedValue({ userId: 'user_1' });
+    prisma.contact.findMany.mockResolvedValue([{ id: 'contact_1' }, { id: 'contact_2' }]);
+    await service.listInjectable('contact_1');
+    const arg = prisma.contactMemory.findMany.mock.calls[0][0];
+    expect(arg.where.OR).toEqual([
+      { userId: 'user_1' },
+      { contactId: { in: ['contact_1', 'contact_2'] } },
+    ]);
+    expect(arg.where.status).toEqual({ in: ['ACTIVE', 'NEEDS_REVIEW'] });
+  });
+
+  it('listInjectableForUser：名下无 Contact 时 OR 只含 userId 直挂分支', async () => {
+    const { service, prisma } = makeService();
+    prisma.contact.findMany.mockResolvedValue([]);
+    await service.listInjectableForUser('user_1');
+    const arg = prisma.contactMemory.findMany.mock.calls[0][0];
+    expect(arg.where.OR).toEqual([{ userId: 'user_1' }]);
+  });
+});
+
+describe('ContactMemoryService.upsertManual（双轨写入）', () => {
+  const input = {
+    type: 'PREFERENCE' as const,
+    subject: '香型',
+    content: '偏好木质香',
+  };
+
+  it('contact 维度新建 → 复合唯一 upsert（既有行为不变）', async () => {
+    const { service, prisma } = makeService([]);
+    await service.upsertManual(
+      { ...input, contactId: 'contact_1' },
+      { type: 'sidebar', ref: 'member_1' },
+    );
+    const arg = prisma.contactMemory.upsert.mock.calls[0][0];
+    expect(arg.where).toEqual({
+      contactId_stableKey: { contactId: 'contact_1', stableKey: 'PREFERENCE:香型' },
+    });
+    expect(arg.create.lockedAt).toBeInstanceOf(Date); // 人工条目自动上锁
+    expect(arg.create.sourceRef).toBe('member_1');
+  });
+
+  it('user 维度新建 → create 落 userId 键，自动上锁', async () => {
+    const { service, prisma } = makeService([]);
+    await service.upsertManual({ ...input, userId: 'user_1' }, { type: 'admin' });
+    expect(prisma.contactMemory.create).toHaveBeenCalledTimes(1);
+    const data = prisma.contactMemory.create.mock.calls[0][0].data;
+    expect(data.userId).toBe('user_1');
+    expect(data.contactId).toBeUndefined(); // 恒空：user 维度行不落 contact 键
+    expect(data.lockedAt).toBeInstanceOf(Date);
+    expect(data.status).toBe('ACTIVE');
+    expect(data.sourceType).toBe('admin');
+  });
+
+  it('user 维度同键已存在（含墓碑）→ 就地 update 复活并接管', async () => {
+    const existing = makeRow({ id: 'cm_user', contactId: null, userId: 'user_1' });
+    const { service, prisma } = makeService([existing]);
+    prisma.contactMemory.findFirst.mockResolvedValue(existing);
+    await service.upsertManual({ ...input, userId: 'user_1' }, { type: 'admin' });
+    expect(prisma.contactMemory.update).toHaveBeenCalledWith({
+      where: { id: 'cm_user' },
+      data: expect.objectContaining({ content: '偏好木质香', lockedAt: expect.any(Date) }),
+    });
+    expect(prisma.contactMemory.create).not.toHaveBeenCalled();
+  });
+
+  it('编辑 user 维度行：userId 归属命中放行，跨主体拒改', async () => {
+    const row = makeRow({ id: 'cm_user', contactId: null, userId: 'user_1' });
+    const { service, prisma } = makeService([row]);
+    await service.upsertManual({ ...input, userId: 'user_1', id: 'cm_user' }, { type: 'admin' });
+    expect(prisma.contactMemory.update).toHaveBeenCalled();
+    prisma.contactMemory.update.mockClear();
+    await expect(
+      service.upsertManual({ ...input, contactId: 'contact_9', id: 'cm_user' }, { type: 'admin' }),
+    ).rejects.toThrow('memory_not_found');
+    await expect(
+      service.upsertManual({ ...input, userId: 'user_2', id: 'cm_user' }, { type: 'admin' }),
+    ).rejects.toThrow('memory_not_found');
+  });
+
+  it('编辑 contact 维度行：contactId 归属命中放行（既有行为不变）', async () => {
+    const row = makeRow({ id: 'cm_1' });
+    const { service, prisma } = makeService([row]);
+    await service.upsertManual(
+      { ...input, contactId: 'contact_1', id: 'cm_1' },
+      { type: 'sidebar' },
+    );
+    expect(prisma.contactMemory.update).toHaveBeenCalled();
+    await expect(
+      service.upsertManual({ ...input, contactId: 'contact_2', id: 'cm_1' }, { type: 'sidebar' }),
+    ).rejects.toThrow('memory_not_found');
+  });
+
+  it('contactId/userId 均缺 → 拒写', async () => {
+    const { service } = makeService([]);
+    await expect(service.upsertManual({ ...input }, { type: 'admin' })).rejects.toThrow(
+      'memory_subject_required',
+    );
+  });
+});
+
+describe('ContactMemoryService.confirm / setLock / remove（双轨确认流）', () => {
+  it('confirm 按 id 操作，user 维度行确认流与 contact 维度一致', async () => {
+    const row = makeRow({
+      id: 'cm_user',
+      contactId: null,
+      userId: 'user_1',
+      status: 'NEEDS_REVIEW',
+    });
+    const { service, prisma } = makeService([row]);
+    const out = await service.confirm('cm_user');
+    expect(prisma.contactMemory.update).toHaveBeenCalledWith({
+      where: { id: 'cm_user' },
+      data: { status: 'ACTIVE', confirmedAt: expect.any(Date) },
+    });
+    expect(out.status).toBe('ACTIVE');
+  });
+
+  it('锁定/解锁与软墓碑按 id 操作，维度无关', async () => {
+    const { service, prisma } = makeService([
+      makeRow({ id: 'cm_user', contactId: null, userId: 'user_1' }),
+    ]);
+    await service.setLock('cm_user', true);
+    expect(prisma.contactMemory.update).toHaveBeenCalledWith({
+      where: { id: 'cm_user' },
+      data: { lockedAt: expect.any(Date) },
+    });
+    await service.remove('cm_user');
+    expect(prisma.contactMemory.update).toHaveBeenLastCalledWith({
+      where: { id: 'cm_user' },
+      data: { status: 'RETIRED' },
+    });
   });
 });
 

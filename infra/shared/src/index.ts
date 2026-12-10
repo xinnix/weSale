@@ -550,6 +550,35 @@ export const UpdateArticleSchema = z.object({
 });
 
 // ============================================
+// Article Comment Schemas（资讯评论互动：先发后审，违禁词服务层拦截）
+// ============================================
+
+/** AI 总结缓存结构（articles.aiSummary）：三要点 + 「和你有关」takeaway；免责条由前端渲染 */
+export const ArticleAiSummarySchema = z.object({
+  points: z.array(z.string().min(1)).length(3),
+  takeaway: z.string().min(1),
+  generatedAt: z.string(), // ISO DateTime
+  model: z.string().optional(),
+});
+export type ArticleAiSummary = z.infer<typeof ArticleAiSummarySchema>;
+
+/** 顾客留言入参（违禁词命中由服务层 422 拒绝） */
+export const CreateArticleCommentSchema = z
+  .object({
+    content: z.string().trim().min(1, '评论内容不能为空').max(500, '评论最多500个字符'),
+  })
+  .strict();
+
+/** 公开评论列表查询（GET /api/articles/:id/comments）：入参拒绝未声明字段 */
+export const ArticleCommentListQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    pageSize: z.coerce.number().int().min(1).max(50).default(20),
+  })
+  .strict();
+export type ArticleCommentListQuery = z.infer<typeof ArticleCommentListQuerySchema>;
+
+// ============================================
 // Order Schemas
 // ============================================
 
@@ -1608,6 +1637,7 @@ export type CreatePosOrderInput = z.infer<typeof CreatePosOrderSchema>;
 export type ArticleStatus = z.infer<typeof ArticleStatusSchema>;
 export type CreateArticleInput = z.infer<typeof CreateArticleSchema>;
 export type UpdateArticleInput = z.infer<typeof UpdateArticleSchema>;
+export type CreateArticleCommentInput = z.infer<typeof CreateArticleCommentSchema>;
 export type KnowledgeNodeType = z.infer<typeof KnowledgeNodeTypeSchema>;
 export type KnowledgeNodeStatus = z.infer<typeof KnowledgeNodeStatusSchema>;
 export type CreateKnowledgeNodeInput = z.infer<typeof CreateKnowledgeNodeSchema>;
@@ -1956,6 +1986,7 @@ export const LlmCallTypeSchema = z.enum([
   'CHAT_STREAM',
   'AGENT_LOOP',
   'EMBEDDING',
+  'ASR',
 ]);
 export type LlmCallStatus = z.infer<typeof LlmCallStatusSchema>;
 export type LlmCallType = z.infer<typeof LlmCallTypeSchema>;
@@ -1991,6 +2022,7 @@ export const AgentProfileSceneKeySchema = z.enum([
   'customer_segment', // 自然语言客户分群编译（F11 管理端消费：NL→筛选 DSL，LLM 只产配置不执行）
   'marketing_decision', // 营销策略 AI 决策（F13 事件触发：判断该主体此刻是否值得发放，fail-closed 只产建议不触达）
   'knowledge_extract', // 知识文档提炼（F5.1 管理端消费：上传文档分段后逐段提炼 ENTITY/POLICY/RECO 条目，confidence 定 ACTIVE/DRAFT）
+  'article_digest', // 文章 AI 总结（顾客首开详情懒生成三要点+takeaway，articles.aiSummary 缓存）
 ]);
 
 /**
@@ -2017,6 +2049,7 @@ export const LlmSceneKeyLabels: Record<AgentProfileSceneKey | 'knowledge_embeddi
   customer_segment: '客户分群编译',
   marketing_decision: '营销策略 AI 决策',
   knowledge_extract: '知识文档提炼',
+  article_digest: '文章AI总结',
   knowledge_embedding: '知识库向量化',
 };
 
@@ -2785,21 +2818,26 @@ export function parseCustomerProfileUpdate(data: unknown): CustomerProfileUpdate
 // ContactMemory Schemas（管理端/侧边栏人工写入）
 // ============================================
 
-/** 管理端/侧边栏保存记忆（人工条目自动上锁，LLM 不可覆盖） */
-export const SaveContactMemorySchema = z.object({
-  contactId: z.string().min(1),
-  id: z.string().optional(), // 有 = 编辑既有条目
-  type: ContactMemoryTypeSchema,
-  subject: z
-    .string()
-    .transform((s) => s.trim().slice(0, 12))
-    .refine((s) => s.length > 0, '主题词不能为空'),
-  content: z
-    .string()
-    .transform((s) => s.trim().slice(0, 200))
-    .refine((s) => s.length > 0, '内容不能为空'),
-  confidence: z.number().min(0).max(1).optional(),
-});
+/** 管理端/侧边栏保存记忆（人工条目自动上锁，LLM 不可覆盖）；contactId/userId 双轨主体二选一 */
+export const SaveContactMemorySchema = z
+  .object({
+    contactId: z.string().min(1).optional(), // 企微联系人维度主体
+    userId: z.string().min(1).optional(), // 商城 User 维度主体（双轨；与 contactId 二选一）
+    id: z.string().optional(), // 有 = 编辑既有条目
+    type: ContactMemoryTypeSchema,
+    subject: z
+      .string()
+      .transform((s) => s.trim().slice(0, 12))
+      .refine((s) => s.length > 0, '主题词不能为空'),
+    content: z
+      .string()
+      .transform((s) => s.trim().slice(0, 200))
+      .refine((s) => s.length > 0, '内容不能为空'),
+    confidence: z.number().min(0).max(1).optional(),
+  })
+  .refine((v) => Boolean(v.contactId || v.userId), {
+    message: 'contactId 与 userId 必须二选一',
+  });
 export type SaveContactMemoryInput = z.infer<typeof SaveContactMemorySchema>;
 
 /** tRPC update 沿用的记忆字段校验（编辑既有条目） */
