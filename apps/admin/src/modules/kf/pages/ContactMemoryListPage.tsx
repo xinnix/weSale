@@ -39,7 +39,8 @@ const SOURCE_LABEL: Record<string, string> = {
 
 interface MemoryRecord {
   id: string;
-  contactId: string;
+  contactId?: string | null; // 双轨主体：contact 维度行；user 维度行为 null
+  userId?: string | null; // 双轨主体：user 维度行
   type: string;
   subject: string;
   content: string;
@@ -51,6 +52,7 @@ interface MemoryRecord {
   lockedAt?: string | null;
   updatedAt: string;
   contact?: { id: string; nickname?: string | null } | null;
+  user?: { id: string; nickname?: string | null; phone?: string | null } | null;
   [key: string]: unknown; // StandardListPage 泛型约束 Record<string, unknown>
 }
 
@@ -106,7 +108,10 @@ function MemoryEditModal({
       onOk={() =>
         form.validateFields().then((values) =>
           save.mutate({
-            contactId: record?.contactId ?? values.contactId,
+            // 双轨主体按行自身维度回传（user 维度行改写仍落 user 维度）
+            ...(record?.userId
+              ? { userId: record.userId }
+              : { contactId: record?.contactId ?? values.contactId }),
             id: record?.id,
             type: values.type,
             subject: values.subject,
@@ -183,7 +188,12 @@ export function ContactMemoryListPage() {
       dataIndex: ['contact', 'nickname'],
       width: 130,
       ellipsis: true,
-      render: (_: unknown, record) => record.contact?.nickname || record.contactId.slice(-8),
+      render: (_: unknown, record) =>
+        record.contact?.nickname ||
+        record.contactId?.slice(-8) ||
+        record.user?.nickname ||
+        record.user?.phone ||
+        `用户${record.userId?.slice(-8)}`,
     },
     {
       title: '类型',
@@ -256,7 +266,12 @@ export function ContactMemoryListPage() {
         resource="wechatKf.contactMemory"
         title={presetStatus === 'NEEDS_REVIEW' ? '客户记忆 · 待确认队列' : '客户记忆'}
         columns={columns}
-        meta={{ include: { contact: { select: { id: true, nickname: true } } } }}
+        meta={{
+          include: {
+            contact: { select: { id: true, nickname: true } },
+            user: { select: { id: true, nickname: true, phone: true } },
+          },
+        }}
         defaultFilters={{
           ...(presetContactId ? { contactId: presetContactId } : {}),
           ...(presetStatus ? { status: presetStatus } : {}),
