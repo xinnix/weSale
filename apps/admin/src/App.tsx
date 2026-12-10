@@ -45,7 +45,7 @@ import { DashboardPage } from './modules/dashboard';
 import { InsightBoardPage } from './modules/insight';
 import { OpsBoardPage } from './modules/opsboard';
 import { ProductListPage, OrderListPage, OrderDetailPage } from './modules/product';
-import { ArticleListPage } from './modules/article';
+import { ArticleListPage, ArticleCommentListPage } from './modules/article';
 import { GiftListPage, MembershipLevelListPage } from './modules/gift';
 import { StoreListPage } from './modules/store';
 import { PosPage } from './modules/pos';
@@ -108,6 +108,7 @@ const PAGE_ELEMENTS: Record<string, React.ReactElement> = {
   '/marketing-strategies': <MarketingStrategyListPage />,
   '/marketing-runs': <MarketingRunListPage />,
   '/articles': <ArticleListPage />,
+  '/article-comments': <ArticleCommentListPage />,
   '/live-codes': <LiveCodeListPage />,
   '/qr-material': <QrMaterialPage />,
   '/kf/sessions': <SessionListPage />,
