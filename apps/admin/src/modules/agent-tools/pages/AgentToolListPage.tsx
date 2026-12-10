@@ -7,8 +7,10 @@ import { getTrpcClient } from '../../../shared/trpc/trpcClient';
 import type { LooseValue } from '../../../types/api';
 
 /**
- * 工具清单（只读内省）：展示各注册表登记的业务工具（boss = 经营洞察 / kf = 客服顾客自助查询）。
+ * 工具清单（只读内省）：展示各注册表登记的业务工具
+ * （boss = 经营洞察 / kf = 客服顾客自助查询 / mall = 商城导购）。
  * 工具由代码定义（非配置实体），此处供「AI 能力配置」侧查看各场景 agent 能查什么、参数是什么。
+ * 平台列标注数据归属（如故本系统数据）。
  * 非 CRUD 数据页，豁免 StandardListPage（无 resource/增删改语义，与 Dashboard 同类）。
  */
 
@@ -17,6 +19,7 @@ const trpc = getTrpcClient() as LooseValue;
 interface ToolRecord {
   name: string;
   label: string;
+  platform: string;
   description: string;
   parameters: Record<string, LooseValue>;
 }
@@ -33,15 +36,28 @@ function paramRows(parameters: Record<string, LooseValue>) {
   }));
 }
 
-/** 注册表实例（后端 DI 隔离的两个 ToolRegistryService） */
+/** 注册表实例（后端 DI 隔离的三个 ToolRegistryService，与 agentTools.getMany scope 对齐） */
 const SCOPES = [
   { value: 'boss', label: '经营洞察工具' },
   { value: 'kf', label: '客服自助查询工具' },
+  { value: 'mall', label: '商城导购工具' },
 ] as const;
+type ToolScope = (typeof SCOPES)[number]['value'];
+
+const SCOPE_DESCRIPTIONS: Record<ToolScope, string> = {
+  boss: '「经营洞察助手」可调用的业务查询工具（代码定义，只读）。AI 回答经营问题前会先调用这些工具查真实数据；数据口径与后台对应页面一致（如销售概览与工作台同源）。',
+  kf: '微信客服接待可调用的顾客本人自助查询工具（代码定义，只读）。顾客身份由系统从会话链路服务端绑定注入，AI 无法查询其他顾客数据。',
+  mall: '商城导购助手可调用的顾客本人自助查询工具（代码定义，只读）。顾客身份由会话链路服务端绑定注入；仅被动接待、不自动建单。',
+};
+
+/** 平台归属展示（与后端 AgentToolDef.platform 对齐） */
+const PLATFORM_TAGS: Record<string, { label: string; color: string }> = {
+  wesale: { label: '如故', color: 'blue' },
+};
 
 export function AgentToolListPage() {
   const [search, setSearch] = useState('');
-  const [scope, setScope] = useState<'boss' | 'kf'>('boss');
+  const [scope, setScope] = useState<ToolScope>('boss');
 
   const tools = useQuery({
     queryKey: ['agentTools', 'getMany', scope, search],
@@ -62,6 +78,18 @@ export function AgentToolListPage() {
             </Typography.Text>
           </Space>
         ),
+      },
+      {
+        title: '平台',
+        dataIndex: 'platform',
+        width: 96,
+        render: (_, record) => {
+          const tag = PLATFORM_TAGS[record.platform] ?? {
+            label: record.platform,
+            color: 'default',
+          };
+          return <Tag color={tag.color}>{tag.label}</Tag>;
+        },
       },
       {
         title: '用途说明',
@@ -88,7 +116,7 @@ export function AgentToolListPage() {
           <Segmented
             options={SCOPES.map((s) => ({ value: s.value as string, label: s.label }))}
             value={scope}
-            onChange={(v) => setScope(v as 'boss' | 'kf')}
+            onChange={(v) => setScope(v as ToolScope)}
           />
           <Input.Search
             placeholder="搜索工具名/用途"
@@ -100,9 +128,7 @@ export function AgentToolListPage() {
       }
     >
       <Typography.Paragraph type="secondary" style={{ marginTop: 0 }}>
-        {scope === 'boss'
-          ? '「经营洞察助手」可调用的业务查询工具（代码定义，只读）。AI 回答经营问题前会先调用这些工具查真实数据；数据口径与后台对应页面一致（如销售概览与工作台同源）。'
-          : '微信客服接待可调用的顾客本人自助查询工具（代码定义，只读）。顾客身份由系统从会话链路服务端绑定注入，AI 无法查询其他顾客数据。'}
+        {SCOPE_DESCRIPTIONS[scope]}
       </Typography.Paragraph>
       <Table<ToolRecord>
         rowKey="name"
