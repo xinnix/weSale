@@ -387,10 +387,6 @@ export class KfEscalationRouterService {
           select: {
             tags: true,
             profileSummary: true,
-            memories: {
-              where: { status: { in: ['ACTIVE', 'NEEDS_REVIEW'] } },
-              orderBy: { updatedAt: 'desc' },
-            },
           },
         })
         .catch(() => null);
@@ -399,8 +395,10 @@ export class KfEscalationRouterService {
             .map((t) => t?.name)
             .filter((n): n is string => Boolean(n))
         : [];
-      // 记忆卡行（结构化长期记忆）：交接摘要的 keyMemory 有了结构化依据
-      const memorySection = this.contactMemory.formatForPrompt(contact?.memories ?? []);
+      // 记忆卡行（结构化长期记忆）：交接摘要的 keyMemory 有了结构化依据；
+      // 走服务双轨并集（userId 直挂 ∪ 名下 Contact 行），与侧栏/画像注入同源
+      const memoryRows = await this.contactMemory.listInjectable(ctx.contactId).catch(() => []);
+      const memorySection = this.contactMemory.formatForPrompt(memoryRows);
 
       const content = await this.llmClient.chatJson({
         messages: [

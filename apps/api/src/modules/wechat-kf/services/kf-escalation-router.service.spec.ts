@@ -138,7 +138,10 @@ function createService(
     taskService as any,
     agentResolver as any,
     llmClient as any,
-    { formatForPrompt: vi.fn(() => '') } as any, // contactMemory
+    {
+      formatForPrompt: vi.fn(() => ''),
+      listInjectable: vi.fn(async () => []), // 双轨并集注入（交接摘要）
+    } as any, // contactMemory
     redis as any,
   );
   (service as any).logger = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
