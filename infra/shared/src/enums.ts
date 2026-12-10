@@ -139,6 +139,18 @@ export type GiftStatus = z.infer<typeof GiftStatusEnum>;
 export const ArticleStatusEnum = z.enum(['DRAFT', 'PUBLISHED', 'OFFLINE']);
 export type ArticleStatus = z.infer<typeof ArticleStatusEnum>;
 
+// 评论作者类型（schema.prisma ArticleCommentAuthorType 同名）：顾客/官方回复（wesale 无员工域）
+export const ArticleCommentAuthorTypeEnum = z.enum(['USER', 'ADMIN_OFFICIAL']);
+export type ArticleCommentAuthorType = z.infer<typeof ArticleCommentAuthorTypeEnum>;
+
+// 评论状态：先发后审——VISIBLE 即显，HIDDEN = admin 下架（全端不可见）
+export const ArticleCommentStatusEnum = z.enum(['VISIBLE', 'HIDDEN']);
+export type ArticleCommentStatus = z.infer<typeof ArticleCommentStatusEnum>;
+
+// 点赞身份（schema.prisma ArticleCommentIdentityType 同名）：现仅顾客会话
+export const ArticleCommentIdentityTypeEnum = z.enum(['USER']);
+export type ArticleCommentIdentityType = z.infer<typeof ArticleCommentIdentityTypeEnum>;
+
 export const CopilotTaskTypeEnum = z.enum(['REPURCHASE', 'FOLLOW_UP', 'ESCALATION']);
 export type CopilotTaskType = z.infer<typeof CopilotTaskTypeEnum>;
 

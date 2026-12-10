@@ -201,6 +201,12 @@ export const ADMIN_NAV: AdminNavEntry[] = [
       },
       { key: '/articles', label: '资讯管理', icon: 'FileTextOutlined', permission: 'article:read' },
       {
+        key: '/article-comments',
+        label: '评论管理',
+        icon: 'MessageOutlined',
+        permission: 'article:read',
+      },
+      {
         key: '/live-codes',
         label: '企微活码',
         icon: 'QrcodeOutlined',

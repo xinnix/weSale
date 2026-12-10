@@ -1056,6 +1056,7 @@ model Article {
   sort        Int           @default(0) // 数值小在前
   publishedAt DateTime?     @map("published_at") // 首次发布时间，编辑不刷新
   viewCount   Int           @default(0) @map("view_count")
+  aiSummary   Json?         @map("ai_summary") // AI 总结缓存：{points: string[3], takeaway, generatedAt, model?}；顾客首开详情懒生成，单份不按身份分版
   createdById String?       @map("created_by_id")
   updatedById String?       @map("updated_by_id")
   createdAt   DateTime      @default(now()) @map("created_at")
@@ -1064,6 +1065,8 @@ model Article {
 
   createdBy Admin? @relation("ArticleCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy Admin? @relation("ArticleUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  comments ArticleComment[] @relation("ArticleCommentArticle")
 
   @@index([status])
   @@index([isPinned])
@@ -2219,4 +2222,61 @@ model ServiceScenario {
   updatedBy Admin? @relation("ServiceScenarioUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@map("service_scenarios")
+}
+
+// ============================================
+// 资讯互动（文章评论/点赞/AI 摘要，2026-12-10 反哺自 meiliclub M5-N2）：
+// 评论作者两类（顾客 USER / 官方回复 ADMIN_OFFICIAL，wesale 无员工域不做 STAFF）；
+// 先发后审——VISIBLE 即显，admin 可随时下架。authorId 无外键（userId 或操作 admin id）；
+// 违禁词命中在服务层拒绝不落库。likesCount 为冗余计数，与点赞表在事务内同步增减。
+// ============================================
+model ArticleComment {
+  id         String                   @id @default(cuid())
+  articleId  String                   @map("article_id")
+  authorType ArticleCommentAuthorType
+  authorId   String                   @map("author_id") // USER=顾客 userId | ADMIN_OFFICIAL=操作 admin id
+  authorName String                   @map("author_name") // 顾客昵称/用户名快照 | 「官方」
+  content    String                   @db.Text
+  status     ArticleCommentStatus     @default(VISIBLE)
+  likesCount Int                      @default(0) @map("likes_count")
+  createdAt  DateTime                 @default(now()) @map("created_at")
+  updatedAt  DateTime                 @updatedAt @map("updated_at")
+  deletedAt  DateTime?                @map("deleted_at")
+
+  article Article              @relation("ArticleCommentArticle", fields: [articleId], references: [id], onDelete: Cascade)
+  likes   ArticleCommentLike[]
+
+  @@index([articleId, status])
+  @@index([authorType, authorId])
+  @@map("article_comments")
+}
+
+/// 评论点赞：同人对同一评论仅一行，(commentId, identityType, identityId) 唯一 = 防重，
+/// 已赞再调 = 取消（删行 + 计数回减）。identityType 现仅 USER（顾客会话），未来员工域加入时扩值。
+model ArticleCommentLike {
+  id           String                     @id @default(cuid())
+  commentId    String                     @map("comment_id")
+  identityType ArticleCommentIdentityType
+  identityId   String                     @map("identity_id")
+  createdAt    DateTime                   @default(now()) @map("created_at")
+
+  comment ArticleComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, identityType, identityId])
+  @@index([identityType, identityId])
+  @@map("article_comment_likes")
+}
+
+enum ArticleCommentAuthorType {
+  USER // 顾客（小程序会话）
+  ADMIN_OFFICIAL // 官方回复（admin 后台以官方身份发）
+}
+
+enum ArticleCommentStatus {
+  VISIBLE // 先发后审：发布即可见
+  HIDDEN // admin 下架（所有端不可见）
+}
+
+enum ArticleCommentIdentityType {
+  USER // 顾客（小程序会话）
 }
