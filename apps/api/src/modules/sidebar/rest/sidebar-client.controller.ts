@@ -445,19 +445,23 @@ export class SidebarClientController {
   }
 
   /**
-   * 跨客户写防护：memoryId 必须归属当前解析出的客户——contactId 直挂，
-   * 或该行挂在此 Contact 关联的商城 User 上（双轨并集展示的行可管理）。
+   * 跨客户写防护：memoryId 必须归属当前解析出的客户（的「人」）——
+   * ① contactId 直挂本 contact；② 行挂在本 contact 关联的商城 User 上；
+   * ③ 行挂在同人兄弟 contact 上（并集展示的行都可管理，不同人一律 404）。
    * 校验通过返回行（编辑时按行自身维度路由写入主体）。
    */
   private async assertMemoryInScope(
     memoryId: string,
     contact: { id: string; userId: string | null },
   ) {
-    const row = await this.prisma.contactMemory.findUnique({ where: { id: memoryId } });
-    if (
-      !row ||
-      (row.contactId !== contact.id && (!contact.userId || row.userId !== contact.userId))
-    ) {
+    const row = await this.prisma.contactMemory.findUnique({
+      where: { id: memoryId },
+      include: { contact: { select: { userId: true } } },
+    });
+    const samePerson =
+      !!contact.userId &&
+      (row?.userId === contact.userId || row?.contact?.userId === contact.userId);
+    if (!row || (row.contactId !== contact.id && !samePerson)) {
       throw new NotFoundException('记忆不存在');
     }
     return row;
