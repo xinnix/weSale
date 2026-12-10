@@ -12,6 +12,7 @@ import { wecomRouter } from '../modules/wecom/trpc/wecom.router';
 import { contactTagRouter } from '../modules/wecom/trpc/contact-tag.router';
 import { tagDefRouter } from '../modules/tag-def/trpc/tag-def.router';
 import { copilotTaskRouter } from '../modules/task/trpc/copilot-task.router';
+import { copilotTaskRuleRouter } from '../modules/task/trpc/copilot-task-rule.router';
 import { wechatKfRouter } from '../modules/wechat-kf/trpc/wechat-kf.router';
 import { landingStatsRouter } from '../modules/landing-track/trpc/landing-stats.router';
 import { productRouter } from '../modules/product/trpc/product.router';
@@ -62,6 +63,7 @@ export const appRouter = router({
   contactTag: contactTagRouter,
   tagDef: tagDefRouter,
   copilotTask: copilotTaskRouter,
+  copilotTaskRule: copilotTaskRuleRouter,
   wechatKf: wechatKfRouter,
   landingStats: landingStatsRouter,
   product: productRouter,
