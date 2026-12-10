@@ -17,7 +17,7 @@ function createOrderService(findUniqueImpl?: (args: any) => Promise<any>, tx?: a
   };
   const orderNoService = new OrderNoService(prisma as any);
   const pointsService = { earnForOrder: vi.fn(async () => null) };
-  const copilotTaskService = { createRepurchaseForOrder: vi.fn(async () => undefined) };
+  const emitSpy = vi.fn(async () => null);
   const wechatService = {
     uploadShippingInfo: vi.fn(async () => 'ok'),
     getOrderShippingState: vi.fn(async () => 2),
@@ -27,7 +27,6 @@ function createOrderService(findUniqueImpl?: (args: any) => Promise<any>, tx?: a
     prisma,
     orderNoService,
     pointsService as any,
-    copilotTaskService as any,
     wechatService as any,
     {
       scheduleUpdate: vi.fn(async () => ({ updated: true })),
@@ -41,7 +40,7 @@ function createOrderService(findUniqueImpl?: (args: any) => Promise<any>, tx?: a
     prisma,
     orderNoService,
     pointsService,
-    copilotTaskService,
+    emitSpy,
     wechatService,
   };
 }
@@ -100,7 +99,6 @@ describe('OrderService.markPaidByOrderNo', () => {
       prisma,
       new OrderNoService(prisma),
       pointsService as any,
-      { createRepurchaseForOrder: vi.fn(async () => undefined) } as any,
       { uploadShippingInfo: vi.fn(), getOrderShippingState: vi.fn() } as any,
       {
         scheduleUpdate: vi.fn(async () => ({ updated: true })),
@@ -190,7 +188,6 @@ describe('OrderService.markPaidByOrderNo', () => {
       prisma,
       new OrderNoService(prisma),
       pointsService as any,
-      { createRepurchaseForOrder: vi.fn(async () => undefined) } as any,
       { uploadShippingInfo: vi.fn(), getOrderShippingState: vi.fn() } as any,
       {
         scheduleUpdate: vi.fn(async () => ({ updated: true })),
@@ -268,20 +265,19 @@ describe('OrderService.shipOrder', () => {
   }
 
   function createShipService(prisma: any, wechatService: any) {
-    const copilotTaskService = { createRepurchaseForOrder: vi.fn(async () => undefined) };
+    const emitSpy = vi.fn(async () => null);
     const service = new OrderService(
       prisma,
       new OrderNoService(prisma),
       { earnForOrder: vi.fn() } as any,
-      copilotTaskService as any,
       wechatService as any,
       {
         scheduleUpdate: vi.fn(async () => ({ updated: true })),
       } as any,
-      { emit: vi.fn(async () => null) } as any,
+      { emit: emitSpy } as any,
       null as any, // userReminder
     );
-    return { service, copilotTaskService };
+    return { service, emitSpy };
   }
 
   const wechatMock = (uploadResult: any = 'ok', uploadError?: Error) => ({
@@ -306,7 +302,7 @@ describe('OrderService.shipOrder', () => {
       items: [],
     };
     const prisma = createShipPrisma(updated);
-    const { service, copilotTaskService } = createShipService(prisma, wechatMock());
+    const { service, emitSpy } = createShipService(prisma, wechatMock());
 
     await service.shipOrder('o1', { shipCompany: '顺丰', shipNo: 'SF001' });
 
@@ -316,11 +312,11 @@ describe('OrderService.shipOrder', () => {
         data: expect.objectContaining({ status: 'SHIPPED', shipCompany: '顺丰' }),
       }),
     );
-    expect(copilotTaskService.createRepurchaseForOrder).toHaveBeenCalledWith(
+    expect(emitSpy).toHaveBeenCalledWith(
       expect.objectContaining({
-        id: 'o1',
+        type: 'trade.order_shipped',
         contactId: 'c1',
-        productName: '修护精华',
+        payload: expect.objectContaining({ orderId: 'o1', productName: '修护精华' }),
       }),
     );
   });
@@ -396,7 +392,7 @@ describe('OrderService.shipOrder', () => {
     };
     const prisma = createShipPrisma(updated);
     const wechat = wechatMock(undefined, new Error('invalid transaction_id'));
-    const { service, copilotTaskService } = createShipService(prisma, wechat);
+    const { service, emitSpy } = createShipService(prisma, wechat);
 
     await expect(
       service.shipOrder('o1', {
@@ -414,7 +410,7 @@ describe('OrderService.shipOrder', () => {
         }),
       }),
     );
-    expect(copilotTaskService.createRepurchaseForOrder).toHaveBeenCalled();
+    expect(emitSpy).toHaveBeenCalledWith(expect.objectContaining({ type: 'trade.order_shipped' }));
   });
 
   it('积分兑换单（无 paidTransactionId）跳过微信上报', async () => {
@@ -437,15 +433,18 @@ describe('OrderService.shipOrder', () => {
     };
     const prisma = createShipPrisma(updated);
     const wechat = wechatMock();
-    const { service, copilotTaskService } = createShipService(prisma, wechat);
+    const { service, emitSpy } = createShipService(prisma, wechat);
 
     await service.shipOrder('o3', { shipCompany: '顺丰', shipNo: 'SF003' });
 
     expect(wechat.uploadShippingInfo).not.toHaveBeenCalled();
     expect(wechat.setMsgJumpPath).not.toHaveBeenCalled();
     // 礼品单复购任务用礼品名
-    expect(copilotTaskService.createRepurchaseForOrder).toHaveBeenCalledWith(
-      expect.objectContaining({ productName: '定制礼盒' }),
+    expect(emitSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'trade.order_shipped',
+        payload: expect.objectContaining({ productName: '定制礼盒' }),
+      }),
     );
   });
 
@@ -527,7 +526,6 @@ describe('OrderService.confirmReceipt', () => {
       prisma,
       new OrderNoService(prisma),
       { earnForOrder: vi.fn() } as any,
-      { createRepurchaseForOrder: vi.fn() } as any,
       wechatService as any,
       {
         scheduleUpdate: vi.fn(async () => ({ updated: true })),
@@ -645,7 +643,6 @@ describe('OrderService.createOrder / createMiniappOrder 多商品合单', () => 
       prisma,
       orderNoService,
       { earnForOrder: vi.fn() } as any,
-      { createRepurchaseForOrder: vi.fn() } as any,
       {
         setMsgJumpPath: vi.fn(),
         uploadShippingInfo: vi.fn(),
@@ -776,15 +773,14 @@ describe('OrderService.createOrder / createMiniappOrder 多商品合单', () => 
       getOrderShippingState: vi.fn(async () => 2),
       setMsgJumpPath: vi.fn(async () => undefined),
     };
-    const copilotTaskService = { createRepurchaseForOrder: vi.fn(async () => undefined) };
+    const emitSpy = vi.fn(async () => null);
     const service = new OrderService(
       prisma,
       new OrderNoService(prisma),
       { earnForOrder: vi.fn() } as any,
-      copilotTaskService as any,
       wechat as any,
       { scheduleUpdate: vi.fn() } as any,
-      { emit: vi.fn(async () => null) } as any,
+      { emit: emitSpy } as any,
       null as any, // userReminder
     );
 
@@ -797,8 +793,11 @@ describe('OrderService.createOrder / createMiniappOrder 多商品合单', () => 
     expect(wechat.uploadShippingInfo).toHaveBeenCalledWith(
       expect.objectContaining({ itemDesc: '水光精华×2，修护面霜×1' }),
     );
-    expect(copilotTaskService.createRepurchaseForOrder).toHaveBeenCalledWith(
-      expect.objectContaining({ productName: '水光精华 等2件商品' }),
+    expect(emitSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'trade.order_shipped',
+        payload: expect.objectContaining({ productName: '水光精华 等2件商品' }),
+      }),
     );
   });
 });
@@ -833,7 +832,6 @@ describe('OrderService 积分换购编排', () => {
         prisma,
         new OrderNoService(prisma as any),
         pointsService as any,
-        { createRepurchaseForOrder: vi.fn() } as any,
         {
           uploadShippingInfo: vi.fn(),
           getOrderShippingState: vi.fn(),
@@ -1057,7 +1055,6 @@ describe('OrderService.createStoreOrder / confirmDelivery 门店单', () => {
       prisma,
       orderNoService,
       { earnForOrder: vi.fn() } as any,
-      { createRepurchaseForOrder: vi.fn() } as any,
       overrides?.wechat ??
         ({
           setMsgJumpPath: vi.fn(async () => undefined),
@@ -1262,7 +1259,6 @@ describe('OrderService.verifyRedeemOrder 0 元兑换单核销', () => {
       prisma,
       new OrderNoService(prisma),
       { earnForOrder: vi.fn() } as any,
-      { createRepurchaseForOrder: vi.fn() } as any,
       {
         uploadShippingInfo: vi.fn(),
         getOrderShippingState: vi.fn(),

@@ -253,6 +253,12 @@ export const ADMIN_NAV: AdminNavEntry[] = [
         permission: 'copilottask:read',
       },
       {
+        key: '/copilot-task-rules',
+        label: '任务规则',
+        icon: 'SettingOutlined',
+        permission: 'copilottaskrule:read',
+      },
+      {
         key: '/service-scenarios',
         label: '服务场景',
         icon: 'ScheduleOutlined',
@@ -618,6 +624,14 @@ export const GRANT_GROUPS: GrantGroupDef[] = [
           { action: 'write', label: '新建 / 改状态' },
         ],
       },
+      {
+        resource: 'copilottaskrule',
+        label: '任务规则（登记表参数配置）',
+        actions: [
+          { action: 'read', label: '查看' },
+          { action: 'update', label: '编辑（启停/延迟/标题/派单）' },
+        ],
+      },
       { resource: 'copilot', label: 'Copilot 报表', actions: [{ action: 'read', label: '查看' }] },
       {
         resource: 'serviceScenario',
@@ -762,7 +776,13 @@ export const MENU_PERMISSION_MIGRATION_MAP: Record<string, string[]> = {
     'marketingStrategy:read',
     'marketingRun:read',
   ],
-  'menu:service': ['kf:read', 'copilottask:read', 'copilot:read', 'styleTraining:read'],
+  'menu:service': [
+    'kf:read',
+    'copilottask:read',
+    'copilottaskrule:read',
+    'copilot:read',
+    'styleTraining:read',
+  ],
   'menu:ai': [
     'llmconfig:read',
     'agentprofile:read',

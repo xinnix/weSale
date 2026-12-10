@@ -5,17 +5,30 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * 构造带 mock 依赖的 CopilotTaskService。
- * configService.get 可注入偏移天数配置（undefined = 未配置走默认 35）。
  * contact.findUnique 可注入归属销售（null = 客户不存在 / ownerEmployeeId 缺省 = 无主）。
+ * 复购排期行为已迁规则引擎（copilot-task-rules.service.spec），本 spec 覆盖任务域核心。
  */
 function createTaskService(opts?: {
-  offsetConfig?: string;
   createImpl?: (args: any) => Promise<any>;
   contact?: { id: string; ownerEmployeeId: string | null } | null;
+  task?: Record<string, unknown> | null;
 }) {
   const copilotTask = {
     create: vi.fn(opts?.createImpl ?? (async (args: any) => ({ id: 't-new', ...args.data }))),
     findFirst: vi.fn(async () => ({ id: 't-existing' })),
+    findUnique: vi.fn(async () =>
+      opts?.task === undefined
+        ? {
+            id: 't1',
+            title: '跟进任务',
+            status: 'PENDING',
+            triggerAt: new Date(),
+            payload: {},
+            assigneeId: 'emp-1',
+          }
+        : opts.task,
+    ),
+    update: vi.fn(async (args: any) => ({ id: args.where.id, ...args.data })),
     updateMany: vi.fn(async () => ({ count: 1 })),
   };
   const contact = {
@@ -24,105 +37,11 @@ function createTaskService(opts?: {
     ),
   };
   const prisma: any = { copilotTask, contact };
-  const configService = {
-    get: vi.fn((key: string) =>
-      key === 'TASK_REPURCHASE_OFFSET_DAYS' ? opts?.offsetConfig : undefined,
-    ),
-  };
-  const service = new CopilotTaskService(
-    prisma,
-    configService as any,
-    { deriveAdvisorAction: async () => null } as any,
-  );
+  const service = new CopilotTaskService(prisma, {
+    deriveAdvisorAction: async () => null,
+  } as any);
   return { service, copilotTask, prisma, contact };
 }
-
-const ORDER = {
-  id: 'o1',
-  contactId: 'c1',
-  orderNo: 'WS20260924AAAAAA',
-  source: 'MINIAPP',
-  totalAmountFen: 29900,
-  productName: '修护精华',
-};
-
-describe('CopilotTaskService.createRepurchaseForOrder', () => {
-  it('按默认 35 天偏移生成任务，sourceType=ORDER + payload 带订单上下文', async () => {
-    const { service, copilotTask } = createTaskService();
-
-    await service.createRepurchaseForOrder(ORDER);
-
-    expect(copilotTask.create).toHaveBeenCalledTimes(1);
-    const args = copilotTask.create.mock.calls[0][0];
-    expect(args.data.contactId).toBe('c1');
-    expect(args.data.taskType).toBe('REPURCHASE');
-    expect(args.data.sourceType).toBe('ORDER');
-    expect(args.data.sourceId).toBe('o1');
-    expect(args.data.payload).toMatchObject({
-      orderNo: 'WS20260924AAAAAA',
-      productName: '修护精华',
-    });
-    // 触发时间 ≈ 35 天后（允许 2s 时钟误差）
-    const delta = new Date(args.data.triggerAt).getTime() - Date.now();
-    expect(delta).toBeGreaterThan(35 * DAY_MS - 2000);
-    expect(delta).toBeLessThan(36 * DAY_MS);
-  });
-
-  it('配置偏移天数优先生效（如 7 天）', async () => {
-    const { service, copilotTask } = createTaskService({ offsetConfig: '7' });
-
-    await service.createRepurchaseForOrder(ORDER);
-
-    const args = copilotTask.create.mock.calls[0][0];
-    const delta = new Date(args.data.triggerAt).getTime() - Date.now();
-    expect(delta).toBeGreaterThan(7 * DAY_MS - 2000);
-    expect(delta).toBeLessThan(8 * DAY_MS);
-  });
-
-  it('配置为 0 时关闭任务生成（规则：Lifecycle_Days > 0）', async () => {
-    const { service, copilotTask } = createTaskService({ offsetConfig: '0' });
-
-    await service.createRepurchaseForOrder(ORDER);
-
-    expect(copilotTask.create).not.toHaveBeenCalled();
-  });
-
-  it('无 contactId 的小程序自主单跳过（无企微跟进对象）', async () => {
-    const { service, copilotTask } = createTaskService();
-
-    await service.createRepurchaseForOrder({ ...ORDER, contactId: null });
-
-    expect(copilotTask.create).not.toHaveBeenCalled();
-  });
-
-  it('重复调用幂等：唯一约束冲突（P2002）静默跳过并回返已存在任务', async () => {
-    const { service, copilotTask } = createTaskService({
-      createImpl: async () => {
-        const err: any = new Error('Unique constraint failed');
-        err.code = 'P2002';
-        throw err;
-      },
-    });
-
-    await expect(service.createRepurchaseForOrder(ORDER)).resolves.toBeUndefined();
-    expect(copilotTask.create).toHaveBeenCalledTimes(1);
-    expect(copilotTask.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { taskType: 'REPURCHASE', sourceType: 'ORDER', sourceId: 'o1' },
-      }),
-    );
-  });
-
-  it('其他创建失败不抛出（不阻断发货主流程），仅记日志', async () => {
-    const { service } = createTaskService({
-      createImpl: async () => {
-        throw new Error('db down');
-      },
-    });
-
-    await expect(service.createRepurchaseForOrder(ORDER)).resolves.toBeUndefined();
-  });
-});
 
 describe('CopilotTaskService.createTask（通用入口）', () => {
   it('解析 Contact 归属销售派单（assigneeId = ownerEmployeeId）', async () => {
@@ -160,6 +79,47 @@ describe('CopilotTaskService.createTask（通用入口）', () => {
     await expect(
       service.createTask({ contactId: 'ghost', taskType: 'FOLLOW_UP', title: 'x' }),
     ).rejects.toThrow('客户档案不存在');
+  });
+
+  it('重复调用幂等：唯一约束冲突（P2002）静默跳过并回返已存在任务', async () => {
+    const { service, copilotTask } = createTaskService({
+      createImpl: async () => {
+        const err: any = new Error('Unique constraint failed');
+        err.code = 'P2002';
+        throw err;
+      },
+    });
+
+    const r = await service.createTask({
+      contactId: 'c1',
+      taskType: 'REPURCHASE',
+      sourceType: 'ORDER',
+      sourceId: 'o1',
+      title: 'x',
+    });
+
+    expect(r.id).toBe('t-existing');
+    expect(copilotTask.create).toHaveBeenCalledTimes(1);
+    expect(copilotTask.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { taskType: 'REPURCHASE', sourceType: 'ORDER', sourceId: 'o1' },
+      }),
+    );
+  });
+
+  it('subjectRef 透传落库（规则引擎关单键）', async () => {
+    const { service, copilotTask } = createTaskService();
+
+    await service.createTask({
+      contactId: 'c1',
+      taskType: 'AFTERSALE_FOLLOW_UP',
+      sourceType: 'EVENT',
+      sourceId: 'o1',
+      title: '退款安抚',
+      subjectRef: 'o1',
+    });
+
+    expect(copilotTask.create.mock.calls[0][0].data.subjectRef).toBe('o1');
   });
 
   it('triggerAt 缺省 = 立即到期', async () => {
@@ -234,6 +194,126 @@ describe('CopilotTaskService.complete', () => {
     prisma.copilotTask.updateMany = vi.fn(async () => ({ count: 0 }));
 
     await expect(service.complete('t1', 'sent', 'memberA')).rejects.toThrow('任务不存在或已处理');
+  });
+});
+
+describe('CopilotTaskService.urge（催办，反哺 item 25）', () => {
+  it('归属销售催办：urgeCount 累计 + lastUrgedAt/lastUrgedBy 落 payload，不改状态', async () => {
+    const { service, copilotTask } = createTaskService({
+      task: {
+        id: 't1',
+        title: '复购跟进',
+        status: 'PENDING',
+        triggerAt: new Date(),
+        payload: { urgeCount: 1 },
+        assigneeId: 'emp-1',
+      },
+    });
+
+    const r = await service.urge('t1', 'emp-1', '顾客追问进度');
+
+    expect(r.id).toBe('t1');
+    const args = copilotTask.update.mock.calls[0][0];
+    expect(args.where).toEqual({ id: 't1' });
+    expect(args.data.payload).toMatchObject({
+      urgeCount: 2,
+      lastUrgedBy: 'emp-1',
+      urgeNote: '顾客追问进度',
+    });
+    expect(args.data.payload.lastUrgedAt).toBeTruthy();
+    expect(args.data.status).toBeUndefined();
+  });
+
+  it('无主任务任何销售可催办（对齐侧边栏可见性兜底）', async () => {
+    const { service } = createTaskService({
+      task: {
+        id: 't1',
+        title: null,
+        status: 'PENDING',
+        triggerAt: new Date(),
+        payload: null,
+        assigneeId: null,
+      },
+    });
+
+    await expect(service.urge('t1', 'emp-2')).resolves.toBeDefined();
+  });
+
+  it('他人派单任务 404 不泄露存在性', async () => {
+    const { service } = createTaskService({
+      task: {
+        id: 't1',
+        title: null,
+        status: 'PENDING',
+        triggerAt: new Date(),
+        payload: null,
+        assigneeId: 'emp-other',
+      },
+    });
+
+    await expect(service.urge('t1', 'emp-1')).rejects.toThrow('任务不存在');
+  });
+
+  it('任务 id 不存在 404', async () => {
+    const { service } = createTaskService({ task: null });
+
+    await expect(service.urge('ghost', 'emp-1')).rejects.toThrow('任务不存在');
+  });
+
+  it('非 PENDING（已处理/已关闭）不可催办', async () => {
+    const { service } = createTaskService({
+      task: {
+        id: 't1',
+        title: null,
+        status: 'DONE',
+        triggerAt: new Date(),
+        payload: null,
+        assigneeId: 'emp-1',
+      },
+    });
+
+    await expect(service.urge('t1', 'emp-1')).rejects.toThrow('任务不存在或已处理');
+  });
+});
+
+describe('CopilotTaskService.reschedule（改期，反哺 item 25）', () => {
+  it('只动 triggerAt，原因落 payload 审计', async () => {
+    const { service, copilotTask } = createTaskService({
+      task: {
+        id: 't1',
+        title: '复购跟进',
+        status: 'PENDING',
+        triggerAt: new Date(),
+        payload: { orderNo: 'WS1' },
+        assigneeId: 'emp-1',
+      },
+    });
+    const next = new Date('2026-12-15T10:00:00+08:00');
+
+    await service.reschedule('t1', 'emp-1', { triggerAt: next, reason: '顾客出差' });
+
+    const args = copilotTask.update.mock.calls[0][0];
+    expect(args.data.triggerAt).toEqual(next);
+    expect(args.data.payload).toMatchObject({ orderNo: 'WS1', rescheduleReason: '顾客出差' });
+    expect(args.data.status).toBeUndefined();
+  });
+
+  it('范围外 404 / 非 PENDING 404', async () => {
+    const { service } = createTaskService({
+      task: {
+        id: 't1',
+        title: null,
+        status: 'EXPIRED',
+        triggerAt: new Date(),
+        payload: null,
+        assigneeId: 'emp-other',
+      },
+    });
+    const next = new Date();
+
+    await expect(service.reschedule('t1', 'emp-1', { triggerAt: next })).rejects.toThrow(
+      '任务不存在',
+    );
   });
 });
 

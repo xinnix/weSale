@@ -29,6 +29,7 @@ const STATUS_META: Record<string, { label: string; color: string }> = {
   DONE: { label: '已完成', color: 'success' },
   DISMISSED: { label: '已忽略', color: 'default' },
   EXPIRED: { label: '已过期', color: 'warning' },
+  CLOSED: { label: '规则关闭', color: 'purple' }, // 订单取消/退款等事实关闭（规则引擎）
 };
 
 const STATUS_OPTIONS = Object.entries(STATUS_META).map(([value, meta]) => ({
@@ -131,6 +132,20 @@ export function CopilotTaskListPage() {
       key: 'triggerAt',
       width: 150,
       render: (v: string) => new Date(v).toLocaleString('zh-CN'),
+    },
+    {
+      title: '催办',
+      key: 'urge',
+      width: 80,
+      // 催办痕迹（agent urge_task 工具累计）：urgeCount>0 显示次数徽标
+      render: (_, record) => {
+        const count = (record.payload as LooseValue | null)?.urgeCount;
+        return typeof count === 'number' && count > 0 ? (
+          <Tag color="volcano">催 {count} 次</Tag>
+        ) : (
+          '-'
+        );
+      },
     },
     {
       title: '状态',

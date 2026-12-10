@@ -5,7 +5,6 @@ import { BaseService } from '../../../common/base.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { OrderNoService } from '../../../common/order-no.service';
 import { PointsService } from '../../points/services/points.service';
-import { CopilotTaskService } from '../../task/services/copilot-task.service';
 import { WechatService } from '../../wechat/wechat.service';
 import { CustomerProfileService } from '../../customer-profile/services/customer-profile.service';
 import { EventService } from '../../event/services/event.service';
@@ -36,7 +35,6 @@ export class OrderService extends BaseService<'order'> {
     prisma: PrismaService,
     private readonly orderNoService: OrderNoService,
     private readonly pointsService: PointsService,
-    private readonly copilotTaskService: CopilotTaskService,
     private readonly wechatService: WechatService,
     private readonly customerProfileService: CustomerProfileService,
     private readonly eventService: EventService,
@@ -453,8 +451,9 @@ export class OrderService extends BaseService<'order'> {
   }
 
   /**
-   * 发货履约（admin）：PAID→SHIPPED + 履约钩子排期复购跟进任务（F7）。
-   * 任务生成幂等且失败不阻断发货（见 CopilotTaskService）。
+   * 发货履约（admin）：PAID→SHIPPED + 履约钩子打点 trade.order_shipped（F7，
+   * 跟进任务由规则引擎按登记规则排期）。
+   * 打点 best-effort 失败不阻断发货（见 EventService）。
    * 有微信支付单号且用户有 openid 时，同步上报微信发货信息（失败不阻断，落 wechatShippingError 可重试）。
    */
   async shipOrder(
@@ -485,13 +484,21 @@ export class OrderService extends BaseService<'order'> {
         ? `${itemNames[0]} 等${itemNames.length}件商品`
         : (itemNames[0] ?? updated.product?.name ?? updated.gift?.name);
 
-    await this.copilotTaskService.createRepurchaseForOrder({
-      id: updated.id,
-      contactId: updated.contactId,
-      orderNo: updated.orderNo,
-      source: updated.source,
-      totalAmountFen: updated.totalAmountFen,
-      productName,
+    // 发货打点：跟进任务规则引擎的排期锚点（trade.order_shipped → 复购跟进等登记规则）。
+    // emit 永不抛出（EventService best-effort），不阻断发货主流程——原 createRepurchaseForOrder 同语义。
+    void this.eventService.emit({
+      type: 'trade.order_shipped',
+      source: updated.source === 'KF_SESSION' ? 'kf' : 'mall',
+      contactId: updated.contactId ?? undefined,
+      userId: updated.userId ?? undefined,
+      dedupeKey: `order-shipped:${updated.id}`, // 同订单重复发货只广播一次（任务幂等由 ORDER+orderId 兜底）
+      payload: {
+        orderId: updated.id,
+        orderNo: updated.orderNo,
+        source: updated.source,
+        totalAmountFen: updated.totalAmountFen,
+        productName: productName ?? null,
+      },
     });
 
     // C 端服务动态：发货提醒（站内展示，best-effort 不阻断）

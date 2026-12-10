@@ -160,6 +160,10 @@ export const PERMISSIONS = {
     READ: 'copilottask:read',
     WRITE: 'copilottask:write',
   },
+  COPILOT_TASK_RULE: {
+    READ: 'copilottaskrule:read',
+    UPDATE: 'copilottaskrule:update',
+  },
   CONTACT: {
     READ: 'contact:read',
   },
@@ -1900,22 +1904,37 @@ export type CreateSendEventInput = z.infer<typeof CreateSendEventSchema>;
 // 枚举值与 schema.prisma 的 CopilotTaskType/CopilotTaskSourceType/CopilotTaskStatus 对齐
 // ============================================
 
-export const CopilotTaskTypeSchema = z.enum(['REPURCHASE', 'FOLLOW_UP', 'ESCALATION']);
+export const CopilotTaskTypeSchema = z.enum([
+  'REPURCHASE',
+  'FOLLOW_UP',
+  'ESCALATION',
+  'AFTERSALE_FOLLOW_UP',
+  'WELCOME_FOLLOW_UP',
+]);
 
 export const CopilotTaskSourceTypeSchema = z.enum([
   'ORDER',
   'ADMIN_MANUAL',
   'KF_ESCALATION',
   'AGENT_TRIGGER',
+  'EVENT',
 ]);
 
-export const CopilotTaskStatusSchema = z.enum(['PENDING', 'DONE', 'DISMISSED', 'EXPIRED']);
+export const CopilotTaskStatusSchema = z.enum([
+  'PENDING',
+  'DONE',
+  'DISMISSED',
+  'EXPIRED',
+  'CLOSED',
+]);
 
 /** 任务类型展示元数据（三端共用：sidebar 卡片标题 / admin 列与表单） */
 export const COPILOT_TASK_TYPE_META: Record<string, { label: string }> = {
   REPURCHASE: { label: '复购跟进' },
   FOLLOW_UP: { label: '跟进提醒' },
   ESCALATION: { label: '转接交接' },
+  AFTERSALE_FOLLOW_UP: { label: '退款安抚' },
+  WELCOME_FOLLOW_UP: { label: '新客首访' },
 };
 
 /** 触发源展示元数据（admin 列表「来源」列） */
@@ -1923,6 +1942,7 @@ export const COPILOT_TASK_SOURCE_META: Record<string, { label: string }> = {
   ORDER: { label: '订单发货' },
   ADMIN_MANUAL: { label: '手动创建' },
   KF_ESCALATION: { label: 'AI 客服升级' },
+  EVENT: { label: '事件规则' },
 };
 
 /** AI 转人工路由分类 → 展示标签（升级通知 title 与侧边栏交接卡共用；键宽松：payload 来自 DB JSON 可能含旧值） */
@@ -3093,3 +3113,23 @@ export type {
   ServiceScenarioDTO,
   UpdateServiceScenarioInput,
 } from './service-scenario.js';
+
+export {
+  COPILOT_TASK_RULE_ACTIONS,
+  COPILOT_TASK_RULE_ACTION_META,
+  COPILOT_TASK_RULE_ASSIGN_TOS,
+  COPILOT_TASK_RULE_ASSIGN_TO_META,
+  COPILOT_TASK_RULE_EVENT_TYPES,
+  COPILOT_TASK_RULE_DEFS,
+  UpdateCopilotTaskRuleSchema,
+  buildRuleEventVars,
+  readRuleVar,
+} from './copilot-task-rules.js';
+export type {
+  CopilotTaskRuleAction,
+  CopilotTaskRuleAssignTo,
+  CopilotTaskRuleEventType,
+  CopilotTaskRuleDef,
+  RuleEventVars,
+  UpdateCopilotTaskRuleInput,
+} from './copilot-task-rules.js';

@@ -543,6 +543,8 @@ enum CopilotTaskType {
   REPURCHASE // 复购跟进（空瓶期唤醒）
   FOLLOW_UP // 通用跟进（admin 手建/销售待办）
   ESCALATION // AI 转人工交接（升级专员接力）
+  AFTERSALE_FOLLOW_UP // 退款安抚回访（规则引擎：order_refunded）
+  WELCOME_FOLLOW_UP // 新客首访激活（规则引擎：user_registered 1 天后）
 }
 
 // 销售任务触发源（sourceId 存触发对象 id；与 taskType 联合唯一防重）
@@ -551,6 +553,7 @@ enum CopilotTaskSourceType {
   ADMIN_MANUAL // admin 手动创建
   KF_ESCALATION // 微信客服 AI 升级转接触发
   AGENT_TRIGGER // Agent 定时触发器批量生成（sourceId = runId:contactId）
+  EVENT // 统一事件流规则触发（copilot_task_rules 登记行；sourceId 取事件键）
 }
 
 enum CopilotTaskStatus {
@@ -558,6 +561,7 @@ enum CopilotTaskStatus {
   DONE // 已完成（话术已发送或手动标记）
   DISMISSED // 销售忽略
   EXPIRED // 超时降级（触发后 30 天未处理自动过期，不再提醒）
+  CLOSED // 规则自动关闭（订单取消/退款等事实关闭，非人工处理）
 }
 
 // 朋友圈草稿状态（backlog Phase 3 #4：AI 生成辅助 + 人工下发，不自动发）
@@ -1587,7 +1591,10 @@ model CopilotTask {
   sourceType CopilotTaskSourceType? @map("source_type") // 触发源类型；与 sourceId/taskType 联合唯一防重（NULL 不参与唯一 → 手建任务可多条）
   sourceId   String?                @map("source_id") // 触发对象 id（如订单 id）
   title      String? // 任务标题（FOLLOW_UP 必填；空则前端按类型 label 渲染）
-  payload    Json? // 任务上下文 + 话术缓存 {orderNo, productName, totalAmountFen, fulfilledAt, note?, suggestText?}
+  payload    Json? // 任务上下文 + 话术缓存 {orderNo, productName, totalAmountFen, fulfilledAt, note?, suggestText?, urgeCount?}
+  // 关单键：规则引擎 CREATE 时写入业务对象 id（如 orderId），CLOSE 规则按它关任务。
+  // 存量 ORDER 任务已回灌 source_id（迁移 20261210…）；手建/转接任务为 NULL。
+  subjectRef String? @map("subject_ref")
   triggerAt  DateTime               @map("trigger_at") // 触发时间 = 履约时间 + 偏移天数
   doneAt     DateTime?              @map("done_at")
   createdAt  DateTime               @default(now()) @map("created_at")
@@ -1601,7 +1608,41 @@ model CopilotTask {
   @@index([status, triggerAt])
   @@index([contactId])
   @@index([assigneeId, status])
+  @@index([subjectRef, status]) // CLOSE 规则按关单键收敛未完成任务
   @@map("copilot_tasks")
+}
+
+// ============================================
+// 跟进任务规则登记表（反哺 item 25，2026-12）—— ROADMAP「场景注册表」拍板同款：
+// 事件白名单与规则逻辑（CREATE/CLOSE）在代码单源（shared COPILOT_TASK_RULE_DEFS），
+// 本表只承载运营参数（enabled/delayMinutes/titleTemplate/assignTo 四参数，可空=回落代码默认）。
+// 规则引擎（copilot-task-rules.service）每次事件处理现查登记行，无缓存，保存即时生效。
+// 规则行初始化 = 迁移 INSERT（生产只跑 migrate deploy 不跑 seed，行来源必须随迁移走）。
+// ============================================
+model CopilotTaskRule {
+  id             String           @id @default(cuid())
+  eventType      String           @map("event_type") // COPILOT_TASK_RULE_EVENT_TYPES 白名单键
+  // 唯一键 (eventType, taskType)：同事件多规则（退款同时关单 + 建安抚任务）。
+  // CLOSE 规则 taskType 为 NULL，复合唯一对 NULL 不去重，由 partial 唯一索引兜底。
+  name           String
+  enabled        Boolean          @default(true)
+  delayMinutes   Int?             @map("delay_minutes") // 可空 = 代码默认；上限 90 天（更新契约约束）
+  titleTemplate  String?          @map("title_template") @db.Text // 可空 = 代码默认；{{var}} 模板
+  assignTo       String?          @map("assign_to") // 可空 = 代码默认（CONTACT_OWNER）；String 防每扩派单语义吃枚举 migration
+  // ── 以下为逻辑字段（代码权威，迁移 INSERT 写入，管理端只读不可改）──
+  action         String           @default("CREATE") // CREATE | CLOSE
+  taskType       CopilotTaskType? @map("task_type") // CREATE 用；CLOSE 为 NULL
+  closeTaskTypes Json?            @map("close_task_types") // CLOSE 用：string[] 任务类型
+  closeMatchKey  String?          @map("close_match_key") // CLOSE 用：事件键 → 任务 subjectRef
+  sourceType     String?          @map("source_type") // CREATE 用：CopilotTaskSourceType 值
+  sourceKey      String?          @map("source_key") // CREATE 用：幂等键来源事件键
+  subjectKey     String?          @map("subject_key") // CREATE 用：subjectRef 来源事件键
+  description    String?          @db.Text
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  @@unique([eventType, taskType])
+  @@map("copilot_task_rules")
 }
 
 // ============================================
