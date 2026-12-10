@@ -66,7 +66,18 @@ export default function Footer() {
         </div>
 
         <div className="flex flex-col items-center justify-between gap-4 pt-8 font-mono text-xs text-ink-muted sm:flex-row">
-          <div>© {new Date().getFullYear()} 如故 Remo · 润物细无声</div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span>© {new Date().getFullYear()} 如故 Remo · 润物细无声</span>
+            {/* ICP 备案：按工信部要求标注备案号并链接至备案系统 */}
+            <a
+              href="https://beian.miit.gov.cn/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-accent"
+            >
+              陕ICP备19014906号-3
+            </a>
+          </div>
           <div className="flex items-center gap-4">
             <span>严格遵循行业合规与数据安全隔离准则</span>
             <span className="h-1.5 w-1.5 rounded-full bg-accent" />
