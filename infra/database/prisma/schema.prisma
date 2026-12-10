@@ -124,6 +124,7 @@ model User {
   redeemedExternalOrders ExternalOrder[]       @relation("ExternalOrderRedeemedBy")
   serviceProfile         UserServiceProfile?
   serviceReminders       UserServiceReminder[]
+  memories               ContactMemory[]       @relation("ContactMemoryUser")
 
   @@index([openid])
   @@index([email])
@@ -653,7 +654,10 @@ model Contact {
 // ============================================
 model ContactMemory {
   id            String              @id @default(cuid())
-  contactId     String              @map("contact_id")
+  // 双轨主体：contactId（企微联系人维度）与 userId（商城 User 维度）二选一写入；
+  // 注入读取恒走并集（userId 直挂 ∪ 名下 Contact 行），记忆跟着「人」走不随单个 Contact 丢失。
+  contactId     String?             @map("contact_id")
+  userId        String?             @map("user_id") // 商城 User id（users.id）；与 contactId 互斥写入
   type          ContactMemoryType
   subject       String // 主题词 2-12 字（如「过敏原」「香型偏好」「复购周期」），合并匹配键的一半
   content       String // 一句话结论 ≤200 字（如「对山椒素过敏，外用含辣产品会红肿」）
@@ -671,10 +675,15 @@ model ContactMemory {
   createdAt     DateTime            @default(now()) @map("created_at")
   updatedAt     DateTime            @updatedAt @map("updated_at")
 
-  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contact Contact? @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  user    User?    @relation("ContactMemoryUser", fields: [userId], references: [id], onDelete: Cascade)
 
+  // 双唯一索引：contactId/userId 均可空，PG NULL 不参与冲突——每行只落在自己维度的键上互不打架；
+  // User 维度 upsert 走 findFirst+create/update（Prisma 复合唯一输入不收 null）
   @@unique([contactId, stableKey])
+  @@unique([userId, stableKey])
   @@index([contactId, status]) // 注入读取 + needsReview 队列
+  @@index([userId, status]) // User 维度注入读取
   @@index([status]) // 全局待审队列页
   @@map("contact_memories")
 }
