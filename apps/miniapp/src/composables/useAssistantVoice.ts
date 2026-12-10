@@ -1,0 +1,134 @@
+import { ref } from 'vue'
+import { assistantApi } from '@/api/assistant'
+
+/**
+ * 助手「长按输入框说话」语音转文字：
+ * 长按输入框起录（mp3，≤60s）→ 松手上传 /assistant/asr 转写 → 文字回填输入框待发送（可编辑再发）。
+ * 仅微信小程序启用（H5 录音兼容性参差，调用方 #ifdef MP-WEIXIN 渲染入口）。
+ * 手势：longpress 起录 / touchmove 上滑（dy < -40px）标记取消 / touchend 收尾；
+ * 入口手势由调用方在 input 与其外层 wrapper 双绑（部分平台原生组件不冒泡），
+ * startHold 幂等去重；按住中的提示交给 VoiceHoldOverlay 中央浮层（松手结束 / 上滑取消，无秒数）。
+ * 授权拒绝引导 openSetting；转写结果不自动发送（识别错误可改，防污染对话历史）。
+ */
+
+/** 上滑取消阈值（px）：超出即视为取消手势 */
+const CANCEL_SLIDE_PX = 40
+/** 最短有效录音（ms）：过短丢弃避免空识别 */
+const MIN_HOLD_MS = 800
+/** 单次录音上限（ms）：RecorderManager duration 参数，到点自动 onStop */
+const MAX_HOLD_MS = 60_000
+
+export function createAssistantVoice(
+  onTranscribed: (text: string) => void,
+  options?: { /** 返回 false 时不允许起录（如助手回复中 typing 互斥） */ canHold?: () => boolean },
+) {
+  const recording = ref(false)
+  const transcribing = ref(false)
+  /** 上滑取消标记（touchmove 置位，touchend 消费） */
+  const cancelPending = ref(false)
+
+  let recorder: UniApp.RecorderManager | null = null
+  let holdStartAt = 0
+  let touchStartY = 0
+
+  function stopRecorder() {
+    try {
+      recorder?.stop()
+    } catch {
+      // 已停止/未起录时 stop 抛错：按取消收尾
+    }
+  }
+
+  /** 录音结束（松手/取消/60s 到点）→ 上传转写；取消与过短丢弃 */
+  function finishRecording(tempFilePath: string | undefined) {
+    recording.value = false
+    const cancelled = cancelPending.value
+    cancelPending.value = false
+    const heldMs = Date.now() - holdStartAt
+    if (cancelled) {
+      uni.showToast({ title: '已取消', icon: 'none' })
+      return
+    }
+    if (!tempFilePath || heldMs < MIN_HOLD_MS) {
+      uni.showToast({ title: '说话时间太短', icon: 'none' })
+      return
+    }
+    transcribing.value = true
+    assistantApi
+      .asrTranscript(tempFilePath)
+      .then((text) => {
+        if (text.trim()) onTranscribed(text)
+      })
+      .catch((e: Error) => uni.showToast({ title: e.message || '识别失败', icon: 'none' }))
+      .finally(() => {
+        transcribing.value = false
+      })
+  }
+
+  function ensureRecorder(): UniApp.RecorderManager {
+    if (recorder) return recorder
+    recorder = uni.getRecorderManager()
+    recorder.onStop((res) => finishRecording(res.tempFilePath))
+    recorder.onError((res) => {
+      recording.value = false
+      cancelPending.value = false
+      // 授权拒绝（start 时自动弹授权窗，用户拒绝后走这里）：引导去设置页开权限
+      if (/auth|deny|permission/i.test(res.errMsg ?? '')) {
+        guideOpenSetting()
+        return
+      }
+      console.error('录音错误:', res.errMsg)
+      uni.showToast({ title: '录音失败，请重试', icon: 'none' })
+    })
+    return recorder
+  }
+
+  /** 授权拒绝：start fail（auth deny）→ 弹窗引导去设置页开权限 */
+  function guideOpenSetting() {
+    uni.showModal({
+      title: '需要录音权限',
+      content: '语音输入需要使用麦克风，请在设置中允许',
+      confirmText: '去设置',
+      success: (res) => {
+        if (res.confirm) uni.openSetting()
+      },
+    })
+  }
+
+  function startHold(e: { touches: { clientY: number }[] }) {
+    // 幂等防重入：手势在 input 与外层 wrapper 双绑（防部分平台不冒泡），可能触发两次
+    if (recording.value || transcribing.value || options?.canHold?.() === false) return
+    touchStartY = e.touches[0]?.clientY ?? 0
+    holdStartAt = Date.now()
+    cancelPending.value = false
+    // 未授权时 start() 自动弹授权窗；拒绝走 onError（auth deny）→ 引导 openSetting
+    const rec = ensureRecorder()
+    rec.start({ format: 'mp3', duration: MAX_HOLD_MS })
+    recording.value = true
+  }
+
+  function moveHold(e: { touches: { clientY: number }[] }) {
+    if (!recording.value) return
+    const dy = (e.touches[0]?.clientY ?? 0) - touchStartY
+    if (dy < -CANCEL_SLIDE_PX && !cancelPending.value) {
+      cancelPending.value = true
+    } else if (dy >= -CANCEL_SLIDE_PX && cancelPending.value) {
+      // 滑回按钮区视为未取消（微信同款宽容手势）
+      cancelPending.value = false
+    }
+  }
+
+  function endHold() {
+    if (!recording.value) return
+    stopRecorder() // onStop 回调 → finishRecording
+  }
+
+  return {
+    recording,
+    transcribing,
+    cancelPending,
+    startHold,
+    moveHold,
+    endHold,
+  }
+}

@@ -763,7 +763,8 @@ export const SETTING_GROUPS: SettingGroupDef[] = [
     domain: 'ai',
     kind: 'business',
     label: '商城导购助手',
-    description: '小程序商城 AI 导购（被动接待，仅响应本端用户主动提问）：开关与会话轮转',
+    description:
+      '小程序商城 AI 导购（被动接待，仅响应本端用户主动提问）：开关、会话轮转与语音输入转写',
     fields: [
       {
         key: 'MALL_ASSISTANT_ENABLED',
@@ -782,6 +783,25 @@ export const SETTING_GROUPS: SettingGroupDef[] = [
         isSecret: false,
         optional: true,
         help: '商城助手会话超过该时长未活跃后，下次提问重置为新一轮（状态/轮次归零），默认 720（12 小时）',
+      },
+      {
+        key: 'ASR_LLM_CONFIG_ID',
+        label: '语音识别接入',
+        type: 'text',
+        isSecret: false,
+        optional: true,
+        optionsFrom: 'llmConfig',
+        help: '助手语音输入（长按说话转文字）所用接入：API 地址/密钥取自该 LLM 接入（须是支持 input_audio 音频输入的接入，如 qwen3-asr-flash@DashScope）；未选回退历史 ASR_API_URL / ASR_API_KEY 配置，全部留空 = 语音输入不可用（文字输入不受影响）',
+        placeholder: '请选择 LLM 接入',
+      },
+      {
+        key: 'ASR_MODEL',
+        label: '语音识别模型',
+        type: 'text',
+        isSecret: false,
+        optional: true,
+        placeholder: 'qwen3-asr-flash',
+        help: '留空使用所选接入的默认模型（建议接入直接建 qwen3-asr-flash）；未选接入时留空 = 默认 qwen3-asr-flash',
       },
     ],
   },

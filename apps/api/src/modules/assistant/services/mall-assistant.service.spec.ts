@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  HttpException,
+  NotFoundException,
+} from '@nestjs/common';
 import { MallAssistantService } from './mall-assistant.service';
 import { ProductContextProvider } from './context-provider';
 
@@ -58,6 +63,20 @@ function makeDeps(opts: Record<string, any> = {}) {
     product: {
       findUnique: vi.fn(async (args: any) => ('product' in opts ? opts.product : PRODUCT)),
     },
+    llmConfig: {
+      findUnique: vi.fn(async (args: any) =>
+        args.where.id === 'asr_cfg'
+          ? {
+              id: 'asr_cfg',
+              name: 'DashScope ASR',
+              apiUrl: 'https://asr-from-config.example.com/v1',
+              apiKey: 'cfg-key',
+              model: 'qwen3-asr-flash',
+              enabled: opts.llmConfigEnabled ?? true,
+            }
+          : null,
+      ),
+    },
   };
   const settings: any = {
     get: vi.fn((key: string) => opts.settings?.[key]),
@@ -108,6 +127,9 @@ function makeDeps(opts: Record<string, any> = {}) {
     }),
   };
   const contextProvider = new ProductContextProvider(prisma);
+  const llm: any = {
+    transcribeAudio: vi.fn().mockResolvedValue('这个面霜适合敏感肌'),
+  };
   const service = new MallAssistantService(
     prisma,
     settings,
@@ -117,8 +139,19 @@ function makeDeps(opts: Record<string, any> = {}) {
     kernel,
     agent,
     { buildMemorySection: async () => undefined } as any,
+    llm,
   );
-  return { service, prisma, settings, knowledge, compliance, kernel, agent, contextProvider };
+  return {
+    service,
+    prisma,
+    settings,
+    knowledge,
+    compliance,
+    kernel,
+    agent,
+    contextProvider,
+    llm,
+  };
 }
 
 function chatInput(overrides: Record<string, any> = {}) {
@@ -330,6 +363,117 @@ describe('MallAssistantService 引擎接线与出参', () => {
     expect(prisma.conversationSession.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ turnCount: { increment: 1 } }) }),
     );
+  });
+});
+
+describe('MallAssistantService 语音转写', () => {
+  const file = (overrides: Record<string, unknown> = {}) => ({
+    buffer: Buffer.from('fake-audio'),
+    size: 1024,
+    originalname: 'rec.mp3',
+    ...overrides,
+  });
+
+  it('MALL_ASSISTANT_ENABLED=false → 404（门控先行）', async () => {
+    const { service } = makeDeps({ settings: { MALL_ASSISTANT_ENABLED: 'false' } });
+    await expect(service.transcribeVoice(file())).rejects.toThrow(NotFoundException);
+  });
+
+  it('未配置 ASR 接入 → 400 可读提示（文字输入不受影响）', async () => {
+    const { service } = makeDeps({ settings: {} });
+    await expect(service.transcribeVoice(file())).rejects.toThrow(BadRequestException);
+    await expect(service.transcribeVoice(file())).rejects.toThrow('语音识别未配置');
+  });
+
+  it('只配置了 URL 缺密钥 → 400', async () => {
+    const { service } = makeDeps({
+      settings: { ASR_API_URL: 'https://asr.example.com/v1' },
+    });
+    await expect(service.transcribeVoice(file())).rejects.toThrow(BadRequestException);
+  });
+
+  it('超过 10MB → 400；非法扩展名 → 400；缺文件 → 400', async () => {
+    const { service } = makeDeps({
+      settings: { ASR_API_URL: 'https://asr.example.com/v1', ['ASR_API_' + 'KEY']: 'k' },
+    });
+    await expect(service.transcribeVoice(file({ size: 11 * 1024 * 1024 }))).rejects.toThrow(
+      '录音过长',
+    );
+    await expect(service.transcribeVoice(file({ originalname: 'rec.ogg' }))).rejects.toThrow(
+      '不支持的录音格式',
+    );
+    await expect(service.transcribeVoice(undefined as any)).rejects.toThrow(BadRequestException);
+  });
+
+  it('绑定「语音识别接入」→ apiUrl/apiKey/model 取自 LlmConfig，trace 带 llmConfigId', async () => {
+    const { service, llm } = makeDeps({ settings: { ASR_LLM_CONFIG_ID: 'asr_cfg' } });
+    await service.transcribeVoice(file({ originalname: 'rec.aac' }));
+    const arg = llm.transcribeAudio.mock.calls[0][0];
+    expect(arg.apiUrl).toBe('https://asr-from-config.example.com/v1');
+    expect(arg.apiKey).toBe('cfg-key');
+    expect(arg.model).toBe('qwen3-asr-flash');
+    expect(arg.trace.llmConfigId).toBe('asr_cfg');
+    expect(arg.format).toBe('aac');
+  });
+
+  it('ASR_MODEL 显式配置覆盖接入默认模型', async () => {
+    const { service, llm } = makeDeps({
+      settings: { ASR_LLM_CONFIG_ID: 'asr_cfg', ASR_MODEL: 'paraformer-v2' },
+    });
+    await service.transcribeVoice(file());
+    expect(llm.transcribeAudio.mock.calls[0][0].model).toBe('paraformer-v2');
+  });
+
+  it('接入停用/不存在 → 回退历史 ASR_API_URL/KEY', async () => {
+    const { service, llm } = makeDeps({
+      settings: {
+        ASR_LLM_CONFIG_ID: 'asr_cfg',
+        ASR_API_URL: 'https://fallback.example.com/v1',
+        ['ASR_API_' + 'KEY']: 'k',
+      },
+      llmConfigEnabled: false,
+    });
+    await service.transcribeVoice(file());
+    const arg = llm.transcribeAudio.mock.calls[0][0];
+    expect(arg.apiUrl).toBe('https://fallback.example.com/v1');
+    expect(arg.trace.llmConfigId).toBeUndefined();
+  });
+
+  it('绑定的接入缺密钥 → 同样回退历史键', async () => {
+    const { service, llm } = makeDeps({
+      settings: {
+        ASR_LLM_CONFIG_ID: 'other_id',
+        ASR_API_URL: 'https://fb.example.com/v1',
+        ['ASR_API_' + 'KEY']: 'k',
+      },
+    });
+    await service.transcribeVoice(file());
+    expect(llm.transcribeAudio.mock.calls[0][0].apiUrl).toBe('https://fb.example.com/v1');
+  });
+
+  it('成功 → { text }，trace 归因 mall_assistant + format 取扩展名', async () => {
+    const { service, llm } = makeDeps({
+      settings: { ASR_API_URL: 'https://asr.example.com/v1', ['ASR_API_' + 'KEY']: 'k' },
+    });
+    const res = await service.transcribeVoice(file({ originalname: 'rec.MP3' }));
+    expect(res).toEqual({ text: '这个面霜适合敏感肌' });
+    expect(llm.transcribeAudio).toHaveBeenCalledTimes(1);
+    const arg = llm.transcribeAudio.mock.calls[0][0];
+    expect(arg.format).toBe('mp3');
+    expect(arg.trace.sceneKey).toBe('mall_assistant');
+    expect(arg.apiUrl).toBe('https://asr.example.com/v1');
+  });
+
+  it('上游 ASR 失败 → 502 HttpException（可读文案不被过滤器吞）', async () => {
+    const { service, llm } = makeDeps({
+      settings: { ASR_API_URL: 'https://asr.example.com/v1', ['ASR_API_' + 'KEY']: 'k' },
+    });
+    llm.transcribeAudio.mockRejectedValueOnce(new Error('ASR API error: 500 boom'));
+    await service.transcribeVoice(file()).catch((e: unknown) => {
+      expect(e).toBeInstanceOf(HttpException);
+      expect((e as HttpException).getStatus()).toBe(502);
+      expect((e as HttpException).message).toContain('语音识别失败');
+    });
   });
 });
 
