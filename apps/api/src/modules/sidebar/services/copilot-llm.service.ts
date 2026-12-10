@@ -411,7 +411,9 @@ ${productsText}${knowledgeSection}
     const { apiUrl, apiKey, model, thinkingParam: thinking } = resolved;
     if (!apiUrl || !apiKey) throw new Error('LLM 未配置');
 
-    const isRepurchase = task.taskType !== 'FOLLOW_UP';
+    // 显式按类型判断：只有 REPURCHASE 走复购空瓶 prompt；ESCALATION/AFTERSALE/WELCOME
+    // 等新任务类型走通用跟进（原 `!== 'FOLLOW_UP'` 会把它们误入复购分支）
+    const isRepurchase = task.taskType === 'REPURCHASE';
     const productsText = await this.loadProductsText();
     const content = await this.llmClient.chat({
       systemPrompt: this.withPersona(
