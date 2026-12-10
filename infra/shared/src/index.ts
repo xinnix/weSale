@@ -1956,6 +1956,7 @@ export const LlmCallTypeSchema = z.enum([
   'CHAT_STREAM',
   'AGENT_LOOP',
   'EMBEDDING',
+  'ASR',
 ]);
 export type LlmCallStatus = z.infer<typeof LlmCallStatusSchema>;
 export type LlmCallType = z.infer<typeof LlmCallTypeSchema>;
