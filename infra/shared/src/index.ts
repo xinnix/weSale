@@ -3133,3 +3133,41 @@ export type {
   RuleEventVars,
   UpdateCopilotTaskRuleInput,
 } from './copilot-task-rules.js';
+
+// ============================================
+// 券发放反馈（CouponGrant / PointsNotice）—— 发放四段式：发放 → 触达 → 领取 → 到账
+// ============================================
+export {
+  CouponGrantSourceChannelSchema,
+  CouponGrantTouchStatusSchema,
+  CouponGrantClaimStatusSchema,
+  CouponGrantSummarySchema,
+  CouponGrantPendingOutputSchema,
+  CouponGrantClaimInputSchema,
+  CouponGrantClaimOutputSchema,
+  CouponGrantDisplayedInputSchema,
+  CouponGrantAdminRowSchema,
+  CouponGrantBatchInputSchema,
+  CouponGrantBatchResultSchema,
+  CouponGrantBatchOutputSchema,
+  PointsNoticeItemSchema,
+  PointsNoticePendingOutputSchema,
+  PointsNoticeDisplayedInputSchema,
+} from './store-coupon.js';
+export type {
+  CouponGrantSourceChannel,
+  CouponGrantTouchStatus,
+  CouponGrantClaimStatus,
+  CouponGrantSummary,
+  CouponGrantPendingOutput,
+  CouponGrantClaimInput,
+  CouponGrantClaimOutput,
+  CouponGrantDisplayedInput,
+  CouponGrantAdminRow,
+  CouponGrantBatchInput,
+  CouponGrantBatchResult,
+  CouponGrantBatchOutput,
+  PointsNoticeItem,
+  PointsNoticePendingOutput,
+  PointsNoticeDisplayedInput,
+} from './store-coupon.js';

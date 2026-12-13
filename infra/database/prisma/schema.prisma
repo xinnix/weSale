@@ -120,6 +120,8 @@ model User {
   ledgers                PointsLedger[]
   cartItems              CartItem[]
   claimedCoupons         Coupon[]              @relation("CouponClaimedUser")
+  ownedCouponGrants      CouponGrant[]         @relation("CouponGrantOwner")
+  pointsNotices          PointsNotice[]        @relation("PointsNoticeOwner")
   conversationSessions   ConversationSession[]
   redeemedExternalOrders ExternalOrder[]       @relation("ExternalOrderRedeemedBy")
   serviceProfile         UserServiceProfile?
@@ -815,6 +817,7 @@ model PointsLedger {
   createdAt      DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notice PointsNotice?
 
   @@index([userId])
   @@index([reasonCode])
@@ -1522,7 +1525,9 @@ model KnowledgeDoc {
 
 // ============================================
 // 专属兑换卡 (CouponTemplate / Coupon) —— M4
-// 销售在侧边栏定向发放 0 元一次性兑换权益；客户在小程序落地页兑换建单
+// 销售在侧边栏定向发放 0 元一次性兑换权益；客户在小程序落地页兑换建单。
+// 发放通道（issuedVia）：SIDEBAR 销售发卡（发即定向企微客户，直发即入账语义不变）/
+// ADMIN_BATCH 管理后台定向发券（不领不入账，归属意图记 CouponGrant，领取才绑 claimedUserId）
 // ============================================
 model CouponTemplate {
   id          String               @id @default(cuid())
@@ -1551,22 +1556,24 @@ model CouponTemplate {
 }
 
 model Coupon {
-  id                   String       @id @default(cuid())
-  token                String       @unique // 一次性兑换码（crypto 32 位 hex），卡片落地页携带
-  templateId           String       @map("template_id")
-  contactId            String       @map("contact_id") // 发放对象（企微侧客户）
-  claimedUserId        String?      @map("claimed_user_id") // 兑换时绑定的小程序用户
-  status               CouponStatus @default(ISSUED)
-  expireAt             DateTime     @map("expire_at") // 发放时刻 + validDays，发放时固化
-  issuedByMemberUserid String       @map("issued_by_member_userid") // 发卡销售的企微 userid
-  redeemedAt           DateTime?    @map("redeemed_at")
-  createdAt            DateTime     @default(now()) @map("created_at")
-  updatedAt            DateTime     @updatedAt @map("updated_at")
+  id                   String             @id @default(cuid())
+  token                String             @unique // 一次性兑换码（crypto 32 位 hex），卡片落地页携带
+  templateId           String             @map("template_id")
+  contactId            String?            @map("contact_id") // SIDEBAR 发放对象（企微侧客户）；ADMIN_BATCH 定向小程序用户无 Contact 为空
+  claimedUserId        String?            @map("claimed_user_id") // 兑换/领取时绑定的小程序用户
+  status               CouponStatus       @default(ISSUED)
+  expireAt             DateTime           @map("expire_at") // 发放时刻 + validDays，发放时固化
+  issuedVia            String             @default("SIDEBAR") // 发放通道：SIDEBAR 销售发卡 / ADMIN_BATCH 管理后台定向发券
+  issuedByMemberUserid String?            @map("issued_by_member_userid") // 发卡销售的企微 userid（SIDEBAR）；ADMIN_BATCH 为空
+  redeemedAt           DateTime?          @map("redeemed_at")
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
   // 券是审计记录，不设软删（对齐 PointsLedger 记账语义）
 
   template    CouponTemplate @relation(fields: [templateId], references: [id])
-  contact     Contact        @relation(fields: [contactId], references: [id])
+  contact     Contact?       @relation(fields: [contactId], references: [id])
   claimedUser User?          @relation("CouponClaimedUser", fields: [claimedUserId], references: [id], onDelete: SetNull)
+  grant       CouponGrant?
   order       Order?
 
   @@index([templateId])
@@ -1574,6 +1581,55 @@ model Coupon {
   @@index([claimedUserId])
   @@index([status])
   @@map("coupons")
+}
+
+// ============================================
+// 券发放触达单 (CouponGrant) —— 券发放反馈闭环（参考 meiliclub item 35/43 反哺）：
+// 发放四段式：发放 Issue → 触达 Touch → 领取 Claim → 到账/使用。
+// ADMIN_BATCH 定向发券「不领不入账」：券实例不绑 claimedUserId，归属意图记在本单
+// （ownerUserId），用户 claim 时才绑 Coupon.claimedUserId。SIDEBAR 销售发卡不产
+// 本单（存量直发即入账语义零变化，发卡记录列表三列显示 -）。
+// ============================================
+model CouponGrant {
+  id            String    @id @default(cuid())
+  couponId      String    @unique @map("coupon_id") // 一券一发放单
+  ownerUserId   String    @map("owner_user_id") // 定向归属意图（小程序 User）
+  sourceChannel String    @map("source_channel") // ADMIN_BATCH（v1 收此通道）
+  touchStatus   String    @default("PENDING") @map("touch_status")
+  // PENDING 待触达 → POPPED 已弹窗 / NOTIFIED 已站外通知 → SKIPPED 用户关闭过 / CLAIMED
+  sourceRef     String?   @map("source_ref") // 发放来源审计串：ADMIN_BATCH 记 admin:<adminId>
+  displayedAt   DateTime? @map("displayed_at") // 首次弹窗回执
+  displayCount  Int       @default(0) @map("display_count")
+  notifiedAt    DateTime? @map("notified_at")
+  claimedAt     DateTime? @map("claimed_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  coupon Coupon @relation(fields: [couponId], references: [id])
+  owner  User   @relation("CouponGrantOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId, touchStatus])
+  @@map("coupon_grants")
+}
+
+// ============================================
+// 积分到账通知单 (PointsNotice) —— 营销 GRANT_POINTS 静默入账的「到账弹窗」承接层。
+// 营销引擎 earn 同事务建单，用户端 pending/displayed 承认回执。ledgerId unique
+// 天然幂等（同 run 重放不重建）。扫码/核销等用户主动操作的入账不建单（预期内不打扰）。
+// ============================================
+model PointsNotice {
+  id          String    @id @default(cuid())
+  ledgerId    String    @unique @map("ledger_id")
+  ownerUserId String    @map("owner_user_id")
+  touchStatus String    @default("PENDING") @map("touch_status") // PENDING 待展示 → DISPLAYED 已展示
+  displayedAt DateTime? @map("displayed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  ledger PointsLedger @relation(fields: [ledgerId], references: [id])
+  owner  User         @relation("PointsNoticeOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@map("points_notices")
 }
 
 // ============================================
