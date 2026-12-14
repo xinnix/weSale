@@ -1018,6 +1018,7 @@ model Product {
   features         Json          @default("[]")
   trialDays        Int?          @map("trial_days")
   status           ProductStatus @default(DRAFT)
+  marketingOnly    Boolean       @default(false) @map("marketing_only") // 营销辅助品：true=顾客侧浏览入口不展示（列表/推荐/agent 搜索），仅营销动作直达（详情/下单/券卡指向）与员工侧可见
   sort             Int           @default(0)
   createdById      String?       @map("created_by_id")
   updatedById      String?       @map("updated_by_id")

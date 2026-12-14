@@ -505,6 +505,7 @@ export const CreateProductSchema = z.object({
   features: z.array(z.string()).optional().default([]),
   trialDays: z.number().int().min(0).optional(),
   status: ProductStatusSchema.optional().default('DRAFT'),
+  marketingOnly: z.boolean().optional(), // 营销辅助品：true=顾客侧浏览入口不展示，仅营销动作直达与员工侧可见
   sort: z.number().int().optional().default(0),
 });
 
@@ -522,6 +523,7 @@ export const UpdateProductSchema = z.object({
   features: z.array(z.string()).optional(),
   trialDays: z.number().int().min(0).nullable().optional(),
   status: ProductStatusSchema.optional(),
+  marketingOnly: z.boolean().optional(),
   sort: z.number().int().optional(),
 });
 
