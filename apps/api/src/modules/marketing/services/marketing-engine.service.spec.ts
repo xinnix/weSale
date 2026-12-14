@@ -140,3 +140,81 @@ describe('MarketingEngineService CONTACT 主体 OneID 反查兜底', () => {
     expect(deps.prisma.marketingRun.create).not.toHaveBeenCalled();
   });
 });
+
+describe('MarketingEngineService GRANT_POINTS 积分到账通知单（PointsNotice）', () => {
+  const POINTS_STRATEGY = {
+    id: 's2',
+    name: '测肤送分',
+    action: 'GRANT_POINTS',
+    subjectType: 'USER',
+    decisionMode: 'RULE',
+    triggerEventType: 'behavior.skin_test_completed',
+    grantPointsAmount: 100,
+    frequencyCap: null,
+  } as any;
+
+  const USER_EVENT = {
+    id: 'evt3',
+    type: 'behavior.skin_test_completed',
+    contactId: null,
+    userId: 'u1',
+  } as any;
+
+  function buildPointsDeps(delta: number) {
+    const tx = {
+      pointsNotice: { upsert: vi.fn().mockResolvedValue({}) },
+    };
+    const base = buildDeps({ strategies: [POINTS_STRATEGY] });
+    (base.prisma as any).$transaction = vi.fn(async (fn: any) =>
+      fn({
+        ...tx,
+        // pointsService.earn(tx, ...) 直接回打 ledger mock
+      }),
+    );
+    (base.pointsService as any).earn = vi.fn().mockResolvedValue({
+      id: 'led1',
+      delta,
+      balanceAfter: 100,
+    });
+    return { base, tx };
+  }
+
+  it('earn 成功且 delta>0 → 同事务 upsert 通知单（ledgerId 幂等锚点），run 置 EXECUTED', async () => {
+    const { base, tx } = buildPointsDeps(100);
+    await buildSvc(base).onEventReceived(USER_EVENT);
+    expect(tx.pointsNotice.upsert).toHaveBeenCalledWith({
+      where: { ledgerId: 'led1' },
+      create: { ledgerId: 'led1', ownerUserId: 'u1' },
+      update: {},
+    });
+    expect(base.prisma.marketingRun.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'EXECUTED', grantRef: 'led1' }),
+      }),
+    );
+  });
+
+  it('delta<=0（误配置）→ 不建通知单（避免「+0 分」弹窗），入账照常', async () => {
+    const { base, tx } = buildPointsDeps(0);
+    await buildSvc(base).onEventReceived(USER_EVENT);
+    expect(tx.pointsNotice.upsert).not.toHaveBeenCalled();
+    expect(base.prisma.marketingRun.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'EXECUTED' }),
+      }),
+    );
+  });
+
+  it('run 重放（earn P2002 幂等键撞车）→ 事务整体抛错，run 留 PENDING 不误标 EXECUTED', async () => {
+    const { base } = buildPointsDeps(100);
+    (base.pointsService as any).earn = vi
+      .fn()
+      .mockRejectedValue(new Error('积分重复入账: MARKETING_GRANT:r1'));
+    await buildSvc(base).onEventReceived(USER_EVENT);
+    expect(base.prisma.marketingRun.update).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'EXECUTED' }),
+      }),
+    );
+  });
+});

@@ -28,6 +28,7 @@ import { CopilotTaskService } from '../modules/task/services/copilot-task.servic
 import { CustomerProfileService } from '../modules/customer-profile/services/customer-profile.service';
 import { ContactMemoryService } from '../modules/contact-memory/services/contact-memory.service';
 import { PreferenceQuestionsService } from '../modules/service-desk/services/preference-questions.service';
+import { CouponGrantService } from '../modules/coupon/services/coupon-grant.service';
 import jwt from 'jsonwebtoken';
 import { INestApplication } from '@nestjs/common';
 import { BusinessException } from '../core/exceptions';
@@ -170,6 +171,7 @@ export const getCustomerProfileService = (): CustomerProfileService => {
 
 let contactMemoryServiceInstance: ContactMemoryService | null = null;
 let preferenceQuestionsServiceInstance: PreferenceQuestionsService | null = null;
+let couponGrantServiceInstance: CouponGrantService | null = null;
 
 export const setPreferenceQuestionsService = (service: PreferenceQuestionsService) => {
   preferenceQuestionsServiceInstance = service;
@@ -182,6 +184,19 @@ export const getPreferenceQuestionsService = (): PreferenceQuestionsService => {
     );
   }
   return preferenceQuestionsServiceInstance;
+};
+
+export const setCouponGrantService = (service: CouponGrantService) => {
+  couponGrantServiceInstance = service;
+};
+
+export const getCouponGrantService = (): CouponGrantService => {
+  if (!couponGrantServiceInstance) {
+    throw new Error(
+      'CouponGrantService 未注册（应在 main.ts 启动时通过 setCouponGrantService 注入）',
+    );
+  }
+  return couponGrantServiceInstance;
 };
 
 export const setContactMemoryService = (service: ContactMemoryService) => {

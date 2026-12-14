@@ -135,15 +135,18 @@ export class MarketingEngineService {
     return contact?.id ?? null;
   }
 
-  /** GRANT_POINTS：事务内幂等入账（P2002 抛错由上层 catch 记日志，run 留 PENDING 不误标 EXECUTED） */
+  /**
+   * GRANT_POINTS：事务内幂等入账（P2002 抛错由上层 catch 记日志，run 留 PENDING 不误标 EXECUTED）；
+   * earn 成功后同事务建积分到账通知单（PointsNotice），用户端弹窗承接。
+   */
   private async executeGrantPoints(
     strategy: MarketingStrategy,
     runId: string,
     subjectId: string,
     outcome: DecisionOutcome,
   ): Promise<void> {
-    const ledger = await this.prisma.$transaction((tx) =>
-      this.pointsService.earn(tx, {
+    const ledger = await this.prisma.$transaction(async (tx) => {
+      const ledger = await this.pointsService.earn(tx, {
         userId: subjectId,
         delta: strategy.grantPointsAmount ?? 0,
         reason: `营销策略：${strategy.name}`,
@@ -154,8 +157,19 @@ export class MarketingEngineService {
           runId,
           eventType: strategy.triggerEventType,
         },
-      }),
-    );
+      });
+      // 积分到账通知单：ledgerId unique 幂等——upsert 同 run 重放不重建、
+      // 不覆盖已 DISPLAYED 回执；delta<=0 的误配置不入通知（避免「+0 分」弹窗）。
+      // 扫码/核销等用户主动操作的入账不建单（PointsNotice 只由本钩子写入）。
+      if (ledger.delta > 0) {
+        await tx.pointsNotice.upsert({
+          where: { ledgerId: ledger.id },
+          create: { ledgerId: ledger.id, ownerUserId: subjectId },
+          update: {},
+        });
+      }
+      return ledger;
+    });
     await this.prisma.marketingRun.update({
       where: { id: runId },
       data: { status: 'EXECUTED', grantRef: ledger.id, decision: outcome.output },
