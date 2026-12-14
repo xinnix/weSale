@@ -2099,6 +2099,7 @@ export const AgentProfileSceneKeySchema = z.enum([
   'marketing_decision', // 营销策略 AI 决策（F13 事件触发：判断该主体此刻是否值得发放，fail-closed 只产建议不触达）
   'knowledge_extract', // 知识文档提炼（F5.1 管理端消费：上传文档分段后逐段提炼 ENTITY/POLICY/RECO 条目，confidence 定 ACTIVE/DRAFT）
   'article_digest', // 文章 AI 总结（顾客首开详情懒生成三要点+takeaway，articles.aiSummary 缓存）
+  'kf_media_vision', // KF 入站图片理解（媒体管线 L3：VLM 定向描述，docs/dev/kf-media-handling-plan.md §5.5）
 ]);
 
 /**
@@ -2126,6 +2127,7 @@ export const LlmSceneKeyLabels: Record<AgentProfileSceneKey | 'knowledge_embeddi
   marketing_decision: '营销策略 AI 决策',
   knowledge_extract: '知识文档提炼',
   article_digest: '文章AI总结',
+  kf_media_vision: '客服图片理解（微信客服）',
   knowledge_embedding: '知识库向量化',
 };
 
