@@ -1,4 +1,4 @@
-import { Space, Button, message, Typography } from 'antd';
+import { Space, Button, message, Typography, Tag } from 'antd';
 import type { ColumnType } from 'antd/es/table';
 import { StandardListPage } from '../../../shared/components/StandardListPage';
 import { ProductForm } from '../components/ProductForm';
@@ -21,6 +21,7 @@ interface ProductRecord {
   billingCycle: string;
   category?: string;
   status: string;
+  marketingOnly?: boolean;
   sort: number;
   createdAt: string;
   [key: string]: unknown;
@@ -66,6 +67,18 @@ const columns: ColumnType<ProductRecord>[] = [
     width: 80,
     render: (val: string) => <ProductStatusTag status={val} />,
   },
+  {
+    title: '标记',
+    dataIndex: 'marketingOnly',
+    key: 'marketingOnly',
+    width: 90,
+    render: (val: boolean | undefined) =>
+      val ? (
+        <Tag color="purple">营销辅助</Tag>
+      ) : (
+        <Typography.Text type="secondary">-</Typography.Text>
+      ),
+  },
   { title: '排序', dataIndex: 'sort', key: 'sort', width: 60 },
 ];
 
@@ -102,6 +115,13 @@ export function ProductListPage() {
             { value: 'YEARLY', label: '年付' },
             { value: 'LIFETIME', label: '终身' },
           ],
+        },
+        {
+          field: 'marketingOnly',
+          type: 'select',
+          placeholder: '营销辅助品',
+          width: 140,
+          options: [{ value: true, label: '营销辅助品' }],
         },
       ]}
       permissions={{
