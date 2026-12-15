@@ -113,6 +113,7 @@ export class LiveCodeService extends BaseService<'liveCode'> {
       user: memberUserids,
       state,
       remark: data.name,
+      skipVerify: true, // 免验证添加：显式传参防复发，不依赖企微历史默认语义
     });
     try {
       const qrUrl = this.extractQrUrl(
@@ -219,6 +220,7 @@ export class LiveCodeService extends BaseService<'liveCode'> {
       user: before.memberUserids,
       state: before.state,
       remark: before.name,
+      skipVerify: true, // 免验证添加：显式传参防复发，不依赖企微历史默认语义
     });
     try {
       const qrUrl = this.extractQrUrl(
