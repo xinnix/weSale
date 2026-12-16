@@ -60,7 +60,7 @@ describe('LiveCodeService.createWithWecom', () => {
     expect(created).toEqual({ id: 'lc1' });
     expect(wecomApi.addContactWay).toHaveBeenCalledWith(
       'TK',
-      expect.objectContaining({ type: 2, scene: 2, user: ['a', 'b'] }),
+      expect.objectContaining({ type: 2, scene: 2, user: ['a', 'b'], skipVerify: true }),
     );
     expect(wecomApi.getContactWay).toHaveBeenCalledWith('TK', 'cfg_new');
     expect(prisma.liveCode.create).toHaveBeenCalledWith(
@@ -218,7 +218,7 @@ describe('LiveCodeService.setStatus', () => {
 
     expect(wecomApi.addContactWay).toHaveBeenCalledWith(
       'TK',
-      expect.objectContaining({ state: 'lc_abc123', user: ['a'] }),
+      expect.objectContaining({ state: 'lc_abc123', user: ['a'], skipVerify: true }),
     );
     expect(prisma.liveCode.update).toHaveBeenCalledWith(
       expect.objectContaining({
