@@ -2,6 +2,8 @@
 import type { AdvisorDelivery, AdvisorView } from '@wesale/shared'
 import { onShow } from '@dcloudio/uni-app'
 import { advisorApi } from '@/api/advisor'
+import AdvisorCell from '@/components/AdvisorCell.vue'
+import AdvisorGuideCard from '@/components/AdvisorGuideCard.vue'
 
 definePage({
   style: {
@@ -89,44 +91,18 @@ function goService() {
     <AppNavBar />
     <text class="mc-page-title">我的专属顾问</text>
 
-    <view v-if="loading && !advisor" class="state-tip">
-      <text class="state-text">正在为您匹配专属顾问...</text>
-    </view>
+    <view class="page-body">
+      <!-- 已分配：头像/姓名/职务/专属标记 + 加企微 + 换人；未分配：匹配中或在线咨询引导 -->
+      <AdvisorGuideCard
+        :advisor="advisor"
+        :sticky="assignment?.sticky ?? false"
+        :loading="loading"
+        @consult="goService"
+      >
+        <AdvisorCell :delivery="delivery" :employee-id="advisor?.id" @fallback="() => {}" />
 
-    <view v-else-if="!advisor" class="state-tip">
-      <text class="state-text">暂时无法为您匹配顾问</text>
-      <view class="state-action" @tap="goService">
-        <text class="state-action-text">先去在线咨询</text>
-      </view>
-    </view>
-
-    <template v-else>
-      <view class="advisor-card">
-        <view class="advisor-head">
-          <image
-            class="advisor-avatar"
-            :src="advisor.avatar || '/static/default-avatar.png'"
-            mode="aspectFill"
-          />
-          <view class="advisor-meta">
-            <view class="advisor-name-row">
-              <text class="advisor-name">{{ advisor.name }}</text>
-              <text v-if="advisor.title" class="advisor-title">{{ advisor.title }}</text>
-            </view>
-            <text class="advisor-sub">一对一为您服务</text>
-          </view>
-          <view v-if="assignment?.sticky" class="sticky-badge">
-            <text class="sticky-text">专属</text>
-          </view>
-        </view>
-
-        <text v-if="advisor.bio" class="advisor-bio">{{ advisor.bio }}</text>
-
-        <view class="divider" />
-
-        <AdvisorCell :delivery="delivery" :employee-id="advisor.id" @fallback="() => {}" />
-
-        <view class="rotate-row">
+        <view class="action-row">
+          <text class="consult-link" @tap="goService">先在线咨询</text>
           <text
             class="rotate-btn"
             :class="{ disabled: rotateRemaining <= 0 || rotating }"
@@ -135,14 +111,14 @@ function goService() {
             {{ rotateRemaining > 0 ? `换一位顾问（剩 ${rotateRemaining} 次）` : '暂不可更换顾问' }}
           </text>
         </view>
-      </view>
+      </AdvisorGuideCard>
 
-      <view class="page-hint">
+      <view v-if="advisor" class="page-hint">
         <text class="hint-text">
           您的专属顾问长期为您服务；遇到售后或专业问题也可直接咨询在线客服
         </text>
       </view>
-    </template>
+    </view>
   </view>
 </template>
 
@@ -150,123 +126,38 @@ function goService() {
 .page-root {
   min-height: 100vh;
   background-color: #f6f5f8;
-  padding: 32rpx 32rpx 60rpx;
+  padding: 24rpx 32rpx 60rpx;
   box-sizing: border-box;
 }
 
-.state-tip {
-  padding: 160rpx 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 28rpx;
+.page-body {
+  margin-top: 24rpx;
 }
 
-.state-text {
-  font-size: 28rpx;
-  color: #8a8a92;
-}
-
-.state-action {
-  padding: 18rpx 44rpx;
-  border-radius: 999rpx;
-  background: #1c1c22;
-}
-
-.state-action-text {
-  font-size: 26rpx;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.advisor-card {
-  background: #ffffff;
-  border-radius: 28rpx;
-  padding: 40rpx 32rpx 32rpx;
-  border: 2rpx solid rgba(42, 42, 46, 0.08);
-  display: flex;
-  flex-direction: column;
-  gap: 24rpx;
-}
-
-.advisor-head {
+/* 动作行：发丝线上方并排两个次级入口 */
+.action-row {
   display: flex;
   align-items: center;
-  gap: 24rpx;
+  justify-content: space-between;
+  padding-top: 20rpx;
 }
 
-.advisor-avatar {
-  width: 120rpx;
-  height: 120rpx;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: rgba(210, 194, 232, 0.4);
-}
-
-.advisor-meta {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 10rpx;
-  overflow: hidden;
-}
-
-.advisor-name-row {
-  display: flex;
-  align-items: baseline;
-  gap: 16rpx;
-}
-
-.advisor-name {
-  font-size: 36rpx;
-  font-weight: 700;
-  color: #2a2a2e;
-}
-
-.advisor-title {
+.consult-link {
   font-size: 24rpx;
-  color: #8a8a92;
-}
-
-.advisor-sub {
-  font-size: 26rpx;
+  font-weight: 600;
   color: #6e47b0;
-}
+  padding: 10rpx 0;
+  transition: opacity 0.2s ease;
 
-.sticky-badge {
-  padding: 8rpx 20rpx;
-  border-radius: 999rpx;
-  background: rgba(110, 71, 176, 0.12);
-  flex-shrink: 0;
-}
-
-.sticky-text {
-  font-size: 22rpx;
-  font-weight: 700;
-  color: #6e47b0;
-}
-
-.advisor-bio {
-  font-size: 26rpx;
-  color: #8a8a92;
-  line-height: 1.6;
-}
-
-.divider {
-  height: 2rpx;
-  background: rgba(42, 42, 46, 0.06);
-}
-
-.rotate-row {
-  display: flex;
-  justify-content: center;
-  padding-top: 4rpx;
+  &:active {
+    opacity: 0.6;
+  }
 }
 
 .rotate-btn {
   font-size: 24rpx;
   color: #8a8a92;
-  padding: 12rpx 24rpx;
+  padding: 10rpx 0;
 
   &.disabled {
     opacity: 0.45;

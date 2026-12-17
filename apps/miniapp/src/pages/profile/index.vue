@@ -253,6 +253,18 @@ function handleLogout() {
       </view>
     </view>
 
+    <!-- 专属顾问入口：顾问卡版式（头像回退字 + 标题 + 副行 + 箭头） -->
+    <view class="advisor-entry" @tap="goToStaff">
+      <view class="advisor-avatar">
+        <text class="advisor-avatar-letter">顾</text>
+      </view>
+      <view class="advisor-meta">
+        <text class="advisor-title">专属顾问</text>
+        <text class="advisor-sub">一对一 · 懂你所需</text>
+      </view>
+      <text class="advisor-link">查看 ›</text>
+    </view>
+
     <!-- 订单入口 -->
     <view class="section-card">
       <view class="menu-item" @tap="goToPoints">
@@ -276,10 +288,6 @@ function handleLogout() {
 
     <!-- 通用菜单 -->
     <view class="section-card">
-      <view class="menu-item" @tap="goToStaff">
-        <text class="menu-label">专属顾问</text>
-        <view class="menu-arrow" />
-      </view>
       <view class="menu-item" @tap="goToService">
         <text class="menu-label">在线咨询</text>
         <view class="menu-arrow" />
@@ -541,6 +549,69 @@ function handleLogout() {
   margin-bottom: 24rpx;
   padding: 0 32rpx;
   border: 1rpx solid rgba(210, 194, 232, 0.4);
+}
+
+/* 专属顾问入口：同美容师卡材质（白卡 + 发丝线 + 轻投影） */
+.advisor-entry {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  margin-bottom: 24rpx;
+  padding: 28rpx;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1rpx solid rgba(210, 194, 232, 0.45);
+  border-radius: 40rpx;
+  box-shadow: 0 16rpx 40rpx rgba(79, 61, 120, 0.07);
+  transition: opacity 0.2s ease;
+
+  &:active {
+    opacity: 0.85;
+  }
+}
+
+.advisor-avatar {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 50%;
+  background: #efe8f7;
+  border: 2rpx solid rgba(210, 194, 232, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.advisor-avatar-letter {
+  font-family: 'Noto Serif SC', Georgia, 'Songti SC', 'STSong', serif;
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #6e47b0;
+}
+
+.advisor-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.advisor-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #2a2a2e;
+}
+
+.advisor-sub {
+  font-size: 22rpx;
+  color: #8a8a92;
+}
+
+.advisor-link {
+  flex-shrink: 0;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #6e47b0;
 }
 
 .menu-item {

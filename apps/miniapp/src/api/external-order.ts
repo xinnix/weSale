@@ -43,5 +43,5 @@ export const externalOrderApi = {
       channel,
     }),
   listMine: (params?: { page?: number; limit?: number }) =>
-    http.get<ExternalOrderRow[]>(API_ENDPOINTS.externalOrders, params),
+    http.get<ExternalOrderListResult>(API_ENDPOINTS.externalOrders, params),
 }
