@@ -51,6 +51,48 @@ page {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
+/* ---- 品牌 tokens（设计语言 SSOT：src/uni.scss；CSS 变量供页面按需引用） ---- */
+page {
+  --mc-bg: #f6f5f8;
+  --mc-paper: #ffffff;
+  --mc-ink: #2a2a2e;
+  --mc-ink-2: #5c5c64;
+  --mc-mute: #8a8a92;
+  --mc-purple: #6e47b0;
+  --mc-purple-deep: #57368e;
+  --mc-lime: #b7c85a;
+  --mc-rule: #e6e6ec;
+  --mc-lilac: #efe8f7;
+  --mc-lilac-line: #d2c2e8;
+  --mc-lime-soft: #e8edc8;
+  --mc-cta: #1c1c22;
+}
+
+/* 衬线标题工具类：品牌 wordmark / 区块标题 / 大数字（系统衬线回退栈） */
+.serif-display {
+  font-family: Georgia, 'Noto Serif SC', 'Songti SC', 'STSong', serif;
+}
+
+/* 页面内容首行落位标题：全站统一衬线标题语言（同区块标题档），页面直接引用 */
+.mc-page-title {
+  display: block;
+  padding: 8rpx 32rpx 0;
+  font-family: Georgia, 'Noto Serif SC', 'Songti SC', 'STSong', serif;
+  font-size: 32rpx;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 1rpx;
+  color: #2a2a2e;
+}
+
+/* 玻璃卡：白 92% + 紫描边 + 紫灰投影 + 模糊 */
+.glass-card {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1rpx solid rgba(210, 194, 232, 0.45);
+  border-radius: 40rpx;
+  box-shadow: 0 16rpx 40rpx rgba(79, 61, 120, 0.07);
+}
+
 /* H5：横向溢出防护必须放在文档层（html/body）。
    overflow 若落在 page 层，page 会成为 sticky 的最近滚动容器，
    页面实际由 document 滚动 → 顶栏/导航条 sticky 全部失效（滚动即被带走）。 */

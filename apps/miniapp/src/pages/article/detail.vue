@@ -178,7 +178,7 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
 
 <template>
   <view class="page-root">
-    <AppNavBar title="文章详情" />
+    <AppNavBar />
     <view v-if="loading" class="py-20 text-center">
       <text class="text-sm text-on-surface-variant"> 加载中... </text>
     </view>
@@ -237,76 +237,82 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
           <text class="summary-retry">点击重试</text>
         </view>
       </view>
-    </view>
 
-    <!-- 评论区（公开只读；登录可评论/点赞） -->
-    <view v-if="article" class="comment-section">
-      <view class="comment-header">
-        <text class="comment-title">评论 ({{ commentsTotal }})</text>
-      </view>
-
-      <view v-if="comments.length === 0 && !commentsLoading" class="comment-empty">
-        <text class="comment-empty-text">暂无评论，来说两句吧～</text>
-      </view>
-
-      <view v-for="comment in comments" :key="comment.id" class="comment-item">
-        <view class="comment-avatar" :class="{ 'comment-avatar-official': isOfficial(comment) }">
-          <text class="comment-avatar-text">{{ comment.authorName.slice(0, 1) }}</text>
+      <!-- 评论区（M5-N2） -->
+      <view class="comment-section">
+        <view class="comment-header">
+          <text class="comment-title">评论 ({{ commentsTotal }})</text>
         </view>
-        <view class="comment-main">
-          <view class="comment-author-row">
-            <text
-              class="comment-author"
-              :class="{ 'comment-author-official': isOfficial(comment) }"
-            >
-              {{ comment.authorName }}
-            </text>
-            <text v-if="isOfficial(comment)" class="comment-official-tag">官方</text>
+
+        <view v-if="comments.length === 0 && !commentsLoading" class="comment-empty">
+          <text class="comment-empty-text">暂无评论，来说两句吧～</text>
+        </view>
+
+        <view v-for="comment in comments" :key="comment.id" class="comment-item">
+          <view class="comment-avatar" :class="{ 'comment-avatar-official': isOfficial(comment) }">
+            <text class="comment-avatar-text">{{ comment.authorName.slice(0, 1) }}</text>
           </view>
-          <text class="comment-content">{{ comment.content }}</text>
-          <view class="comment-footer">
-            <text class="comment-time">{{ formatTime(comment.createdAt) }}</text>
-            <view class="comment-like" @tap="toggleLike(comment)">
-              <text class="comment-like-icon" :class="{ 'comment-like-active': isLiked(comment) }">
-                {{ isLiked(comment) ? '♥' : '♡' }}
+          <view class="comment-main">
+            <view class="comment-author-row">
+              <text
+                class="comment-author"
+                :class="{ 'comment-author-official': isOfficial(comment) }"
+              >
+                {{ comment.authorName }}
               </text>
-              <text class="comment-like-count">{{
-                comment.likesCount > 0 ? comment.likesCount : '有帮助'
-              }}</text>
+              <text v-if="isOfficial(comment)" class="comment-official-tag">官方</text>
+            </view>
+            <text class="comment-content">{{ comment.content }}</text>
+            <view class="comment-footer">
+              <text class="comment-time">{{ formatTime(comment.createdAt) }}</text>
+              <view class="comment-like" @tap="toggleLike(comment)">
+                <text
+                  class="comment-like-icon"
+                  :class="{ 'comment-like-active': isLiked(comment) }"
+                >
+                  {{ isLiked(comment) ? '♥' : '♡' }}
+                </text>
+                <text class="comment-like-count">{{
+                  comment.likesCount > 0 ? comment.likesCount : '有帮助'
+                }}</text>
+              </view>
             </view>
           </view>
         </view>
-      </view>
 
-      <view v-if="hasMoreComments" class="comment-more" @tap="loadMoreComments">
-        <text class="comment-more-text">{{ commentsLoading ? '加载中...' : '查看更多评论' }}</text>
-      </view>
+        <view v-if="hasMoreComments" class="comment-more" @tap="loadMoreComments">
+          <text class="comment-more-text">{{
+            commentsLoading ? '加载中...' : '查看更多评论'
+          }}</text>
+        </view>
 
-      <!-- 未登录引导 / 登录评论输入框 -->
-      <view class="comment-editor">
-        <template v-if="isLoggedIn">
-          <input
-            v-model="commentInput"
-            class="comment-input"
-            placeholder="说说你的想法…"
-            :maxlength="500"
-            confirm-type="send"
-            @confirm="submitComment"
-          />
-          <button
-            class="comment-send"
-            :disabled="submitting || !commentInput.trim()"
-            @tap="submitComment"
-          >
-            发送
-          </button>
-        </template>
-        <template v-else>
-          <view class="comment-login-guide" @tap="requireLogin">
-            <text class="comment-login-text">登录后即可评论</text>
-            <text class="comment-login-btn">去登录</text>
-          </view>
-        </template>
+        <!-- 未登录引导 / 登录评论输入框 -->
+        <view class="comment-editor">
+          <template v-if="isLoggedIn">
+            <input
+              v-model="commentInput"
+              class="comment-input"
+              placeholder-class="comment-input-placeholder"
+              placeholder="说说你的想法…"
+              :maxlength="500"
+              confirm-type="send"
+              @confirm="submitComment"
+            />
+            <button
+              class="comment-send"
+              :disabled="submitting || !commentInput.trim()"
+              @tap="submitComment"
+            >
+              发送
+            </button>
+          </template>
+          <template v-else>
+            <view class="comment-login-guide" @tap="requireLogin">
+              <text class="comment-login-text">登录后即可评论</text>
+              <text class="comment-login-btn">去登录</text>
+            </view>
+          </template>
+        </view>
       </view>
     </view>
   </view>
@@ -321,25 +327,25 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
 .article-title {
   font-size: 36rpx;
   font-weight: 600;
-  color: #2b2226;
+  color: #2a2a2e;
   line-height: 1.4;
 }
 
 .category-tag {
-  background: rgba(196, 115, 126, 0.1);
+  background: rgba(110, 71, 176, 0.1);
   border-radius: 8rpx;
   padding: 4rpx 12rpx;
 }
 
 .category-tag-text {
   font-size: 22rpx;
-  color: #8e4553;
+  color: #6e47b0;
   font-weight: 600;
 }
 
 .article-meta {
   font-size: 22rpx;
-  color: #6d5c5e;
+  color: #5c5c64;
 }
 
 .article-cover {
@@ -350,16 +356,16 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
 .article-content {
   font-size: 28rpx;
   line-height: 1.6;
-  color: #2b2226;
+  color: #2a2a2e;
   word-break: break-all;
 }
 
-/* ---------- AI 总结 ---------- */
+/* ---------- AI 总结（lilac 语义卡：AI/服务） ---------- */
 .summary-card {
-  margin: 0 24rpx 24rpx;
-  background: rgba(196, 115, 126, 0.06);
-  border: 1rpx solid rgba(196, 115, 126, 0.18);
-  border-radius: 16rpx;
+  margin: 8rpx 24rpx 24rpx;
+  background: linear-gradient(180deg, #f4f0f9, #efe8f7);
+  border: 1rpx solid rgba(210, 194, 232, 0.6);
+  border-radius: 24rpx;
   padding: 24rpx;
 }
 
@@ -371,17 +377,18 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
 }
 
 .summary-title {
+  font-family: Georgia, 'Noto Serif SC', 'Songti SC', 'STSong', serif;
   font-size: 28rpx;
-  font-weight: 600;
-  color: #2b2226;
+  font-weight: 700;
+  color: #2a2a2e;
 }
 
 .summary-badge {
   font-size: 20rpx;
-  color: #8e4553;
-  border: 1rpx solid rgba(142, 69, 83, 0.4);
-  border-radius: 6rpx;
-  padding: 0 8rpx;
+  color: #6e47b0;
+  border: 1rpx solid rgba(110, 71, 176, 0.4);
+  border-radius: 999rpx;
+  padding: 0 12rpx;
 }
 
 .summary-point {
@@ -395,61 +402,59 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
   flex-shrink: 0;
   width: 32rpx;
   height: 32rpx;
-  border-radius: 50%;
-  background: rgba(142, 69, 83, 0.12);
-  color: #8e4553;
-  font-size: 20rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
   line-height: 32rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: rgba(110, 71, 176, 0.12);
+  color: #6e47b0;
+  font-size: 20rpx;
+  font-weight: 600;
 }
 
 .summary-point-text {
   flex: 1;
   font-size: 26rpx;
-  color: #2b2226;
-  line-height: 1.5;
+  line-height: 1.6;
+  color: #2a2a2e;
 }
 
 .summary-takeaway {
-  background: #ffffff;
-  border-radius: 12rpx;
+  margin-top: 8rpx;
   padding: 16rpx 20rpx;
-  margin-top: 4rpx;
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: 16rpx;
 }
 
 .summary-takeaway-text {
   font-size: 26rpx;
-  color: #8e4553;
+  line-height: 1.6;
+  color: #5c5c64;
   font-weight: 500;
-  line-height: 1.5;
 }
 
 .summary-disclaimer {
   display: block;
   margin-top: 12rpx;
   font-size: 20rpx;
-  color: #9a8a8d;
+  color: #8a8a92;
 }
 
 .summary-empty {
   padding: 8rpx 0;
   display: flex;
   align-items: center;
-  gap: 12rpx;
+  gap: 16rpx;
 }
 
 .summary-empty-text {
   font-size: 24rpx;
-  color: #9a8a8d;
+  color: #5c5c64;
 }
 
 .summary-retry {
   font-size: 24rpx;
-  color: #8e4553;
   font-weight: 600;
+  color: #6e47b0;
 }
 
 /* ---------- 评论区 ---------- */
@@ -465,7 +470,7 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
 .comment-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #2b2226;
+  color: #2a2a2e;
 }
 
 .comment-empty {
@@ -475,7 +480,7 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
 
 .comment-empty-text {
   font-size: 24rpx;
-  color: #9a8a8d;
+  color: #9a9aa2;
 }
 
 .comment-item {
@@ -490,7 +495,7 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
   width: 64rpx;
   height: 64rpx;
   border-radius: 50%;
-  background: rgba(142, 69, 83, 0.12);
+  background: rgba(110, 71, 176, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -503,7 +508,7 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
 
 .comment-avatar-text {
   font-size: 26rpx;
-  color: #8e4553;
+  color: #6e47b0;
   font-weight: 600;
 }
 
@@ -526,7 +531,7 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
 .comment-author {
   font-size: 26rpx;
   font-weight: 600;
-  color: #2b2226;
+  color: #2a2a2e;
 }
 
 .comment-author-official {
@@ -541,10 +546,17 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
   padding: 0 8rpx;
 }
 
+.comment-subline {
+  display: block;
+  font-size: 20rpx;
+  color: #9a9aa2;
+  margin-top: 2rpx;
+}
+
 .comment-content {
   display: block;
   font-size: 26rpx;
-  color: #2b2226;
+  color: #2a2a2e;
   line-height: 1.5;
   margin-top: 8rpx;
   word-break: break-all;
@@ -559,7 +571,7 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
 
 .comment-time {
   font-size: 20rpx;
-  color: #9a8a8d;
+  color: #9a9aa2;
 }
 
 .comment-like {
@@ -571,16 +583,16 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
 
 .comment-like-icon {
   font-size: 26rpx;
-  color: #9a8a8d;
+  color: #9a9aa2;
 }
 
 .comment-like-active {
-  color: #8e4553;
+  color: #6e47b0;
 }
 
 .comment-like-count {
   font-size: 22rpx;
-  color: #9a8a8d;
+  color: #9a9aa2;
 }
 
 .comment-more {
@@ -590,7 +602,7 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
 
 .comment-more-text {
   font-size: 24rpx;
-  color: #8e4553;
+  color: #6e47b0;
 }
 
 .comment-editor {
@@ -607,19 +619,25 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
   border-radius: 36rpx;
   padding: 0 28rpx;
   font-size: 26rpx;
+  /* 显式声明文字色：darkmode 下微信原生 input 默认文字随系统变白，浅色底上不可见 */
+  color: #2a2a2e;
+}
+
+.comment-input-placeholder {
+  color: #9a9aa2;
 }
 
 .comment-send {
   height: 72rpx;
   line-height: 72rpx;
   padding: 0 32rpx;
-  background: #8e4553;
+  background: #6e47b0;
   color: #ffffff;
   font-size: 26rpx;
   border-radius: 36rpx;
 
   &[disabled] {
-    background: rgba(142, 69, 83, 0.4);
+    background: rgba(110, 71, 176, 0.4);
     color: rgba(255, 255, 255, 0.7);
   }
 }
@@ -637,12 +655,12 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
 
 .comment-login-text {
   font-size: 24rpx;
-  color: #9a8a8d;
+  color: #9a9aa2;
 }
 
 .comment-login-btn {
   font-size: 24rpx;
-  color: #8e4553;
+  color: #6e47b0;
   font-weight: 600;
 }
 </style>

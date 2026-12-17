@@ -9,7 +9,7 @@ definePage({
 
 <template>
   <view class="agreement-container">
-    <AppNavBar title="用户协议" />
+    <AppNavBar />
     <view class="content">
       <text class="title"> 用户服务协议 </text>
 
@@ -135,7 +135,7 @@ definePage({
 .title {
   font-size: 36rpx;
   font-weight: 700;
-  color: #2b2226;
+  color: #2a2a2e;
   display: block;
   text-align: center;
   margin-bottom: 48rpx;
@@ -148,7 +148,7 @@ definePage({
 .section-title {
   font-size: 28rpx;
   font-weight: 600;
-  color: #2b2226;
+  color: #2a2a2e;
   display: block;
   margin-bottom: 24rpx;
 }

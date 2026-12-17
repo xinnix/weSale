@@ -19,6 +19,13 @@ const loading = ref(true)
 
 const levelText = computed(() => summary.value?.level?.name || '普通会员')
 
+/** 下一等级差值文案：weSale 摘要按消费金额（分）返回 */
+const nextGapText = computed(() => {
+  const s = summary.value
+  if (!s?.nextLevel || s.nextLevelGapFen == null) return ''
+  return `还差 ¥${(s.nextLevelGapFen / 100).toFixed(2)} 升级${s.nextLevel.name}`
+})
+
 async function loadGifts() {
   try {
     const giftRes = await giftApi.list()
@@ -94,7 +101,8 @@ function goRedeem(gift: GiftCard) {
 
 <template>
   <view class="page-root">
-    <AppNavBar title="积分商城" />
+    <AppNavBar />
+    <text class="mc-page-title">积分商城</text>
     <!-- 余额 + 等级卡 -->
     <view class="balance-card" @tap="goLedger">
       <view class="balance-left">
@@ -105,11 +113,8 @@ function goRedeem(gift: GiftCard) {
         <view class="level-badge">
           <text class="level-text">{{ isLoggedIn ? levelText : '未登录' }}</text>
         </view>
-        <text
-          v-if="isLoggedIn && summary?.nextLevel && summary.nextLevelGapFen != null"
-          class="level-gap"
-        >
-          再消费 ¥{{ (summary.nextLevelGapFen / 100).toFixed(0) }} 升级{{ summary.nextLevel.name }}
+        <text v-if="isLoggedIn && nextGapText" class="level-gap">
+          {{ nextGapText }}
         </text>
         <text v-if="isLoggedIn" class="ledger-link">积分明细 ›</text>
       </view>
@@ -172,7 +177,7 @@ function goRedeem(gift: GiftCard) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: linear-gradient(135deg, #8e4553 0%, #c4737e 100%);
+  background: linear-gradient(135deg, #6e47b0 0%, #8b64c4 100%);
   border-radius: 24rpx;
   padding: 40rpx 36rpx;
   margin-bottom: 24rpx;
@@ -243,7 +248,7 @@ function goRedeem(gift: GiftCard) {
   border-radius: 24rpx;
   padding: 28rpx 32rpx;
   margin-bottom: 24rpx;
-  border: 2rpx solid rgba(43, 34, 38, 0.08);
+  border: 2rpx solid rgba(42, 42, 46, 0.08);
 
   &:active {
     opacity: 0.7;
@@ -253,14 +258,14 @@ function goRedeem(gift: GiftCard) {
 .orders-entry-text {
   font-size: 32rpx;
   font-weight: 600;
-  color: #2b2226;
+  color: #2a2a2e;
 }
 
 .menu-arrow {
   width: 16rpx;
   height: 16rpx;
-  border-top: 4rpx solid #e3d8d2;
-  border-right: 4rpx solid #e3d8d2;
+  border-top: 4rpx solid #e6e6ec;
+  border-right: 4rpx solid #e6e6ec;
   transform: rotate(45deg);
 }
 
@@ -275,7 +280,7 @@ function goRedeem(gift: GiftCard) {
   background: #ffffff;
   border-radius: 24rpx;
   overflow: hidden;
-  border: 2rpx solid rgba(43, 34, 38, 0.08);
+  border: 2rpx solid rgba(42, 42, 46, 0.08);
 
   &:active {
     opacity: 0.8;
@@ -289,7 +294,7 @@ function goRedeem(gift: GiftCard) {
 .gift-cover {
   width: 100%;
   height: 320rpx;
-  background: rgba(233, 208, 203, 0.4);
+  background: rgba(210, 194, 232, 0.4);
 }
 
 .gift-info {
@@ -302,7 +307,7 @@ function goRedeem(gift: GiftCard) {
 .gift-name {
   font-size: 28rpx;
   font-weight: 600;
-  color: #2b2226;
+  color: #2a2a2e;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -318,7 +323,7 @@ function goRedeem(gift: GiftCard) {
 .gift-price {
   font-size: 26rpx;
   font-weight: 700;
-  color: #8e4553;
+  color: #6e47b0;
   white-space: nowrap;
 }
 
@@ -328,7 +333,7 @@ function goRedeem(gift: GiftCard) {
 
 .gift-soldout {
   font-size: 22rpx;
-  color: #e3d8d2;
+  color: #e6e6ec;
 }
 
 .gift-stock-low {
@@ -341,7 +346,7 @@ function goRedeem(gift: GiftCard) {
   text-align: center;
   padding: 120rpx 0;
   font-size: 26rpx;
-  color: #9a8f92;
+  color: #8a8a92;
 }
 
 .section-error {
@@ -352,7 +357,7 @@ function goRedeem(gift: GiftCard) {
   margin: 40rpx 32rpx 0;
   padding: 24rpx;
   background: #ffffff;
-  border: 2rpx solid rgba(43, 34, 38, 0.08);
+  border: 2rpx solid rgba(42, 42, 46, 0.08);
   border-radius: 24rpx;
 
   &:active {
@@ -362,12 +367,12 @@ function goRedeem(gift: GiftCard) {
 
 .section-error-text {
   font-size: 24rpx;
-  color: #6d5c5e;
+  color: #5c5c64;
 }
 
 .section-error-retry {
   font-size: 24rpx;
   font-weight: 600;
-  color: #8e4553;
+  color: #6e47b0;
 }
 </style>

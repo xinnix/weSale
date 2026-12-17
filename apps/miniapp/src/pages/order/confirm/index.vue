@@ -246,7 +246,8 @@ function goOrders() {
 
 <template>
   <view class="page-root">
-    <AppNavBar title="订单确认" />
+    <AppNavBar />
+    <text class="mc-page-title">订单确认</text>
     <view v-if="loading" class="py-20 text-center">
       <text class="text-sm text-on-surface-variant"> 加载中... </text>
     </view>
@@ -424,9 +425,9 @@ function goOrders() {
 
       <!-- 合计 -->
       <view class="card mx-4 mt-4 rounded-xl p-4">
-        <view class="flex items-center justify-between">
-          <text class="text-sm text-on-surface-variant"> 合计 </text>
-          <text class="text-lg text-primary font-bold"> ¥{{ formatPrice(totalFen) }} </text>
+        <view class="pay-row">
+          <text class="pay-lab">实付</text>
+          <text class="pay-now serif-display">¥{{ formatPrice(totalFen) }}</text>
         </view>
       </view>
 
@@ -434,7 +435,13 @@ function goOrders() {
       <view class="bottom-bar">
         <view class="pay-btn" :class="{ disabled: submitting }" @tap="submitOrder">
           <text class="pay-btn-text">
-            {{ submitting ? '处理中...' : mode === 'pay' ? '立即支付' : '提交订单并支付' }}
+            {{
+              submitting
+                ? '处理中...'
+                : mode === 'pay'
+                  ? `微信支付 ¥${formatPrice(totalFen)}`
+                  : `提交订单并支付 ¥${formatPrice(totalFen)}`
+            }}
           </text>
         </view>
       </view>
@@ -451,11 +458,11 @@ function goOrders() {
 
 .card {
   background: rgba(255, 255, 255, 0.95);
-  border: 1rpx solid rgba(43, 34, 38, 0.08);
+  border: 1rpx solid rgba(42, 42, 46, 0.08);
 }
 
 .address-line {
-  border-top: 1rpx solid rgba(43, 34, 38, 0.08);
+  border-top: 1rpx solid rgba(42, 42, 46, 0.08);
 }
 
 .stepper {
@@ -467,13 +474,14 @@ function goOrders() {
 .step-btn {
   width: 52rpx;
   height: 52rpx;
-  border-radius: 12rpx;
-  background: #f7efeb;
+  border-radius: 16rpx;
+  background: rgba(239, 232, 247, 0.7);
+  border: 1rpx solid rgba(210, 194, 232, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 32rpx;
-  color: #8e4553;
+  color: #6e47b0;
 }
 
 .step-num {
@@ -481,7 +489,7 @@ function goOrders() {
   text-align: center;
   font-size: 28rpx;
   font-weight: 700;
-  color: #2b2226;
+  color: #2a2a2e;
 }
 
 .bottom-bar {
@@ -491,17 +499,17 @@ function goOrders() {
   right: 0;
   padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
   background: rgba(255, 255, 255, 0.98);
-  border-top: 1rpx solid rgba(43, 34, 38, 0.08);
+  border-top: 1rpx solid rgba(42, 42, 46, 0.08);
 }
 
 .pay-btn {
   height: 88rpx;
-  background: #c4737e;
+  background: #1c1c22;
   border-radius: 44rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8rpx 32rpx rgba(196, 115, 126, 0.25);
+  box-shadow: 0 8rpx 32rpx rgba(28, 28, 34, 0.16);
 
   &:active {
     transform: scale(0.98);
@@ -516,5 +524,23 @@ function goOrders() {
   font-size: 32rpx;
   font-weight: 700;
   color: #ffffff;
+}
+
+/* 实付行（serif 大数字） */
+.pay-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.pay-lab {
+  font-size: 26rpx;
+  color: #8a8a92;
+}
+
+.pay-now {
+  font-size: 52rpx;
+  color: #2a2a2e;
+  font-variant-numeric: tabular-nums;
 }
 </style>

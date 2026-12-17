@@ -235,12 +235,14 @@ function goMall() {
 .page-root {
   min-height: 100vh;
   background-color: #f6f5f8;
+  /* 底部留白避开常驻Remo dock（130rpx 悬浮 + ~92rpx 高） */
+  padding-bottom: calc(env(safe-area-inset-bottom) + 240rpx);
 }
 
 .tabs {
   display: flex;
   background: rgba(255, 255, 255, 0.95);
-  border-bottom: 1rpx solid rgba(43, 34, 38, 0.06);
+  border-bottom: 1rpx solid rgba(42, 42, 46, 0.06);
 }
 
 /* 抖音订单导入入口 */
@@ -251,7 +253,7 @@ function goMall() {
   margin: 20rpx 24rpx 0;
   padding: 20rpx 24rpx;
   background: #ffffff;
-  border: 1rpx solid rgba(43, 34, 38, 0.08);
+  border: 1rpx solid rgba(42, 42, 46, 0.08);
   border-radius: 20rpx;
 
   &:active {
@@ -263,7 +265,7 @@ function goMall() {
   width: 64rpx;
   height: 64rpx;
   border-radius: 16rpx;
-  background: rgba(196, 115, 126, 0.12);
+  background: rgba(110, 71, 176, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -273,7 +275,7 @@ function goMall() {
 .import-icon-text {
   font-size: 22rpx;
   font-weight: 700;
-  color: #8e4553;
+  color: #6e47b0;
 }
 
 .import-text {
@@ -287,17 +289,17 @@ function goMall() {
 .import-title {
   font-size: 28rpx;
   font-weight: 600;
-  color: #2b2226;
+  color: #2a2a2e;
 }
 
 .import-sub {
   font-size: 22rpx;
-  color: #9a8f92;
+  color: #8a8a92;
 }
 
 .import-arrow {
   font-size: 32rpx;
-  color: #6d5c5e;
+  color: #5c5c64;
 }
 
 .tab-item {
@@ -306,26 +308,26 @@ function goMall() {
   text-align: center;
 
   &.active .tab-text {
-    color: #8e4553;
+    color: #6e47b0;
     font-weight: 700;
-    border-bottom: 4rpx solid #c4737e;
+    border-bottom: 4rpx solid #6e47b0;
     padding-bottom: 8rpx;
   }
 }
 
 .tab-text {
   font-size: 26rpx;
-  color: #9a8f92;
+  color: #8a8a92;
 }
 
 .card {
   background: rgba(255, 255, 255, 0.95);
-  border: 1rpx solid rgba(43, 34, 38, 0.08);
+  border: 1rpx solid rgba(42, 42, 46, 0.08);
 }
 
 .pay-mini-btn {
   padding: 10rpx 36rpx;
-  background: #c4737e;
+  background: #1c1c22;
   border-radius: 32rpx;
 }
 
@@ -334,8 +336,8 @@ function goMall() {
   margin-left: 12rpx;
   padding: 2rpx 12rpx;
   font-size: 20rpx;
-  color: #8e4553;
-  background: rgba(196, 115, 126, 0.1);
+  color: #6e47b0;
+  background: rgba(110, 71, 176, 0.1);
   border-radius: 8rpx;
 }
 
@@ -354,7 +356,7 @@ function goMall() {
   margin: 40rpx 32rpx 0;
   padding: 24rpx;
   background: #ffffff;
-  border: 2rpx solid rgba(43, 34, 38, 0.08);
+  border: 2rpx solid rgba(42, 42, 46, 0.08);
   border-radius: 24rpx;
 
   &:active {
@@ -364,12 +366,12 @@ function goMall() {
 
 .section-error-text {
   font-size: 24rpx;
-  color: #6d5c5e;
+  color: #5c5c64;
 }
 
 .section-error-retry {
   font-size: 24rpx;
   font-weight: 600;
-  color: #8e4553;
+  color: #6e47b0;
 }
 </style>

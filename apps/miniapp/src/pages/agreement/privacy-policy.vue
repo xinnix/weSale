@@ -9,7 +9,7 @@ definePage({
 
 <template>
   <view class="privacy-container">
-    <AppNavBar title="隐私政策" />
+    <AppNavBar />
     <view class="content">
       <text class="title"> 隐私政策 </text>
 
@@ -148,14 +148,14 @@ definePage({
 .title {
   font-size: 36rpx;
   font-weight: 700;
-  color: #2b2226;
+  color: #2a2a2e;
   display: block;
   text-align: center;
   margin-bottom: 32rpx;
 }
 
 .intro {
-  background: rgba(196, 115, 126, 0.08);
+  background: rgba(110, 71, 176, 0.08);
   border-radius: 12rpx;
   padding: 24rpx;
   margin-bottom: 40rpx;
@@ -164,7 +164,7 @@ definePage({
 .intro-text {
   font-size: 26rpx;
   line-height: 1.5;
-  color: #c4737e;
+  color: #6e47b0;
   display: block;
   margin-bottom: 8rpx;
 
@@ -180,7 +180,7 @@ definePage({
 .section-title {
   font-size: 28rpx;
   font-weight: 600;
-  color: #2b2226;
+  color: #2a2a2e;
   display: block;
   margin-bottom: 24rpx;
 }

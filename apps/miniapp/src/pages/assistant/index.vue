@@ -207,8 +207,9 @@ function resetChat() {
 
 <template>
   <view class="page-root">
-    <!-- 与全 App 统一的导航结构（状态栏高度/返回/logo/标题由 AppNavBar 处理） -->
-    <AppNavBar title="AI 服务台" />
+    <!-- 与全 App 统一的品牌头导航（状态栏高度/返回/品牌区由 AppNavBar 处理） -->
+    <AppNavBar />
+    <text class="mc-page-title">AI 服务台</text>
     <!-- 操作行：转人工 / 重置 -->
     <view class="action-row">
       <text class="action-pill" @tap="openHumanService">转人工</text>
@@ -245,93 +246,108 @@ function resetChat() {
           class="msg-row"
           :class="m.role"
         >
-          <view class="bubble" :class="m.role">
-            <text class="bubble-text" user-select>{{ m.content }}</text>
-            <view v-if="m.references?.length" class="refs">
-              <view
-                v-for="(r, ri) in m.references"
-                :key="ri"
-                class="ref-item"
-                @tap="copyReference(r)"
-              >
-                <text user-select>参考：{{ refTitle(r) }}</text>
-                <text class="ref-copy">复制链接</text>
+          <!-- AI 头像（lime-soft 圆 + lime 点） -->
+          <view v-if="m.role === 'assistant'" class="ai-ava">
+            <view class="ai-ava-dot" />
+          </view>
+          <view class="msg-col">
+            <view class="bubble" :class="m.role">
+              <text class="bubble-text" user-select>{{ m.content }}</text>
+              <view v-if="m.references?.length" class="refs">
+                <view
+                  v-for="(r, ri) in m.references"
+                  :key="ri"
+                  class="ref-item"
+                  @tap="copyReference(r)"
+                >
+                  <text user-select>参考：{{ refTitle(r) }}</text>
+                  <text class="ref-copy">复制链接</text>
+                </view>
               </view>
             </view>
-          </view>
-          <view v-if="m.actions?.length" class="actions">
-            <button
-              v-for="(a, ai) in m.actions"
-              :key="ai"
-              class="action-btn"
-              size="mini"
-              @tap="runAction(a)"
-            >
-              {{ a.label }}
-            </button>
+            <view v-if="m.actions?.length" class="actions">
+              <button
+                v-for="(a, ai) in m.actions"
+                :key="ai"
+                class="action-btn"
+                size="mini"
+                @tap="runAction(a)"
+              >
+                {{ a.label }}
+              </button>
+            </view>
           </view>
         </view>
         <view v-if="typing" class="msg-row assistant">
-          <view class="bubble assistant typing">
-            <text class="dot" />
-            <text class="dot d2" />
-            <text class="dot d3" />
+          <view class="ai-ava">
+            <view class="ai-ava-dot" />
+          </view>
+          <view class="msg-col">
+            <view class="bubble assistant typing">
+              <text class="dot" />
+              <text class="dot d2" />
+              <text class="dot d3" />
+            </view>
           </view>
         </view>
         <view :id="`msg-${seq + 1}`" class="list-end" />
       </view>
     </scroll-view>
 
-    <!-- 快捷问 chips -->
-    <scroll-view v-if="quickQuestions.length && !typing" class="chips" scroll-x>
-      <view v-for="(q, i) in quickQuestions" :key="i" class="chip" @tap="send(q)">
-        {{ q }}
-      </view>
-    </scroll-view>
-
-    <!-- 输入栏（fixed：left/right 定位而非 w-full，规避 content-box 撑宽） -->
+    <!-- 输入 dock：快捷问 chips 一行 + 输入行（fixed：left/right 定位而非 w-full，规避 content-box 撑宽） -->
     <VoiceHoldOverlay :recording="recording" :cancel="cancelPending" />
     <view class="input-bar">
-      <!-- #ifdef MP-WEIXIN -->
-      <view class="mic-btn" @tap="onMicHintTap">
-        <UiIcon name="mic" :size="36" color="#8a6d4f" />
-      </view>
-      <view
-        class="input-wrap"
-        @longpress="beginVoice"
-        @touchmove="moveHold"
-        @touchend="endHold"
-        @touchcancel="endHold"
-      >
-        <input
-          v-model="input"
-          class="input"
-          type="text"
-          placeholder="问问商品、订单、积分…"
-          confirm-type="send"
-          :disabled="typing || transcribing"
-          :focus="inputFocus"
-          @focus="onInputFocus"
-          @confirm="() => send()"
+      <scroll-view v-if="quickQuestions.length && !typing" class="chips" scroll-x>
+        <view v-for="(q, i) in quickQuestions" :key="i" class="chip" @tap="send(q)">
+          {{ q }}
+        </view>
+      </scroll-view>
+      <view class="input-row">
+        <!-- #ifdef MP-WEIXIN -->
+        <view class="mic-btn" @tap="onMicHintTap">
+          <UiIcon name="mic" :size="36" color="#8a8a92" />
+        </view>
+        <view
+          class="input-wrap"
           @longpress="beginVoice"
           @touchmove="moveHold"
           @touchend="endHold"
           @touchcancel="endHold"
+        >
+          <input
+            v-model="input"
+            class="input"
+            placeholder-class="input-placeholder"
+            type="text"
+            placeholder="问问商品、订单、积分…"
+            confirm-type="send"
+            :disabled="typing || transcribing"
+            :focus="inputFocus"
+            @focus="onInputFocus"
+            @confirm="() => send()"
+            @longpress="beginVoice"
+            @touchmove="moveHold"
+            @touchend="endHold"
+            @touchcancel="endHold"
+          />
+        </view>
+        <!-- #endif -->
+        <!-- #ifndef MP-WEIXIN -->
+        <input
+          v-model="input"
+          class="input"
+          placeholder-class="input-placeholder"
+          type="text"
+          placeholder="问问商品、订单、积分…"
+          confirm-type="send"
+          :disabled="typing"
+          @confirm="() => send()"
         />
+        <!-- #endif -->
+        <button class="send-btn" :disabled="typing || !input.trim()" @tap="() => send()">
+          发送
+        </button>
       </view>
-      <!-- #endif -->
-      <!-- #ifndef MP-WEIXIN -->
-      <input
-        v-model="input"
-        class="input"
-        type="text"
-        placeholder="问问商品、订单、积分…"
-        confirm-type="send"
-        :disabled="typing"
-        @confirm="() => send()"
-      />
-      <!-- #endif -->
-      <button class="send-btn" :disabled="typing || !input.trim()" @tap="() => send()">发送</button>
     </view>
   </view>
 </template>
@@ -351,13 +367,14 @@ function resetChat() {
   gap: 16rpx;
   padding: 0 24rpx 8rpx;
 }
+/* 转人工 / 重置对话（演示 chat-tools chip：lilac 软底 + lilac 边） */
 .action-pill {
   font-size: 24rpx;
-  color: #8a6d4f;
-  padding: 6rpx 18rpx;
-  border: 1rpx solid #d9c6ad;
-  border-radius: 24rpx;
-  background: #fff;
+  color: #2a2a2e;
+  padding: 8rpx 20rpx;
+  border: 1rpx solid rgba(210, 194, 232, 0.5);
+  border-radius: 999rpx;
+  background: rgba(239, 232, 247, 0.7);
 }
 
 .ctx-card {
@@ -379,7 +396,7 @@ function resetChat() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f3ece2;
+  background: #efe8f7;
   font-size: 40rpx;
 }
 .ctx-info {
@@ -392,20 +409,20 @@ function resetChat() {
 }
 .ctx-name {
   font-size: 28rpx;
-  color: #2c2118;
+  color: #2a2a2e;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .ctx-price {
   font-size: 26rpx;
-  color: #c2410c;
+  color: #1c1c22;
   font-weight: 600;
 }
 .ctx-tag {
   font-size: 20rpx;
-  color: #8a6d4f;
-  background: #f3ece2;
+  color: #5c5c64;
+  background: #efe8f7;
   border-radius: 16rpx;
   padding: 6rpx 14rpx;
   flex-shrink: 0;
@@ -417,38 +434,69 @@ function resetChat() {
   width: 100%;
 }
 .msg-pad {
-  padding: 12rpx 24rpx 24rpx;
+  /* 底部给固定输入 dock（chips 行 + 输入行）让位 */
+  padding: 12rpx 24rpx 180rpx;
   box-sizing: border-box;
 }
 .msg-row {
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
   margin-bottom: 20rpx;
 }
 .msg-row.user {
-  align-items: flex-end;
+  justify-content: flex-end;
 }
 .msg-row.assistant {
+  justify-content: flex-start;
+  gap: 14rpx;
+}
+.msg-col {
+  display: flex;
+  flex-direction: column;
   align-items: flex-start;
+  max-width: 80%;
+  min-width: 0;
+}
+.msg-row.user .msg-col {
+  align-items: flex-end;
+}
+/* AI 头像（演示 remoAva：lime-soft 圆底 + lime 点，36px 等比） */
+.ai-ava {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: #e8edc8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2rpx;
+}
+.ai-ava-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: #b7c85a;
 }
 .bubble {
-  max-width: 80%;
+  max-width: 100%;
   padding: 18rpx 24rpx;
-  border-radius: 20rpx;
+  border-radius: 32rpx;
   font-size: 28rpx;
   line-height: 1.6;
   box-sizing: border-box;
   word-break: break-all;
 }
 .bubble.user {
-  background: #c2410c;
+  background: #1c1c22;
   color: #fff;
-  border-top-right-radius: 6rpx;
+  border-top-right-radius: 8rpx;
 }
 .bubble.assistant {
   background: #fff;
-  color: #2c2118;
-  border-top-left-radius: 6rpx;
+  color: #2a2a2e;
+  border: 1rpx solid rgba(210, 194, 232, 0.45);
+  border-top-left-radius: 8rpx;
 }
 .bubble-text {
   white-space: pre-wrap;
@@ -460,7 +508,7 @@ function resetChat() {
 }
 .ai-notice-text {
   font-size: 20rpx;
-  color: #9a8f92;
+  color: #8a8a92;
 }
 .refs {
   margin-top: 10rpx;
@@ -486,11 +534,12 @@ function resetChat() {
   gap: 12rpx;
   margin-top: 12rpx;
 }
+/* 建议动作（演示 bacts：lilac 软底 + lilac 边 + 深字） */
 .action-btn {
-  background: #fff;
-  color: #c2410c;
-  border: 1rpx solid #c2410c;
-  border-radius: 28rpx;
+  background: rgba(239, 232, 247, 0.7);
+  color: #2a2a2e;
+  border: 1rpx solid rgba(210, 194, 232, 0.5);
+  border-radius: 999rpx;
   font-size: 24rpx;
   line-height: 2.2;
 }
@@ -505,7 +554,7 @@ function resetChat() {
   width: 12rpx;
   height: 12rpx;
   border-radius: 50%;
-  background: #c9b8a3;
+  background: #8a8a92;
   animation: blink 1.2s infinite;
 }
 .dot.d2 {
@@ -528,7 +577,6 @@ function resetChat() {
 .chips {
   width: 100%;
   white-space: nowrap;
-  padding: 8rpx 24rpx;
   box-sizing: border-box;
 }
 .chip {
@@ -536,10 +584,10 @@ function resetChat() {
   margin-right: 14rpx;
   padding: 10rpx 22rpx;
   font-size: 24rpx;
-  color: #8a6d4f;
-  background: #fff;
-  border: 1rpx solid #e6d9c6;
-  border-radius: 28rpx;
+  color: #2a2a2e;
+  background: rgba(239, 232, 247, 0.7);
+  border: 1rpx solid rgba(210, 194, 232, 0.5);
+  border-radius: 999rpx;
   box-sizing: border-box;
 }
 
@@ -549,21 +597,49 @@ function resetChat() {
   right: 0;
   bottom: 0;
   display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  padding: 16rpx 24rpx calc(env(safe-area-inset-bottom) + 16rpx);
+  background: rgba(246, 245, 248, 0.96);
+  border-top: 1rpx solid rgba(210, 194, 232, 0.3);
+  box-sizing: border-box;
+}
+.input-row {
+  display: flex;
   align-items: center;
   gap: 14rpx;
-  padding: 16rpx 24rpx calc(env(safe-area-inset-bottom) + 16rpx);
-  background: #f6f5f8;
-  border-top: 1rpx solid #eee2d2;
-  box-sizing: border-box;
+  width: 100%;
 }
 .input {
   width: 100%;
+  flex: 1;
+  min-width: 0;
   height: 72rpx;
   padding: 0 24rpx;
   background: #fff;
   border-radius: 36rpx;
   font-size: 28rpx;
+  /* 显式声明文字色：darkmode 下微信原生 input 默认文字随系统变白，浅色底上不可见 */
+  color: #2a2a2e;
   box-sizing: border-box;
+}
+.input-placeholder {
+  color: #8a8a92;
+}
+.send-btn {
+  flex-shrink: 0;
+  height: 72rpx;
+  background: #1c1c22;
+  color: #fff;
+  font-size: 26rpx;
+  border-radius: 36rpx;
+  padding: 0 30rpx;
+  line-height: 72rpx;
+  white-space: nowrap;
+}
+.send-btn[disabled] {
+  background: #e6e3ec;
+  color: #ffffff;
 }
 /* 长按输入框说话：mic 提示图标（点击出提示）+ input 包裹层（longpress 起录） */
 .mic-btn {
@@ -579,17 +655,15 @@ function resetChat() {
 .input-wrap {
   flex: 1;
   min-width: 0;
+  position: relative;
 }
-.send-btn {
-  background: #c2410c;
-  color: #fff;
-  font-size: 26rpx;
-  border-radius: 36rpx;
-  padding: 0 30rpx;
-  line-height: 72rpx;
-}
-.send-btn[disabled] {
-  background: #e0cdb8;
-  color: #fff;
+/* 语音可用态拦截层：盖住 input 承接手势（longpress 起录/快速抬起点按聚焦），input 不接收触摸 */
+.input-intercept {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
 }
 </style>

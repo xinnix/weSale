@@ -53,13 +53,14 @@ function goHome() {
 
 <template>
   <view class="page-root">
-    <AppNavBar title="支付结果" />
+    <AppNavBar />
     <view class="result-wrap">
-      <view class="icon-circle" :class="payStatus === 'success' ? 'success' : 'pending'">
-        <text class="icon-text">{{ payStatus === 'success' ? '✓' : '…' }}</text>
+      <!-- 到账徽章（演示 paid-hero yen-seal：lime-soft 底 + 衬线 ¥ / 环光） -->
+      <view class="seal" :class="payStatus === 'success' ? 'success' : 'pending'">
+        <text class="seal-text serif-display">{{ payStatus === 'success' ? '¥' : '…' }}</text>
       </view>
 
-      <text class="title">
+      <text class="title serif-display">
         {{ payStatus === 'success' ? '支付成功' : '支付处理中' }}
       </text>
       <text class="subtitle">
@@ -70,14 +71,13 @@ function goHome() {
         }}
       </text>
 
-      <view v-if="order" class="amount-card mt-6 rounded-xl p-4">
-        <view class="flex items-center justify-between">
-          <text class="text-sm text-on-surface-variant"> 订单金额 </text>
-          <text class="text-lg text-primary font-bold">
-            ¥{{ formatPrice(order.totalAmountFen) }}
-          </text>
+      <!-- 收据卡（演示 receipt：实付 serif 大数字 + 订单号） -->
+      <view v-if="order" class="receipt mt-6 rounded-xl p-4">
+        <view class="receipt-big">
+          <text class="receipt-lab">实付</text>
+          <text class="receipt-amt serif-display">¥{{ formatPrice(order.totalAmountFen) }}</text>
         </view>
-        <view class="mt-2 flex items-center justify-between">
+        <view class="receipt-row">
           <text class="text-sm text-on-surface-variant"> 订单号 </text>
           <text class="text-sm text-on-surface">{{ order.orderNo }}</text>
         </view>
@@ -111,52 +111,90 @@ function goHome() {
   padding: 120rpx 60rpx 0;
 }
 
-.icon-circle {
-  width: 140rpx;
-  height: 140rpx;
+/* 到账徽章（演示 yen-seal） */
+.seal {
+  width: 176rpx;
+  height: 176rpx;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
 
   &.success {
-    background: rgba(196, 115, 126, 0.12);
+    background: #e8edc8;
+    box-shadow:
+      0 0 0 16rpx rgba(232, 237, 200, 0.5),
+      0 0 48rpx rgba(183, 200, 90, 0.3);
   }
 
   &.pending {
-    background: rgba(154, 143, 146, 0.12);
+    background: rgba(138, 138, 146, 0.12);
   }
 }
 
-.icon-text {
+.seal-text {
   font-size: 72rpx;
-  font-weight: 700;
-  color: #c4737e;
+  color: #2a2a2e;
+}
+
+.pending .seal-text {
+  color: #8a8a92;
 }
 
 .title {
   margin-top: 40rpx;
-  font-size: 36rpx;
-  font-weight: 600;
-  color: #2b2226;
+  font-size: 44rpx;
+  font-weight: 700;
+  color: #2a2a2e;
+  letter-spacing: 4rpx;
 }
 
 .subtitle {
   margin-top: 16rpx;
   font-size: 26rpx;
-  color: #9a8f92;
+  color: #8a8a92;
   text-align: center;
 }
 
-.amount-card {
+/* 收据卡（演示 receipt） */
+.receipt {
   width: 100%;
-  background: rgba(255, 255, 255, 0.95);
-  border: 1rpx solid rgba(43, 34, 38, 0.08);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1rpx solid rgba(210, 194, 232, 0.45);
+  box-shadow: 0 16rpx 40rpx rgba(79, 61, 120, 0.07);
+  text-align: center;
+}
+
+.receipt-big {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 16rpx;
+  padding-bottom: 16rpx;
+}
+
+.receipt-lab {
+  font-size: 28rpx;
+  color: #5c5c64;
+}
+
+.receipt-amt {
+  font-size: 44rpx;
+  color: #2a2a2e;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #e6e6ec;
 }
 
 .detail-link-text {
   font-size: 26rpx;
-  color: #8e4553;
+  color: #6e47b0;
   font-weight: 600;
 }
 
@@ -169,7 +207,7 @@ function goHome() {
   gap: 24rpx;
   padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
   background: rgba(255, 255, 255, 0.98);
-  border-top: 1rpx solid rgba(43, 34, 38, 0.08);
+  border-top: 1rpx solid rgba(42, 42, 46, 0.08);
 }
 
 .btn {
@@ -181,12 +219,13 @@ function goHome() {
   justify-content: center;
 
   &.primary {
-    background: #c4737e;
-    box-shadow: 0 8rpx 32rpx rgba(196, 115, 126, 0.25);
+    background: #1c1c22;
+    box-shadow: 0 8rpx 32rpx rgba(28, 28, 34, 0.16);
   }
 
   &.plain {
-    border: 2rpx solid rgba(43, 34, 38, 0.14);
+    border: 2rpx solid rgba(210, 194, 232, 0.8);
+    background: rgba(255, 255, 255, 0.8);
   }
 }
 
@@ -199,6 +238,6 @@ function goHome() {
 .btn-plain-text {
   font-size: 28rpx;
   font-weight: 600;
-  color: #9a8f92;
+  color: #5c5c64;
 }
 </style>
