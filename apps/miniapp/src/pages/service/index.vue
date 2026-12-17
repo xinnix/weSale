@@ -6,7 +6,7 @@ import { useCustomerService } from '@/composables/useCustomerService'
 
 definePage({
   style: {
-    backgroundColor: '#FBF7F4',
+    backgroundColor: '#F6F5F8',
   },
 })
 
@@ -120,7 +120,7 @@ async function startChat() {
 
 .page-root {
   min-height: 100vh;
-  background-color: #fbf7f4;
+  background-color: #f6f5f8;
   padding: 32rpx 32rpx 60rpx;
   box-sizing: border-box;
 }

@@ -9,7 +9,7 @@ import { serviceDeskApi } from '@/api/serviceDesk'
 definePage({
   style: {
     navigationStyle: 'custom',
-    backgroundColor: '#FBF7F4',
+    backgroundColor: '#F6F5F8',
   },
 })
 
@@ -150,7 +150,7 @@ async function addToCart() {
 .page-root {
   min-height: 100vh;
   padding-bottom: 140rpx;
-  background-color: #fbf7f4;
+  background-color: #f6f5f8;
 }
 
 .desc-card {

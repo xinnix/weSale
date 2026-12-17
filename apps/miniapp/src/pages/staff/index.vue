@@ -5,7 +5,7 @@ import { advisorApi } from '@/api/advisor'
 
 definePage({
   style: {
-    backgroundColor: '#FBF7F4',
+    backgroundColor: '#F6F5F8',
     // 「联系我」插件组件注册（仅 mp-weixin 生效；其他宿主环境由 AdvisorCell 内部
     // #ifdef 兜底二维码）。uni-app 中 usingComponents 属于 style 层级。
     usingComponents: {
@@ -148,7 +148,7 @@ function goService() {
 <style lang="scss" scoped>
 .page-root {
   min-height: 100vh;
-  background-color: #fbf7f4;
+  background-color: #f6f5f8;
   padding: 32rpx 32rpx 60rpx;
   box-sizing: border-box;
 }

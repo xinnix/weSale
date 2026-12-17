@@ -7,7 +7,7 @@ import { REMINDER_TYPE_TEXT, serviceDeskApi } from '@/api/serviceDesk'
 definePage({
   style: {
     navigationBarTitleText: '服务动态',
-    backgroundColor: '#FBF7F4',
+    backgroundColor: '#F6F5F8',
     enablePullDownRefresh: true,
   },
 })
@@ -144,7 +144,7 @@ function formatTime(dateStr?: string) {
 <style scoped>
 .feed-page {
   min-height: 100vh;
-  background: #fbf7f4;
+  background: #f6f5f8;
   padding: 0;
   box-sizing: border-box;
 }

@@ -8,7 +8,7 @@ import { DEFAULT_QUESTIONS, isMultiQuestion, summarizePreferenceValue } from './
 
 definePage({
   style: {
-    backgroundColor: '#FBF7F4',
+    backgroundColor: '#F6F5F8',
   },
 })
 
@@ -238,7 +238,7 @@ function onSkip() {
 <style scoped>
 .onboard-page {
   min-height: 100vh;
-  background: #fbf7f4;
+  background: #f6f5f8;
   padding: 20rpx 32rpx 60rpx;
   box-sizing: border-box;
 }

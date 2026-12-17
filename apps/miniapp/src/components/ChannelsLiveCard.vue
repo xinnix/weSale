@@ -81,15 +81,16 @@ function reserveNotice() {
 </template>
 
 <style lang="scss" scoped>
-/* 卡片风格跟随首页白卡语言（member-card 同款）：白底 + 中性发丝线 + 24rpx 圆角 */
+/* 卡片风格跟随首页白卡语言：白底 + 淡紫发丝线 + 24px 圆角 + 轻投影 */
 .channels-card {
   display: flex;
   align-items: center;
   gap: 20rpx;
   background: #ffffff;
-  border: 2rpx solid rgba(43, 34, 38, 0.08);
-  border-radius: 24rpx;
-  padding: 24rpx 28rpx;
+  border: 1rpx solid rgba(210, 194, 232, 0.45);
+  border-radius: 48rpx;
+  padding: 26rpx 30rpx;
+  box-shadow: 0 16rpx 40rpx rgba(79, 61, 120, 0.06);
   transition: opacity 0.2s ease;
 
   &:active {
@@ -97,27 +98,27 @@ function reserveNotice() {
   }
 }
 
-/* 直播中徽标：品牌酒红底白字 */
+/* 直播中徽标：品牌紫底白字 */
 .live-badge {
   flex-shrink: 0;
-  background: #8e4553;
-  border-radius: 10rpx;
+  background: #6e47b0;
+  border-radius: 12rpx;
   padding: 8rpx 16rpx;
 }
 
 .live-badge-text {
   font-size: 22rpx;
-  font-weight: 700;
+  font-weight: 500;
   color: #ffffff;
   letter-spacing: 2rpx;
 }
 
-/* 预告封面：120rpx 方图，无封面时酒红雾底占位（跟随首页无图占位惯例） */
+/* 预告封面：120rpx 方图，无封面时淡紫底占位（跟随首页无图占位惯例） */
 .notice-cover {
   width: 120rpx;
   height: 120rpx;
-  border-radius: 16rpx;
-  background: rgba(142, 69, 83, 0.08);
+  border-radius: 20rpx;
+  background: #efe8f7;
   flex-shrink: 0;
 }
 
@@ -128,9 +129,10 @@ function reserveNotice() {
 }
 
 .notice-cover-glyph {
+  font-family: 'Noto Serif SC', Georgia, 'Songti SC', 'STSong', serif;
   font-size: 40rpx;
-  font-weight: 700;
-  color: #8e4553;
+  font-weight: 500;
+  color: #6e47b0;
 }
 
 .channels-info {
@@ -148,28 +150,28 @@ function reserveNotice() {
 }
 
 .notice-badge {
-  background: rgba(196, 115, 126, 0.1);
-  border-radius: 8rpx;
+  background: #efe8f7;
+  border-radius: 12rpx;
   padding: 4rpx 12rpx;
   flex-shrink: 0;
 }
 
 .notice-badge-text {
   font-size: 20rpx;
-  color: #8e4553;
-  font-weight: 600;
+  color: #6e47b0;
+  font-weight: 500;
   letter-spacing: 1rpx;
 }
 
 .notice-time {
   font-size: 22rpx;
-  color: #6d5c5e;
+  color: #5c5c64;
 }
 
 .channels-title {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: #2b2226;
+  font-size: 30rpx;
+  font-weight: 500;
+  color: #2a2a2e;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -177,23 +179,23 @@ function reserveNotice() {
 
 .channels-sub {
   font-size: 22rpx;
-  color: #9a8f92;
+  color: #8a8a92;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* CTA：品牌酒红 pill（跟随 login-entry 同款） */
+/* CTA：黑色 pill（演示 bb-cta / ai-dock ask 同款） */
 .channels-cta {
   flex-shrink: 0;
-  background: #8e4553;
+  background: #1c1c22;
   border-radius: 999rpx;
-  padding: 16rpx 26rpx;
+  padding: 16rpx 28rpx;
 }
 
 .channels-cta-text {
   font-size: 24rpx;
-  font-weight: 600;
+  font-weight: 500;
   color: #ffffff;
   letter-spacing: 1rpx;
 }

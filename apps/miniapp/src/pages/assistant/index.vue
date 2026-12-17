@@ -14,7 +14,7 @@ import { useCustomerService } from '@/composables/useCustomerService'
 definePage({
   style: {
     navigationStyle: 'custom',
-    backgroundColor: '#FBF7F4',
+    backgroundColor: '#F6F5F8',
   },
 })
 
@@ -342,7 +342,7 @@ function resetChat() {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #fbf7f4;
+  background: #f6f5f8;
 }
 
 .action-row {
@@ -552,7 +552,7 @@ function resetChat() {
   align-items: center;
   gap: 14rpx;
   padding: 16rpx 24rpx calc(env(safe-area-inset-bottom) + 16rpx);
-  background: #fbf7f4;
+  background: #f6f5f8;
   border-top: 1rpx solid #eee2d2;
   box-sizing: border-box;
 }

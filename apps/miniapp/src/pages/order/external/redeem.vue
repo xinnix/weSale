@@ -16,7 +16,7 @@ import AppNavBar from '@/components/AppNavBar.vue'
 definePage({
   style: {
     navigationStyle: 'custom',
-    backgroundColor: '#FBF7F4',
+    backgroundColor: '#F6F5F8',
     // 「联系我」插件组件注册（核销成功卡双模投递；uni-app 中属 style 层级）
     usingComponents: {
       'contact-plugin-cell': 'plugin://contactPlugin/cell',
@@ -290,7 +290,7 @@ function goPoints() {
 <style lang="scss" scoped>
 .page-root {
   min-height: 100vh;
-  background-color: #fbf7f4;
+  background-color: #f6f5f8;
   padding-bottom: 60rpx;
 }
 

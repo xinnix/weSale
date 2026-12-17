@@ -15,7 +15,7 @@ definePage({
   layout: 'default',
   style: {
     enablePullDownRefresh: true,
-    backgroundColor: '#FBF7F4',
+    backgroundColor: '#F6F5F8',
   },
 })
 
@@ -47,11 +47,15 @@ const displayName = computed(() => {
   return '如故会员'
 })
 
-/** 头像：无头像时走暖色占位块（腮红雾底+玫瑰描边+「如」字），不再用冷灰默认图 */
-const avatarUrl = computed(() => {
-  if (!isLoggedIn.value) return ''
-  return userInfo.value.avatar?.trim() || ''
-})
+/** 品牌带问候（时段语 + 称谓）：onShow 重算，跨时段回首页时刷新 */
+const greeting = ref('')
+function computeGreeting() {
+  const h = new Date().getHours()
+  if (h < 12) return '早上好'
+  if (h < 18) return '下午好'
+  return '晚上好'
+}
+
 /** 等级成长进度：距下一等级还差多少（已是最高级返回 null） */
 const levelProgress = computed(() => {
   if (!isLoggedIn.value || !nextLevelName.value) return null
@@ -70,6 +74,7 @@ onMounted(() => {
 onShow(() => {
   const token = uni.getStorageSync('token')
   isLoggedIn.value = !!token
+  greeting.value = computeGreeting()
 
   if (token) {
     const stored = uni.getStorageSync('userInfo')
@@ -181,62 +186,44 @@ function goToPoints() {
 
 <template>
   <view class="page-root">
-    <!-- 顶栏 -->
-    <view
-      class="top-bar-bg sticky top-0 z-50 flex items-center px-4 py-3"
-      :style="{ paddingTop: `${statusBarHeight}px` }"
-    >
-      <image class="logo-image" src="/static/logo.png" mode="aspectFit" />
-    </view>
+    <!-- 品牌带（页面首行，随页滚动）：字标 + 副题 + 问候/登录或积分入口 + 等级进度 -->
+    <view class="brand-band" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+      <view class="brand-main">
+        <text class="brand-wordmark">如故 Remo</text>
+        <text class="brand-sub">你的会员服务中心</text>
+      </view>
 
-    <!-- 会员卡：用户信息 + 等级成长 + 积分商城（专属顾问/在线咨询双格已集成进服务台卡） -->
-    <view class="px-4 pt-3">
-      <view class="member-card">
-        <view class="member-top">
-          <view class="member-left" @tap="!isLoggedIn && goToLogin()">
-            <image v-if="avatarUrl" class="member-avatar" :src="avatarUrl" mode="aspectFill" />
-            <!-- 无头像：腮红雾底暖色占位（冷灰默认头像违反「冷灰不进门」） -->
-            <view v-else class="member-avatar member-avatar-fallback">
-              <text class="member-avatar-glyph">如</text>
-            </view>
-            <view class="member-info">
-              <view class="member-name-row">
-                <text class="member-name">{{ isLoggedIn ? displayName : '如故新朋友' }}</text>
-                <view v-if="isLoggedIn && levelName" class="level-badge">
-                  <text class="level-badge-text">{{ levelName }}</text>
-                </view>
-              </view>
-              <text class="member-sub">{{
-                isLoggedIn ? '欢迎回来 · 一如故往' : '积分 · 订单 · 专属顾问'
-              }}</text>
-            </view>
-          </view>
-          <view v-if="isLoggedIn" class="points-entry" @tap="goToPoints">
-            <text class="points-value">
-              {{ pointsBalance !== null ? pointsBalance : '···' }}
-            </text>
-            <view class="points-label-row">
-              <text class="points-label">积分商城</text>
-              <text class="points-arrow">›</text>
-            </view>
-          </view>
-          <view v-else class="login-entry" @tap="goToLogin">
-            <text class="login-entry-text">立即登录</text>
-            <text class="login-entry-arrow">›</text>
+      <view class="brand-greet-row">
+        <view class="brand-greet-block">
+          <text class="brand-greet">
+            {{ isLoggedIn ? `${greeting}，${displayName}` : '你好，新朋友' }}
+          </text>
+          <view v-if="isLoggedIn && levelName" class="level-badge">
+            <text class="level-badge-text">{{ levelName }}</text>
           </view>
         </view>
 
-        <!-- 等级成长进度 -->
-        <view v-if="levelProgress" class="level-progress">
-          <view class="progress-track">
-            <view class="progress-fill" :style="{ width: `${levelProgress.percent}%` }" />
-          </view>
-          <text class="progress-text">{{ levelProgress.text }}</text>
+        <view v-if="!isLoggedIn" class="brand-cta" @tap="goToLogin">
+          <text class="brand-cta-text">立即登录</text>
         </view>
+        <view v-else class="brand-points" @tap="goToPoints">
+          <text class="brand-points-value">{{
+            pointsBalance !== null ? pointsBalance : '···'
+          }}</text>
+          <text class="brand-points-label">积分 ›</text>
+        </view>
+      </view>
+
+      <!-- 等级成长进度：无下一等级（或未登录）整条不渲染 -->
+      <view v-if="levelProgress" class="brand-progress">
+        <view class="brand-progress-track">
+          <view class="brand-progress-fill" :style="{ width: `${levelProgress.percent}%` }" />
+        </view>
+        <text class="brand-progress-text">{{ levelProgress.text }}</text>
       </view>
     </view>
 
-    <!-- 服务台：问候 + 建议 chips + 服务提醒 + Remo 深聊入口 + 人工服务（首页 AI 承载位，悬浮球在此页隐藏） -->
+    <!-- 今日为你：Remo 服务台（问候 + 服务提醒 + 建议 chips + 问 Remo + 人工入口） -->
     <AiServiceDeskCard
       :is-logged-in="isLoggedIn"
       :summary="serviceSummary"
@@ -247,113 +234,106 @@ function goToPoints() {
     <!-- 视频号直播卡：直播中/预告两态；未配置 sph id、接口不可用（100008 等）时整体不渲染 -->
     <ChannelsLiveCard />
 
-    <!-- 今日为你选：处方化推荐（首页叙事改为 服务 → 处方 → 内容） -->
+    <!-- 今日好物：处方化推荐（无边框图卡，理由优先、缺失回落卖点） -->
     <view v-if="productsError" class="section-error" @tap="loadRecommendProducts">
       <text class="section-error-text">今日推荐加载失败</text>
       <text class="section-error-retry">点击重试 ›</text>
     </view>
-    <view v-else-if="recommendProducts.length > 0" class="px-4 pt-5">
-      <view class="section-header flex items-center justify-between">
-        <text class="section-title">今日为你选</text>
-        <view class="flex items-center gap-1" @tap="goToMall">
+    <template v-else-if="recommendProducts.length > 0">
+      <view class="section-row">
+        <text class="section-title">今日好物</text>
+        <view class="section-more" @tap="goToMall">
           <text class="more-text">全部好物</text>
           <text class="more-arrow">›</text>
         </view>
       </view>
-      <scroll-view class="mt-3 whitespace-nowrap" scroll-x :show-scrollbar="false">
-        <view class="inline-flex gap-3">
+      <scroll-view class="goods-scroll" scroll-x :show-scrollbar="false">
+        <view class="goods-track">
           <view
             v-for="product in recommendProducts"
             :key="product.id"
-            class="recommend-card inline-block overflow-hidden rounded-xl"
+            class="good"
             @tap="goToProduct(product)"
           >
-            <view class="recommend-cover-wrap">
+            <view class="good-img">
               <image
-                class="recommend-cover w-full"
+                class="good-img-el"
                 :src="product.coverImage || '/static/logo-mark.png'"
                 mode="aspectFill"
               />
             </view>
-            <view class="p-2.5">
-              <text class="recommend-name block">{{ product.name }}</text>
-              <!-- 理由优先:选品信号命中展示理由(◦ 前缀玫瑰色),缺失回落商品卖点 -->
+            <text class="good-name">{{ product.name }}</text>
+            <text
+              v-if="product.reason?.text || product.shortDescription"
+              class="good-reason"
+              :class="{ 'good-reason--why': !!product.reason?.text }"
+            >
+              {{ product.reason?.text ? `◦ ${product.reason.text}` : product.shortDescription }}
+            </text>
+            <view class="good-price-row">
+              <text class="good-price">¥{{ formatPrice(product.priceFen) }}</text>
               <text
-                v-if="product.reason?.text || product.shortDescription"
-                class="recommend-reason block"
-                :class="{ 'recommend-reason--why': !!product.reason?.text }"
+                v-if="product.originalPriceFen && product.originalPriceFen > product.priceFen"
+                class="good-price-original"
               >
-                {{ product.reason?.text ? `◦ ${product.reason.text}` : product.shortDescription }}
+                ¥{{ formatPrice(product.originalPriceFen) }}
               </text>
-              <view class="recommend-price-row">
-                <text class="recommend-price">¥{{ formatPrice(product.priceFen) }}</text>
-                <text
-                  v-if="product.originalPriceFen && product.originalPriceFen > product.priceFen"
-                  class="recommend-price-original"
-                >
-                  ¥{{ formatPrice(product.originalPriceFen) }}
-                </text>
-              </view>
             </view>
           </view>
         </view>
       </scroll-view>
-    </view>
+    </template>
 
     <!-- 精选内容：失败显示可重试错误行，不让区块凭空消失 -->
     <view v-if="articlesError" class="section-error section-error-last" @tap="loadArticles">
       <text class="section-error-text">精选内容加载失败</text>
       <text class="section-error-retry">点击重试 ›</text>
     </view>
-    <view v-else-if="articles.length > 0" class="px-4 pb-8 pt-5">
-      <view class="section-header">
+    <template v-else-if="articles.length > 0">
+      <view class="section-row">
         <text class="section-title">精选内容</text>
       </view>
 
-      <!-- 置顶大卡 -->
-      <view
-        v-if="pinnedArticle"
-        class="article-hero mt-3 overflow-hidden rounded-xl"
-        @tap="goToArticle(pinnedArticle)"
-      >
+      <!-- 置顶大卡：通栏封面 + 分类标签 + 衬线标题 -->
+      <view v-if="pinnedArticle" class="article-hero" @tap="goToArticle(pinnedArticle)">
         <image
-          class="hero-cover w-full"
+          class="hero-cover"
           :src="pinnedArticle.coverImage || '/static/logo-mark.png'"
           mode="aspectFill"
         />
-        <view class="p-4">
-          <view class="flex items-center gap-2">
+        <view class="hero-body">
+          <view class="hero-tag-row">
             <view v-if="pinnedArticle.category" class="category-tag">
               <text class="category-tag-text">{{ pinnedArticle.category }}</text>
             </view>
             <text v-if="pinnedArticle.isPinned" class="pin-badge">置顶</text>
           </view>
-          <text class="hero-title mt-2 block">{{ pinnedArticle.title }}</text>
-          <text v-if="pinnedArticle.summary" class="hero-summary mt-1 block">
+          <text class="hero-title">{{ pinnedArticle.title }}</text>
+          <text v-if="pinnedArticle.summary" class="hero-summary">
             {{ pinnedArticle.summary }}
           </text>
-          <text class="hero-meta mt-2 block">{{ formatDate(pinnedArticle.publishedAt) }}</text>
+          <text class="hero-meta">{{ formatDate(pinnedArticle.publishedAt) }}</text>
         </view>
       </view>
 
       <!-- 文章行卡列表 -->
-      <view class="mt-3 flex flex-col gap-3">
+      <view class="article-list">
         <view
           v-for="article in listArticles"
           :key="article.id"
-          class="article-row flex gap-3 overflow-hidden rounded-xl p-3"
+          class="article-row"
           @tap="goToArticle(article)"
         >
           <image
-            class="row-cover h-160rpx w-160rpx flex-shrink-0 rounded-lg"
+            class="row-cover"
             :src="article.coverImage || '/static/logo-mark.png'"
             mode="aspectFill"
           />
-          <view class="min-w-0 flex flex-1 flex-col justify-between">
+          <view class="row-main">
             <text class="row-title">{{ article.title }}</text>
-            <view class="flex flex-col gap-1">
+            <view class="row-meta-block">
               <text v-if="article.summary" class="row-summary">{{ article.summary }}</text>
-              <view class="flex items-center gap-2">
+              <view class="row-meta-row">
                 <text v-if="article.category" class="row-meta">{{ article.category }}</text>
                 <text class="row-meta">{{ formatDate(article.publishedAt) }}</text>
                 <text v-if="article.viewCount" class="row-meta">{{ article.viewCount }} 阅读</text>
@@ -362,401 +342,414 @@ function goToPoints() {
           </view>
         </view>
       </view>
-    </view>
+    </template>
   </view>
 </template>
 
 <style lang="scss" scoped>
 .page-root {
   min-height: 100vh;
-  background-color: #fbf7f4;
+  background-color: #f6f5f8;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 64rpx);
 }
 
-.top-bar-bg {
-  background: rgba(251, 247, 244, 0.95);
-}
-
-/* 会员卡（与内容区白卡风格一致）；专属顾问/在线咨询双格已集成进服务台卡 */
-.member-card {
-  background: #ffffff;
-  border-radius: 24rpx;
-  border: 2rpx solid rgba(43, 34, 38, 0.08);
-  padding: 28rpx 28rpx 20rpx;
-}
-
-.member-top {
+/* 品牌带：字标区 + 问候/CTA 同行（首行随页滚动，不 sticky） */
+.brand-band {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  margin: 0 32rpx;
 }
 
-.member-left {
+.brand-main {
   display: flex;
-  align-items: center;
-  gap: 22rpx;
+  flex-direction: column;
   min-width: 0;
 }
 
-.member-avatar {
-  width: 96rpx;
-  height: 96rpx;
-  border-radius: 50%;
-  background: rgba(196, 115, 126, 0.12);
-  border: 2rpx solid rgba(196, 115, 126, 0.25);
-  flex-shrink: 0;
+/* 字标：演示同款衬线字标（系统栈，不引字体文件） */
+.brand-wordmark {
+  font-family: 'Noto Serif SC', Georgia, 'Songti SC', 'STSong', serif;
+  font-size: 44rpx;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 2rpx;
+  color: #2a2a2e;
 }
 
-/* 无头像暖色占位：腮红雾底 + 玫瑰「如」字 */
-.member-avatar-fallback {
+.brand-sub {
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  letter-spacing: 1rpx;
+  color: #8a8a92;
+}
+
+/* 问候与 CTA 同行：问候占满按钮左侧剩余宽，按钮固定不缩 */
+.brand-greet-row {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 24rpx;
+  margin: 26rpx 0 0;
 }
 
-.member-avatar-glyph {
-  font-size: 40rpx;
-  font-weight: 700;
-  color: #8e4553;
-}
-
-.member-info {
-  display: flex;
-  flex-direction: column;
-  gap: 8rpx;
-  overflow: hidden;
-}
-
-.member-name-row {
+.brand-greet-block {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 12rpx;
-  overflow: hidden;
+  gap: 14rpx;
 }
 
-.member-name {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: #2b2226;
+/* 问候：衬线 400 不加粗，超长省略 */
+.brand-greet {
+  min-width: 0;
+  font-family: 'Noto Serif SC', Georgia, 'Songti SC', 'STSong', serif;
+  font-size: 36rpx;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: 1rpx;
+  color: #2a2a2e;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .level-badge {
-  background: rgba(196, 115, 126, 0.1);
+  flex-shrink: 0;
+  background: #efe8f7;
   border-radius: 999rpx;
   padding: 4rpx 16rpx;
-  flex-shrink: 0;
 }
 
 .level-badge-text {
   font-size: 20rpx;
-  color: #8e4553;
-  font-weight: 600;
+  font-weight: 500;
+  color: #6e47b0;
   letter-spacing: 1rpx;
 }
 
-.member-sub {
-  font-size: 22rpx;
-  color: #9a8f92;
+/* 黑色 pill CTA（演示 bb-cta） */
+.brand-cta {
+  flex-shrink: 0;
+  height: 64rpx;
+  padding: 0 28rpx;
+  border-radius: 999rpx;
+  background: #1c1c22;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease;
+}
+.brand-cta:active {
+  transform: scale(0.97);
+}
+.brand-cta-text {
+  font-size: 24rpx;
+  font-weight: 500;
+  color: #ffffff;
+  letter-spacing: 2rpx;
 }
 
-.points-entry {
+/* 积分入口：淡紫玻璃 pill（数字 + 积分 ›） */
+.brand-points {
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1rpx solid rgba(210, 194, 232, 0.45);
+  border-radius: 24rpx;
+  padding: 12rpx 22rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4rpx;
-  background: rgba(196, 115, 126, 0.08);
-  border: 1rpx solid rgba(196, 115, 126, 0.2);
-  border-radius: 24rpx;
-  padding: 14rpx 26rpx;
-  flex-shrink: 0;
-
-  transition: opacity 0.2s ease;
-
-  &:active {
-    opacity: 0.85;
-  }
-}
-
-.points-value {
-  font-size: 36rpx;
-  font-weight: 700;
-  color: #8e4553;
-  line-height: 1.1;
-}
-
-.points-label-row {
-  display: flex;
-  align-items: center;
   gap: 2rpx;
+  transition: opacity 0.2s ease;
+}
+.brand-points:active {
+  opacity: 0.85;
+}
+.brand-points-value {
+  font-family: 'Noto Serif SC', Georgia, 'Songti SC', 'STSong', serif;
+  font-size: 34rpx;
+  font-weight: 600;
+  line-height: 1.1;
+  color: #2a2a2e;
+}
+.brand-points-label {
+  font-size: 20rpx;
+  color: #6e47b0;
 }
 
-.points-label {
-  font-size: 22rpx;
-  color: #8e4553;
-}
-
-.points-arrow {
-  font-size: 22rpx;
-  color: #8e4553;
-}
-
-/* 未登录时的卡内登录入口 */
-.login-entry {
-  display: flex;
-  align-items: center;
-  gap: 4rpx;
-  background: #8e4553;
-  border-radius: 999rpx;
-  padding: 14rpx 26rpx;
-  flex-shrink: 0;
-  transition: transform 0.2s ease;
-
-  &:active {
-    transform: scale(0.98);
-  }
-}
-
-.login-entry-text {
-  font-size: 24rpx;
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: 1rpx;
-}
-
-.login-entry-arrow {
-  font-size: 26rpx;
-  color: rgba(255, 255, 255, 0.8);
-}
-
-/* 等级成长进度 */
-.level-progress {
-  margin-top: 26rpx;
+/* 等级进度：紫→lime 细轨 */
+.brand-progress {
+  margin-top: 22rpx;
   display: flex;
   flex-direction: column;
   gap: 10rpx;
 }
-
-.progress-track {
-  height: 10rpx;
-  background: rgba(196, 115, 126, 0.12);
+.brand-progress-track {
+  height: 8rpx;
+  background: rgba(110, 71, 176, 0.12);
   border-radius: 999rpx;
   overflow: hidden;
 }
-
-.progress-fill {
+.brand-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #d4848e, #8e4553);
+  background: linear-gradient(90deg, #b7c85a, #6e47b0);
   border-radius: 999rpx;
 }
-
-.progress-text {
+.brand-progress-text {
   font-size: 22rpx;
-  color: #6d5c5e;
+  color: #5c5c64;
 }
 
-.logo-image {
-  width: 200rpx;
-  height: 80rpx;
-}
-
-/* 区块标题 */
-.section-header {
+/* 分区标题行（演示 sec-row：标题 + 右侧「全部好物 ›」） */
+.section-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding: 44rpx 32rpx 20rpx;
 }
-
 .section-title {
   font-size: 32rpx;
-  font-weight: 700;
-  color: #2b2226;
+  font-weight: 500;
+  color: #2a2a2e;
+  letter-spacing: 1rpx;
 }
-
+.section-more {
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+  transition: opacity 0.2s ease;
+}
+.section-more:active {
+  opacity: 0.6;
+}
 .more-text {
   font-size: 24rpx;
-  color: #9a8f92;
+  color: #8a8a92;
 }
-
 .more-arrow {
   font-size: 28rpx;
-  color: #9a8f92;
+  color: #8a8a92;
 }
 
-/* 精选内容 */
-.article-hero {
-  background: #ffffff;
-  border: 2rpx solid rgba(43, 34, 38, 0.08);
-
-  transition: opacity 0.2s ease;
-
-  &:active {
-    opacity: 0.85;
-  }
+/* 今日好物：横向无边框图卡（图片 + 名称 + 理由 + 价格） */
+.goods-scroll {
+  width: 100%;
+  white-space: nowrap;
 }
-
-.hero-cover {
-  height: 340rpx;
+.goods-track {
+  display: inline-flex;
+  gap: 20rpx;
+  padding: 0 32rpx;
 }
-
-.hero-title {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: #2b2226;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-
-.hero-summary {
-  font-size: 24rpx;
-  color: #9a8f92;
-  line-height: 1.5;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-
-.hero-meta {
-  font-size: 22rpx;
-  color: #6d5c5e;
-}
-
-.category-tag {
-  background: rgba(196, 115, 126, 0.1);
-  border-radius: 8rpx;
-  padding: 4rpx 12rpx;
-}
-
-.category-tag-text {
-  font-size: 20rpx;
-  color: #8e4553;
-  font-weight: 600;
-}
-
-.pin-badge {
-  font-size: 20rpx;
-  color: #c4737e;
-  font-weight: 700;
-}
-
-/* 文章行卡 */
-.article-row {
-  background: #ffffff;
-  border: 2rpx solid rgba(43, 34, 38, 0.08);
-
-  transition: opacity 0.2s ease;
-
-  &:active {
-    opacity: 0.85;
-  }
-}
-
-.row-cover {
-  background: rgba(196, 115, 126, 0.12);
-}
-
-.row-title {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: #2b2226;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-
-.row-summary {
-  font-size: 22rpx;
-  color: #9a8f92;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  overflow: hidden;
-}
-
-.row-meta {
-  font-size: 22rpx;
-  color: #6d5c5e;
-}
-
-/* 为你推荐 */
-.recommend-card {
-  width: 240rpx;
-  background: #ffffff;
-  border: 2rpx solid rgba(43, 34, 38, 0.08);
+.good {
+  width: 300rpx;
+  flex-shrink: 0;
   white-space: normal;
-
   transition: opacity 0.2s ease;
-
-  &:active {
-    opacity: 0.85;
-  }
 }
-
-.recommend-cover-wrap {
-  position: relative;
+.good:active {
+  opacity: 0.8;
 }
-
-.recommend-cover {
-  height: 240rpx;
+.good-img {
+  width: 300rpx;
+  height: 300rpx;
+  border-radius: 24rpx;
+  overflow: hidden;
+  background: #ece9f2;
 }
-
-/* 推荐理由行:reason 缺失回落 short_description,最多两行截断 */
-.recommend-reason {
-  margin-top: 4rpx;
-  font-size: 20rpx;
-  color: #9a8f92;
-  line-height: 1.4;
+.good-img-el {
+  width: 100%;
+  height: 100%;
+}
+.good-name {
   display: -webkit-box;
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #2a2a2e;
   overflow: hidden;
   text-overflow: ellipsis;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
-
-/* 理由命中变体:玫瑰色细字 + ◦ 前缀(理由优先替换,缺失回落灰色卖点行) */
-.recommend-reason--why {
-  color: #a44e5a;
-}
-
-.recommend-price-row {
+.good-reason {
+  display: -webkit-box;
   margin-top: 6rpx;
+  font-size: 22rpx;
+  line-height: 1.4;
+  color: #8a8a92;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+/* 选品理由命中：品牌紫 + ◦ 前缀（演示 why） */
+.good-reason--why {
+  color: #6e47b0;
+}
+.good-price-row {
+  margin-top: 8rpx;
   display: flex;
   align-items: baseline;
   gap: 8rpx;
 }
-
-.recommend-price {
-  font-size: 30rpx;
-  font-weight: 700;
-  color: #8e4553;
+.good-price {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #2a2a2e;
 }
-
-.recommend-price-original {
+.good-price-original {
   font-size: 20rpx;
-  color: #c4b3ab;
+  color: #b6b2bc;
   text-decoration: line-through;
 }
 
-.recommend-name {
-  font-size: 24rpx;
-  font-weight: 600;
-  color: #2b2226;
-  line-height: 1.4;
-  height: 68rpx;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+/* 精选内容：白卡 + 淡紫发丝线 + 轻投影（演示 hero-art / row-art） */
+.article-hero {
+  margin: 0 32rpx;
+  background: #ffffff;
+  border: 1rpx solid rgba(210, 194, 232, 0.4);
+  border-radius: 24rpx;
   overflow: hidden;
+  box-shadow: 0 16rpx 40rpx rgba(79, 61, 120, 0.07);
+  transition: opacity 0.2s ease;
+}
+.article-hero:active {
+  opacity: 0.88;
+}
+.hero-cover {
+  width: 100%;
+  height: 300rpx;
+  background: #ece9f2;
+}
+.hero-body {
+  padding: 26rpx 28rpx 28rpx;
+  display: flex;
+  flex-direction: column;
+}
+.hero-tag-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+.category-tag {
+  background: #efe8f7;
+  border-radius: 12rpx;
+  padding: 0 16rpx;
+  line-height: 36rpx;
+}
+.category-tag-text {
+  font-size: 22rpx;
+  font-weight: 500;
+  color: #6e47b0;
+}
+.pin-badge {
+  font-size: 22rpx;
+  font-weight: 500;
+  color: #6e47b0;
+}
+.hero-title {
+  display: -webkit-box;
+  margin-top: 14rpx;
+  font-family: 'Noto Serif SC', Georgia, 'Songti SC', 'STSong', serif;
+  font-size: 34rpx;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0.5rpx;
+  color: #2a2a2e;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.hero-summary {
+  display: -webkit-box;
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  line-height: 1.5;
+  color: #8a8a92;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.hero-meta {
+  margin-top: 14rpx;
+  font-size: 22rpx;
+  color: #5c5c64;
 }
 
-/* 区块加载失败错误行：白卡 + 发丝线，整行可点重试 */
+.article-list {
+  margin: 20rpx 32rpx 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+.article-row {
+  display: flex;
+  gap: 24rpx;
+  background: #ffffff;
+  border: 1rpx solid rgba(210, 194, 232, 0.4);
+  border-radius: 24rpx;
+  padding: 24rpx;
+  box-shadow: 0 16rpx 40rpx rgba(79, 61, 120, 0.05);
+  transition: opacity 0.2s ease;
+}
+.article-row:active {
+  opacity: 0.88;
+}
+.row-cover {
+  width: 144rpx;
+  height: 144rpx;
+  border-radius: 16rpx;
+  background: #ece9f2;
+  flex-shrink: 0;
+}
+.row-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.row-title {
+  display: -webkit-box;
+  font-family: 'Noto Serif SC', Georgia, 'Songti SC', 'STSong', serif;
+  font-size: 30rpx;
+  font-weight: 400;
+  line-height: 1.45;
+  color: #2a2a2e;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.row-meta-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+.row-summary {
+  display: -webkit-box;
+  font-size: 22rpx;
+  color: #8a8a92;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+.row-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+.row-meta {
+  font-size: 22rpx;
+  color: #5c5c64;
+}
+
+/* 区块加载失败错误行：白卡 + 淡紫发丝线，整行可点重试 */
 .section-error {
   display: flex;
   align-items: center;
@@ -765,28 +758,23 @@ function goToPoints() {
   margin: 40rpx 32rpx 0;
   padding: 24rpx;
   background: #ffffff;
-  border: 2rpx solid rgba(43, 34, 38, 0.08);
+  border: 1rpx solid rgba(210, 194, 232, 0.4);
   border-radius: 24rpx;
-
   transition: opacity 0.2s ease;
-
-  &:active {
-    opacity: 0.6;
-  }
 }
-
+.section-error:active {
+  opacity: 0.6;
+}
 .section-error-last {
   margin-bottom: 32rpx;
 }
-
 .section-error-text {
   font-size: 24rpx;
-  color: #6d5c5e;
+  color: #5c5c64;
 }
-
 .section-error-retry {
   font-size: 24rpx;
-  font-weight: 600;
-  color: #8e4553;
+  font-weight: 500;
+  color: #6e47b0;
 }
 </style>

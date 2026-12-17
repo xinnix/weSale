@@ -2,7 +2,7 @@
 definePage({
   style: {
     navigationStyle: 'custom',
-    backgroundColor: '#FBF7F4',
+    backgroundColor: '#F6F5F8',
   },
 })
 </script>
@@ -134,7 +134,7 @@ definePage({
 <style lang="scss" scoped>
 .privacy-container {
   min-height: 100vh;
-  background: #fbf7f4;
+  background: #f6f5f8;
   padding: 32rpx;
 }
 

@@ -8,7 +8,7 @@ import { API_CONFIG } from '@/config/api'
 definePage({
   style: {
     navigationStyle: 'custom',
-    backgroundColor: '#FBF7F4',
+    backgroundColor: '#F6F5F8',
   },
 })
 
@@ -292,7 +292,7 @@ async function handleSave() {
 <style lang="scss" scoped>
 .edit-page {
   min-height: 100vh;
-  background: #fbf7f4;
+  background: #f6f5f8;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
