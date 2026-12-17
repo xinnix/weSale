@@ -109,7 +109,8 @@ function goMall() {
 
 <template>
   <view class="page-root">
-    <AppNavBar title="购物车" />
+    <AppNavBar />
+    <text class="mc-page-title">购物车</text>
 
     <view v-if="notLoggedIn" class="py-24 text-center">
       <text class="block text-sm text-on-surface-variant"> 登录后查看购物车 </text>
@@ -208,19 +209,19 @@ function goMall() {
 
 .card {
   background: rgba(255, 255, 255, 0.95);
-  border: 1rpx solid rgba(43, 34, 38, 0.08);
+  border: 1rpx solid rgba(42, 42, 46, 0.08);
 }
 
 .check-circle {
   width: 36rpx;
   height: 36rpx;
   border-radius: 50%;
-  border: 3rpx solid rgba(43, 34, 38, 0.25);
+  border: 3rpx solid rgba(42, 42, 46, 0.25);
   box-sizing: border-box;
 
   &.checked {
-    border-color: #c4737e;
-    background: #c4737e;
+    border-color: #6e47b0;
+    background: #6e47b0;
     position: relative;
 
     &::after {
@@ -241,12 +242,12 @@ function goMall() {
   width: 48rpx;
   height: 48rpx;
   border-radius: 8rpx;
-  border: 1rpx solid rgba(43, 34, 38, 0.12);
+  border: 1rpx solid rgba(42, 42, 46, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 28rpx;
-  color: #2b2226;
+  color: #2a2a2e;
 
   &:active {
     opacity: 0.6;
@@ -263,13 +264,13 @@ function goMall() {
   justify-content: space-between;
   padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
   background: rgba(255, 255, 255, 0.98);
-  border-top: 1rpx solid rgba(43, 34, 38, 0.08);
+  border-top: 1rpx solid rgba(42, 42, 46, 0.08);
 }
 
 .checkout-btn {
   padding: 18rpx 44rpx;
   border-radius: 999rpx;
-  background: #c4737e;
+  background: #1c1c22;
   color: #fff;
   font-size: 28rpx;
   font-weight: bold;
@@ -290,7 +291,7 @@ function goMall() {
   justify-content: center;
   margin-top: 32rpx;
   padding: 20rpx 80rpx;
-  background: #c4737e;
+  background: #1c1c22;
   border-radius: 44rpx;
 
   &:active {

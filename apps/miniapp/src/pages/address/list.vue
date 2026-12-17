@@ -71,7 +71,8 @@ function remove(address: MallAddress) {
 
 <template>
   <view class="page-root">
-    <AppNavBar title="收货地址" />
+    <AppNavBar />
+    <text class="mc-page-title">收货地址</text>
     <view v-if="loading && addresses.length === 0" class="py-20 text-center">
       <text class="text-sm text-on-surface-variant"> 加载中... </text>
     </view>
@@ -125,29 +126,29 @@ function remove(address: MallAddress) {
 
 .card {
   background: rgba(255, 255, 255, 0.95);
-  border: 1rpx solid rgba(43, 34, 38, 0.08);
+  border: 1rpx solid rgba(42, 42, 46, 0.08);
 }
 
 .default-tag {
   padding: 2rpx 12rpx;
-  background: rgba(196, 115, 126, 0.12);
+  background: rgba(110, 71, 176, 0.12);
   border-radius: 8rpx;
 }
 
 .default-tag-text {
   font-size: 20rpx;
   font-weight: 700;
-  color: #8e4553;
+  color: #6e47b0;
 }
 
 .actions {
-  border-top: 1rpx solid rgba(43, 34, 38, 0.08);
+  border-top: 1rpx solid rgba(42, 42, 46, 0.08);
 }
 
 .action-text {
   font-size: 26rpx;
   font-weight: 600;
-  color: #8e4553;
+  color: #6e47b0;
 
   &.danger {
     color: #d94848;
@@ -161,17 +162,17 @@ function remove(address: MallAddress) {
   right: 0;
   padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
   background: rgba(255, 255, 255, 0.98);
-  border-top: 1rpx solid rgba(43, 34, 38, 0.08);
+  border-top: 1rpx solid rgba(42, 42, 46, 0.08);
 }
 
 .add-btn {
   height: 88rpx;
-  background: #c4737e;
+  background: #1c1c22;
   border-radius: 44rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8rpx 32rpx rgba(196, 115, 126, 0.25);
+  box-shadow: 0 8rpx 32rpx rgba(110, 71, 176, 0.25);
 
   &:active {
     transform: scale(0.98);

@@ -94,7 +94,8 @@ function reasonText(row: PointsLedgerRow) {
 
 <template>
   <view class="page-root">
-    <AppNavBar title="我的积分" />
+    <AppNavBar />
+    <text class="mc-page-title">我的积分</text>
     <!-- 余额头部 -->
     <view class="balance-card">
       <text class="balance-label">当前积分</text>
@@ -140,7 +141,7 @@ function reasonText(row: PointsLedgerRow) {
   flex-direction: column;
   align-items: center;
   gap: 8rpx;
-  background: linear-gradient(135deg, #8e4553 0%, #c4737e 100%);
+  background: linear-gradient(135deg, #6e47b0 0%, #8b64c4 100%);
   border-radius: 24rpx;
   padding: 48rpx 36rpx;
   margin-bottom: 24rpx;
@@ -163,7 +164,7 @@ function reasonText(row: PointsLedgerRow) {
   background: #ffffff;
   border-radius: 24rpx;
   padding: 0 32rpx;
-  border: 2rpx solid rgba(43, 34, 38, 0.08);
+  border: 2rpx solid rgba(42, 42, 46, 0.08);
 }
 
 .ledger-item {
@@ -171,7 +172,7 @@ function reasonText(row: PointsLedgerRow) {
   align-items: center;
   justify-content: space-between;
   padding: 28rpx 0;
-  border-bottom: 2rpx solid rgba(43, 34, 38, 0.06);
+  border-bottom: 2rpx solid rgba(42, 42, 46, 0.06);
 
   &:last-of-type {
     border-bottom: none;
@@ -187,12 +188,12 @@ function reasonText(row: PointsLedgerRow) {
 .ledger-reason {
   font-size: 28rpx;
   font-weight: 600;
-  color: #2b2226;
+  color: #2a2a2e;
 }
 
 .ledger-time {
   font-size: 22rpx;
-  color: #9a8f92;
+  color: #8a8a92;
 }
 
 .ledger-right {
@@ -214,21 +215,21 @@ function reasonText(row: PointsLedgerRow) {
 
 .ledger-balance {
   font-size: 22rpx;
-  color: #9a8f92;
+  color: #8a8a92;
 }
 
 .list-end {
   text-align: center;
   padding: 24rpx 0;
   font-size: 22rpx;
-  color: #e3d8d2;
+  color: #e6e6ec;
 }
 
 .empty-text {
   text-align: center;
   padding: 120rpx 0;
   font-size: 26rpx;
-  color: #9a8f92;
+  color: #8a8a92;
 }
 
 /* 未登录空态与登录引导 */
@@ -248,7 +249,7 @@ function reasonText(row: PointsLedgerRow) {
   justify-content: center;
   margin-top: 32rpx;
   padding: 20rpx 80rpx;
-  background: #c4737e;
+  background: #1c1c22;
   border-radius: 44rpx;
 
   &:active {

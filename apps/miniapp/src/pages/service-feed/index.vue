@@ -104,7 +104,8 @@ function formatTime(dateStr?: string) {
 
 <template>
   <view class="feed-page">
-    <AppNavBar title="服务动态" />
+    <AppNavBar />
+    <text class="mc-page-title">服务动态</text>
     <view class="feed-content">
       <view v-if="notLoggedIn" class="empty">
         <text class="empty-title">登录后查看服务动态</text>
@@ -153,7 +154,7 @@ function formatTime(dateStr?: string) {
 }
 .feed-item {
   background: #fff;
-  border: 1rpx solid #f0e4dc;
+  border: 1rpx solid #efe8f7;
   border-radius: 24rpx;
   padding: 28rpx 32rpx;
   margin-bottom: 20rpx;
@@ -172,30 +173,30 @@ function formatTime(dateStr?: string) {
   width: 12rpx;
   height: 12rpx;
   border-radius: 50%;
-  background: #c4737e;
+  background: #8b64c4;
   margin-right: 12rpx;
   flex-shrink: 0;
 }
 .item-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #3d2b28;
+  color: #2a2a2e;
 }
-/* 类型标签：与首页 Remo 卡同款（物流/回购/顾问） */
+/* 类型标签：与首页服务台卡同款（物流/回购/顾问） */
 .item-tag {
   flex-shrink: 0;
   margin-right: 10rpx;
   padding: 2rpx 10rpx;
   border-radius: 6rpx;
-  background: rgba(196, 115, 126, 0.12);
+  background: rgba(110, 71, 176, 0.12);
   font-size: 20rpx;
   font-weight: 600;
-  color: #8e4553;
+  color: #6e47b0;
   line-height: 1.6;
 }
 .item-time {
   font-size: 22rpx;
-  color: #b7a49c;
+  color: #a5a1ad;
   margin-left: 16rpx;
   flex-shrink: 0;
 }
@@ -211,7 +212,7 @@ function formatTime(dateStr?: string) {
   text-align: center;
   margin-top: 24rpx;
   font-size: 22rpx;
-  color: #c4b3ab;
+  color: #b6b2bc;
 }
 .empty {
   display: flex;
@@ -227,7 +228,7 @@ function formatTime(dateStr?: string) {
 .empty-desc {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: #b7a49c;
+  color: #a5a1ad;
 }
 /* 未登录空态登录引导 */
 .login-cta {
@@ -236,7 +237,7 @@ function formatTime(dateStr?: string) {
   justify-content: center;
   margin-top: 32rpx;
   padding: 20rpx 80rpx;
-  background: #c4737e;
+  background: #1c1c22;
   border-radius: 44rpx;
 }
 .login-cta:active {

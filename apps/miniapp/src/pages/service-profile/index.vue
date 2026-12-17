@@ -147,7 +147,8 @@ watch([profile, prefQuestions], buildPreferenceRows, { immediate: true })
 
 <template>
   <view class="profile-page">
-    <AppNavBar title="我的服务档案" />
+    <AppNavBar />
+    <text class="mc-page-title">我的服务档案</text>
     <!-- 未登录空态与登录引导 -->
     <view v-if="notLoggedIn" class="nologin-wrap">
       <text class="nologin-title">登录后查看服务档案</text>
@@ -171,7 +172,7 @@ watch([profile, prefQuestions], buildPreferenceRows, { immediate: true })
         <text class="pref-note">这些偏好已同步给你的专属顾问与 AI 助手</text>
       </template>
       <template v-else>
-        <text class="pref-empty">还没有填写偏好。填写后 Remo 会按你的喜好服务，顾问也更懂你</text>
+        <text class="pref-empty">还没有填写偏好。填写后Remo会按你的喜好服务，顾问也更懂你</text>
         <view class="pref-cta" @tap="goEdit"><text>去填写偏好</text></view>
       </template>
     </view>
@@ -224,7 +225,7 @@ watch([profile, prefQuestions], buildPreferenceRows, { immediate: true })
 }
 .card {
   background: #fff;
-  border: 1rpx solid #f0e4dc;
+  border: 1rpx solid #efe8f7;
   border-radius: 24rpx;
   padding: 32rpx;
   margin-bottom: 24rpx;
@@ -237,18 +238,18 @@ watch([profile, prefQuestions], buildPreferenceRows, { immediate: true })
 .card-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #3d2b28;
+  color: #2a2a2e;
 }
 .card-action {
   font-size: 26rpx;
-  color: #8e4553;
+  color: #6e47b0;
   font-weight: 600;
 }
 .card-desc {
   display: block;
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #a08a80;
+  color: #8a8a92;
   line-height: 1.5;
 }
 .pref-row {
@@ -259,25 +260,25 @@ watch([profile, prefQuestions], buildPreferenceRows, { immediate: true })
   width: 140rpx;
   flex-shrink: 0;
   font-size: 26rpx;
-  color: #a08a80;
+  color: #8a8a92;
 }
 .pref-value {
   flex: 1;
   font-size: 26rpx;
-  color: #3d2b28;
+  color: #2a2a2e;
   line-height: 1.5;
 }
 .pref-note {
   display: block;
   margin-top: 20rpx;
   font-size: 22rpx;
-  color: #b7a49c;
+  color: #a5a1ad;
 }
 .pref-empty {
   display: block;
   margin-top: 16rpx;
   font-size: 24rpx;
-  color: #a08a80;
+  color: #8a8a92;
   line-height: 1.6;
 }
 .pref-cta {
@@ -285,7 +286,7 @@ watch([profile, prefQuestions], buildPreferenceRows, { immediate: true })
   display: inline-flex;
   padding: 12rpx 32rpx;
   border-radius: 999rpx;
-  background: #8e4553;
+  background: #1c1c22;
 }
 .pref-cta text {
   font-size: 24rpx;
@@ -309,7 +310,7 @@ watch([profile, prefQuestions], buildPreferenceRows, { immediate: true })
   justify-content: center;
   margin-top: 32rpx;
   padding: 20rpx 80rpx;
-  background: #c4737e;
+  background: #1c1c22;
   border-radius: 44rpx;
 }
 .login-cta:active {
@@ -323,8 +324,8 @@ watch([profile, prefQuestions], buildPreferenceRows, { immediate: true })
 .menu-arrow {
   width: 16rpx;
   height: 16rpx;
-  border-top: 3rpx solid #c4b3ab;
-  border-right: 3rpx solid #c4b3ab;
+  border-top: 3rpx solid #b6b2bc;
+  border-right: 3rpx solid #b6b2bc;
   transform: rotate(45deg);
 }
 .tl-row {
@@ -341,7 +342,7 @@ watch([profile, prefQuestions], buildPreferenceRows, { immediate: true })
 }
 .tl-badge text {
   font-size: 20rpx;
-  color: #8e4553;
+  color: #6e47b0;
 }
 .tl-main {
   flex: 1;
@@ -350,7 +351,7 @@ watch([profile, prefQuestions], buildPreferenceRows, { immediate: true })
 .tl-title {
   display: block;
   font-size: 26rpx;
-  color: #3d2b28;
+  color: #2a2a2e;
   font-weight: 600;
 }
 .tl-body {
@@ -364,13 +365,13 @@ watch([profile, prefQuestions], buildPreferenceRows, { immediate: true })
   flex-shrink: 0;
   margin-left: 16rpx;
   font-size: 22rpx;
-  color: #b7a49c;
+  color: #a5a1ad;
 }
 .list-end {
   display: block;
   text-align: center;
   margin-top: 20rpx;
   font-size: 22rpx;
-  color: #c4b3ab;
+  color: #b6b2bc;
 }
 </style>

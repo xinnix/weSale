@@ -13,7 +13,6 @@ export default defineUniPages({
       style: {
         backgroundColor: '#F6F5F8',
         navigationStyle: 'custom',
-        enablePullDownRefresh: true,
       },
     },
     {
@@ -51,8 +50,8 @@ export default defineUniPages({
   ],
   tabBar: {
     color: '#8a8a92',
-    selectedColor: '#2a2a2e',
-    backgroundColor: '#f6f5f8',
+    selectedColor: '#6e47b0',
+    backgroundColor: '#ffffff',
     borderStyle: 'white',
     list: [
       {

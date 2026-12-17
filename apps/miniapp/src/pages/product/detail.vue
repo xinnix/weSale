@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { MallProduct } from '@/api/mall'
 import { onLoad } from '@dcloudio/uni-app'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { cartApi } from '@/api/cart'
 import { formatPrice, productApi } from '@/api/mall'
 import { serviceDeskApi } from '@/api/serviceDesk'
@@ -14,6 +14,9 @@ definePage({
 })
 
 const product = ref<MallProduct | null>(null)
+
+/** 售罄：库存为 0（null/缺省 = 不限库存），仅做展示与轻拦截 */
+const soldOut = computed(() => product.value?.stock === 0)
 const loading = ref(true)
 // 失败终态：区分「不存在或已下架」（后端明确 404）与「加载失败，点击重试」（网络/其他错误）
 const errorMsg = ref('商品不存在或已下架')
@@ -89,7 +92,7 @@ async function addToCart() {
 
 <template>
   <view class="page-root">
-    <AppNavBar title="商品详情" />
+    <AppNavBar />
     <view v-if="loading" class="py-20 text-center">
       <text class="text-sm text-on-surface-variant"> 加载中... </text>
     </view>
@@ -110,6 +113,7 @@ async function addToCart() {
           >
             ¥{{ formatPrice(product.originalPriceFen) }}
           </text>
+          <text v-if="soldOut" class="sold-out-tag"> 已售罄 </text>
         </view>
 
         <text class="mt-2 block text-lg text-on-surface font-semibold">
@@ -126,13 +130,13 @@ async function addToCart() {
         </view>
       </view>
 
-      <!-- 底部购买栏：加购 + 立即购买（问AI 由常驻悬浮球承接，自动携带本页商品上下文） -->
+      <!-- 底部购买栏：加购 + 立即购买（问AI 由常驻悬浮球承接，自动携带本页商品上下文）；售罄置灰 -->
       <view class="bottom-bar">
-        <view class="cart-btn" @tap="addToCart">
+        <view class="cart-btn" :class="{ 'btn-disabled': soldOut }" @tap="addToCart">
           <text class="cart-btn-text"> 加入购物车 </text>
         </view>
-        <view class="buy-btn" @tap="buyNow">
-          <text class="buy-btn-text"> 立即购买 </text>
+        <view class="buy-btn" :class="{ 'btn-disabled': soldOut }" @tap="buyNow">
+          <text class="buy-btn-text"> {{ soldOut ? '已售罄' : '立即购买' }} </text>
         </view>
       </view>
     </template>
@@ -155,7 +159,7 @@ async function addToCart() {
 
 .desc-card {
   background: rgba(255, 255, 255, 0.95);
-  border: 1rpx solid rgba(43, 34, 38, 0.08);
+  border: 1rpx solid rgba(42, 42, 46, 0.08);
 }
 
 .bottom-bar {
@@ -167,14 +171,14 @@ async function addToCart() {
   gap: 20rpx;
   padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
   background: rgba(255, 255, 255, 0.98);
-  border-top: 1rpx solid rgba(43, 34, 38, 0.08);
+  border-top: 1rpx solid rgba(42, 42, 46, 0.08);
 }
 
 .cart-btn {
   height: 88rpx;
   flex: 1;
   background: transparent;
-  border: 2rpx solid #c4737e;
+  border: 2rpx solid #6e47b0;
   border-radius: 44rpx;
   display: flex;
   align-items: center;
@@ -189,18 +193,18 @@ async function addToCart() {
 .cart-btn-text {
   font-size: 32rpx;
   font-weight: 700;
-  color: #c4737e;
+  color: #6e47b0;
 }
 
 .buy-btn {
   height: 88rpx;
   flex: 1;
-  background: #c4737e;
+  background: #1c1c22;
   border-radius: 44rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8rpx 32rpx rgba(196, 115, 126, 0.25);
+  box-shadow: 0 8rpx 32rpx rgba(110, 71, 176, 0.25);
 
   &:active {
     transform: scale(0.98);
@@ -213,13 +217,28 @@ async function addToCart() {
   color: #ffffff;
 }
 
+/* 售罄态：标签 + 按钮置灰 */
+.sold-out-tag {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #6e47b0;
+  background: rgba(110, 71, 176, 0.12);
+  padding: 4rpx 16rpx;
+  border-radius: 8rpx;
+}
+
+.btn-disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 /* 失败终态：回到首页轻动作 */
 .home-cta {
   display: inline-flex;
   align-items: center;
   margin-top: 32rpx;
   padding: 20rpx 56rpx;
-  background: rgba(196, 115, 126, 0.1);
+  background: rgba(110, 71, 176, 0.1);
   border-radius: 999rpx;
 
   &:active {
@@ -230,6 +249,6 @@ async function addToCart() {
 .home-cta-text {
   font-size: 28rpx;
   font-weight: 600;
-  color: #8e4553;
+  color: #6e47b0;
 }
 </style>

@@ -99,7 +99,8 @@ function goEditPreferences() {
 
 <template>
   <view class="settings-page">
-    <AppNavBar title="偏好与授权" />
+    <AppNavBar />
+    <text class="mc-page-title">偏好与授权</text>
     <view class="card">
       <text class="card-title">AI 个性化</text>
       <view class="row">
@@ -109,7 +110,7 @@ function goEditPreferences() {
         </view>
         <switch
           :checked="profile?.aiPersonalization ?? true"
-          color="#8E4553"
+          color="#6e47b0"
           :disabled="saving"
           @change="togglePersonalization"
         />
@@ -146,7 +147,7 @@ function goEditPreferences() {
           <text class="row-label" :class="{ danger: confirmingClear }">
             {{ confirmingClear ? '再点一次确认清空' : '清空我的偏好' }}
           </text>
-          <text class="row-desc">清空后 Remo 不再基于偏好为你服务</text>
+          <text class="row-desc">清空后Remo不再基于偏好为你服务</text>
         </view>
       </view>
     </view>
@@ -164,7 +165,7 @@ function goEditPreferences() {
 }
 .card {
   background: #fff;
-  border: 1rpx solid #f0e4dc;
+  border: 1rpx solid #efe8f7;
   border-radius: 24rpx;
   padding: 32rpx;
   margin-bottom: 24rpx;
@@ -173,13 +174,13 @@ function goEditPreferences() {
   display: block;
   font-size: 32rpx;
   font-weight: 600;
-  color: #3d2b28;
+  color: #2a2a2e;
 }
 .card-desc {
   display: block;
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #a08a80;
+  color: #8a8a92;
   line-height: 1.5;
 }
 .row {
@@ -195,7 +196,7 @@ function goEditPreferences() {
 .row-label {
   display: block;
   font-size: 28rpx;
-  color: #3d2b28;
+  color: #2a2a2e;
 }
 .row-label.danger {
   color: #c0392b;
@@ -205,14 +206,14 @@ function goEditPreferences() {
   display: block;
   margin-top: 6rpx;
   font-size: 22rpx;
-  color: #a08a80;
+  color: #8a8a92;
   line-height: 1.5;
 }
 .menu-arrow {
   width: 16rpx;
   height: 16rpx;
-  border-top: 3rpx solid #c4b3ab;
-  border-right: 3rpx solid #c4b3ab;
+  border-top: 3rpx solid #b6b2bc;
+  border-right: 3rpx solid #b6b2bc;
   transform: rotate(45deg);
 }
 .option-wrap {
@@ -227,11 +228,11 @@ function goEditPreferences() {
   border: 1rpx solid #e8d9d0;
   background: #faf5f1;
   font-size: 26rpx;
-  color: #6b554e;
+  color: #5c5c64;
 }
 .option-chip.active {
-  background: #8e4553;
-  border-color: #8e4553;
+  background: #6e47b0;
+  border-color: #6e47b0;
   color: #fff;
 }
 .foot-note {
@@ -239,6 +240,6 @@ function goEditPreferences() {
   text-align: center;
   margin-top: 16rpx;
   font-size: 22rpx;
-  color: #b7a49c;
+  color: #a5a1ad;
 }
 </style>

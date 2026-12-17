@@ -64,7 +64,8 @@ async function startChat() {
 
 <template>
   <view class="page-root">
-    <AppNavBar title="在线咨询" />
+    <AppNavBar />
+    <text class="mc-page-title">在线咨询</text>
 
     <!-- 欢迎区 -->
     <view class="hero-card">
@@ -109,12 +110,12 @@ async function startChat() {
   .assistant-entry-title {
     font-size: 32rpx;
     font-weight: 600;
-    color: #2c2118;
+    color: #2a2a2e;
   }
 
   .assistant-entry-sub {
     font-size: 24rpx;
-    color: #8a6d4f;
+    color: #5c5c64;
   }
 }
 
@@ -134,7 +135,7 @@ async function startChat() {
   border-radius: 24rpx;
   padding: 56rpx 40rpx;
   margin-bottom: 24rpx;
-  border: 2rpx solid rgba(43, 34, 38, 0.08);
+  border: 2rpx solid rgba(42, 42, 46, 0.08);
 }
 
 .hero-logo {
@@ -145,12 +146,12 @@ async function startChat() {
 .hero-welcome {
   font-size: 36rpx;
   font-weight: 600;
-  color: #2b2226;
+  color: #2a2a2e;
 }
 
 .hero-sub {
   font-size: 24rpx;
-  color: #9a8f92;
+  color: #8a8a92;
 }
 
 .section-card {
@@ -158,13 +159,13 @@ async function startChat() {
   border-radius: 24rpx;
   padding: 32rpx;
   margin-bottom: 32rpx;
-  border: 2rpx solid rgba(43, 34, 38, 0.08);
+  border: 2rpx solid rgba(42, 42, 46, 0.08);
 }
 
 .section-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #2b2226;
+  color: #2a2a2e;
 }
 
 .faq-item {
@@ -172,7 +173,7 @@ async function startChat() {
   flex-direction: column;
   gap: 8rpx;
   padding: 24rpx 0;
-  border-bottom: 2rpx solid rgba(43, 34, 38, 0.06);
+  border-bottom: 2rpx solid rgba(42, 42, 46, 0.06);
 
   &:last-child {
     border-bottom: none;
@@ -182,18 +183,18 @@ async function startChat() {
 .faq-q {
   font-size: 28rpx;
   font-weight: 600;
-  color: #2b2226;
+  color: #2a2a2e;
 }
 
 .faq-a {
   font-size: 26rpx;
-  color: #9a8f92;
+  color: #8a8a92;
   line-height: 1.5;
 }
 
 .chat-btn {
   height: 96rpx;
-  background: #c4737e;
+  background: #1c1c22;
   border-radius: 48rpx;
   display: flex;
   align-items: center;

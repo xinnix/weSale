@@ -41,7 +41,7 @@ defineProps({
   width: 420rpx;
   padding: 44rpx 0 36rpx;
   border-radius: 24rpx;
-  background: rgba(44, 33, 24, 0.82);
+  background: rgba(28, 28, 34, 0.82);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -56,7 +56,7 @@ defineProps({
 .vho-bar {
   width: 10rpx;
   border-radius: 999rpx;
-  background: #c2410c;
+  background: #b7c85a;
   animation: vhoBounce 0.9s ease-in-out infinite;
 }
 .vho-bar.b1 {

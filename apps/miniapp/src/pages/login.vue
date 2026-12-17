@@ -266,8 +266,8 @@ function navigateToPrivacyPolicy() {
   height: 72rpx;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.92);
-  border: 2rpx solid rgba(43, 34, 38, 0.08);
-  box-shadow: 0 4rpx 16rpx rgba(23, 28, 32, 0.06);
+  border: 2rpx solid rgba(42, 42, 46, 0.08);
+  box-shadow: 0 4rpx 16rpx rgba(42, 42, 46, 0.06);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -280,8 +280,8 @@ function navigateToPrivacyPolicy() {
 .nav-back-arrow {
   width: 20rpx;
   height: 20rpx;
-  border-left: 5rpx solid #2b2226;
-  border-bottom: 5rpx solid #2b2226;
+  border-left: 5rpx solid #2a2a2e;
+  border-bottom: 5rpx solid #2a2a2e;
   transform: rotate(45deg);
   margin-left: 8rpx;
 }
@@ -340,12 +340,12 @@ function navigateToPrivacyPolicy() {
 .wechat-login-btn {
   width: 100%;
   height: 96rpx;
-  background: #c4737e;
+  background: #1c1c22;
   border-radius: 48rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8rpx 32rpx rgba(196, 115, 126, 0.25);
+  box-shadow: 0 8rpx 32rpx rgba(28, 28, 34, 0.16);
   border: none;
   margin-bottom: 24rpx;
   transition: all 0.3s ease;
@@ -385,7 +385,7 @@ function navigateToPrivacyPolicy() {
   height: 36rpx;
   min-width: 36rpx;
   border-radius: 8rpx;
-  border: 2rpx solid rgba(43, 34, 38, 0.14);
+  border: 2rpx solid rgba(42, 42, 46, 0.14);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -393,8 +393,8 @@ function navigateToPrivacyPolicy() {
   transition: all 0.2s ease;
 
   &.checked {
-    background: #c4737e;
-    border-color: #c4737e;
+    background: #6e47b0;
+    border-color: #6e47b0;
   }
 }
 
@@ -421,8 +421,8 @@ function navigateToPrivacyPolicy() {
   align-items: center;
   justify-content: center;
   margin: 0 auto 40rpx;
-  box-shadow: 0 8rpx 32rpx rgba(23, 28, 32, 0.04);
-  border: 2rpx solid rgba(43, 34, 38, 0.08);
+  box-shadow: 0 8rpx 32rpx rgba(42, 42, 46, 0.04);
+  border: 2rpx solid rgba(42, 42, 46, 0.08);
 }
 
 .phone-icon {
@@ -430,10 +430,10 @@ function navigateToPrivacyPolicy() {
 }
 
 .phone-btn {
-  background: #c4737e;
+  background: #1c1c22;
   color: #ffffff;
   border: none;
-  margin-bottom: 40rpx;
+  margin-bottom: 32rpx;
 
   &::after {
     border: none;
@@ -449,8 +449,8 @@ function navigateToPrivacyPolicy() {
   justify-content: center;
   border-radius: 44rpx;
   background: #ffffff;
-  border: 2rpx solid rgba(196, 115, 126, 0.45);
-  box-shadow: 0 4rpx 16rpx rgba(23, 28, 32, 0.04);
+  border: 2rpx solid rgba(110, 71, 176, 0.45);
+  box-shadow: 0 4rpx 16rpx rgba(42, 42, 46, 0.04);
 
   &:active {
     opacity: 0.7;
@@ -459,19 +459,19 @@ function navigateToPrivacyPolicy() {
 
 .skip-text {
   font-size: 28rpx;
-  color: #8e4553;
+  color: #6e47b0;
   font-weight: 600;
 }
 
 .tip {
   font-size: 24rpx;
-  color: rgba(154, 143, 146, 0.6);
+  color: rgba(138, 138, 146, 0.6);
   font-weight: 400;
 }
 
 .link {
   font-size: 24rpx;
-  color: #c4737e;
+  color: #6e47b0;
   font-weight: 600;
 }
 </style>
