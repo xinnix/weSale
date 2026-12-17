@@ -6,7 +6,6 @@ import { onPullDownRefresh, onShow } from '@dcloudio/uni-app'
 import { computed, onMounted, ref } from 'vue'
 import { articleApi } from '@/api/article'
 import { formatPrice, productApi } from '@/api/mall'
-import { pointsApi } from '@/api/points'
 import { serviceDeskApi } from '@/api/serviceDesk'
 import AiServiceDeskCard from '@/components/AiServiceDeskCard.vue'
 
@@ -29,12 +28,6 @@ const productsError = ref(false)
 const articles = ref<ArticleListItem[]>([])
 const recommendProducts = ref<MallRecommendProduct[]>([])
 const userInfo = ref<{ nickname?: string; avatar?: string; username?: string }>({})
-const pointsBalance = ref<number | null>(null)
-const levelName = ref('')
-const totalPaidFen = ref(0)
-const levelMinFen = ref(0)
-const nextLevelName = ref('')
-const nextLevelMinFen = ref(0)
 
 const pinnedArticle = computed(() => articles.value[0])
 const listArticles = computed(() => articles.value.slice(1))
@@ -56,16 +49,6 @@ function computeGreeting() {
   return '晚上好'
 }
 
-/** 等级成长进度：距下一等级还差多少（已是最高级返回 null） */
-const levelProgress = computed(() => {
-  if (!isLoggedIn.value || !nextLevelName.value) return null
-  const span = nextLevelMinFen.value - levelMinFen.value
-  const done = totalPaidFen.value - levelMinFen.value
-  const percent = span > 0 ? Math.min(100, Math.max(2, Math.round((done / span) * 100))) : 100
-  const gapYuan = Math.max(0, Math.ceil((nextLevelMinFen.value - totalPaidFen.value) / 100))
-  return { percent, text: `距「${nextLevelName.value}」还差 ¥${gapYuan}` }
-})
-
 onMounted(() => {
   const systemInfo = uni.getSystemInfoSync()
   statusBarHeight.value = systemInfo.statusBarHeight || 0
@@ -79,11 +62,9 @@ onShow(() => {
   if (token) {
     const stored = uni.getStorageSync('userInfo')
     if (stored) userInfo.value = stored
-    loadPoints()
     loadServiceSummary()
   } else {
     userInfo.value = {}
-    pointsBalance.value = null
     serviceSummary.value = null
   }
 
@@ -93,25 +74,10 @@ onShow(() => {
 
 onPullDownRefresh(async () => {
   const tasks: Promise<void>[] = [loadArticles(), loadRecommendProducts()]
-  if (isLoggedIn.value) tasks.push(loadPoints(), loadServiceSummary())
+  if (isLoggedIn.value) tasks.push(loadServiceSummary())
   await Promise.all(tasks)
   uni.stopPullDownRefresh()
 })
-
-async function loadPoints() {
-  try {
-    const res = await pointsApi.getSummary()
-    pointsBalance.value = res.data?.pointsBalance ?? 0
-    levelName.value = res.data?.level?.name || '普通会员'
-    totalPaidFen.value = res.data?.totalPaidFen ?? 0
-    levelMinFen.value = res.data?.level?.minPaidAmountFen ?? 0
-    nextLevelName.value = res.data?.nextLevel?.name || ''
-    nextLevelMinFen.value = res.data?.nextLevel?.minPaidAmountFen ?? 0
-  } catch {
-    pointsBalance.value = null
-    levelName.value = ''
-  }
-}
 
 /** 首页「今日为你」摘要（失败静默，卡片显示占位态） */
 async function loadServiceSummary() {
@@ -174,14 +140,6 @@ function goToProduct(product: MallProduct) {
 function goToMall() {
   uni.switchTab({ url: '/pages/mall/index' })
 }
-
-function goToPoints() {
-  if (isLoggedIn.value) {
-    uni.navigateTo({ url: '/pages/points/index' })
-  } else {
-    goToLogin()
-  }
-}
 </script>
 
 <template>
@@ -198,28 +156,11 @@ function goToPoints() {
           <text class="brand-greet">
             {{ isLoggedIn ? `${greeting}，${displayName}` : '你好，新朋友' }}
           </text>
-          <view v-if="isLoggedIn && levelName" class="level-badge">
-            <text class="level-badge-text">{{ levelName }}</text>
-          </view>
         </view>
 
         <view v-if="!isLoggedIn" class="brand-cta" @tap="goToLogin">
           <text class="brand-cta-text">立即登录</text>
         </view>
-        <view v-else class="brand-points" @tap="goToPoints">
-          <text class="brand-points-value">{{
-            pointsBalance !== null ? pointsBalance : '···'
-          }}</text>
-          <text class="brand-points-label">积分 ›</text>
-        </view>
-      </view>
-
-      <!-- 等级成长进度：无下一等级（或未登录）整条不渲染 -->
-      <view v-if="levelProgress" class="brand-progress">
-        <view class="brand-progress-track">
-          <view class="brand-progress-fill" :style="{ width: `${levelProgress.percent}%` }" />
-        </view>
-        <text class="brand-progress-text">{{ levelProgress.text }}</text>
       </view>
     </view>
 
@@ -413,20 +354,6 @@ function goToPoints() {
   text-overflow: ellipsis;
 }
 
-.level-badge {
-  flex-shrink: 0;
-  background: #efe8f7;
-  border-radius: 999rpx;
-  padding: 4rpx 16rpx;
-}
-
-.level-badge-text {
-  font-size: 20rpx;
-  font-weight: 500;
-  color: #6e47b0;
-  letter-spacing: 1rpx;
-}
-
 /* 黑色 pill CTA（演示 bb-cta） */
 .brand-cta {
   flex-shrink: 0;
@@ -447,57 +374,6 @@ function goToPoints() {
   font-weight: 500;
   color: #ffffff;
   letter-spacing: 2rpx;
-}
-
-/* 积分入口：淡紫玻璃 pill（数字 + 积分 ›） */
-.brand-points {
-  flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1rpx solid rgba(210, 194, 232, 0.45);
-  border-radius: 24rpx;
-  padding: 12rpx 22rpx;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2rpx;
-  transition: opacity 0.2s ease;
-}
-.brand-points:active {
-  opacity: 0.85;
-}
-.brand-points-value {
-  font-family: 'Noto Serif SC', Georgia, 'Songti SC', 'STSong', serif;
-  font-size: 34rpx;
-  font-weight: 600;
-  line-height: 1.1;
-  color: #2a2a2e;
-}
-.brand-points-label {
-  font-size: 20rpx;
-  color: #6e47b0;
-}
-
-/* 等级进度：紫→lime 细轨 */
-.brand-progress {
-  margin-top: 22rpx;
-  display: flex;
-  flex-direction: column;
-  gap: 10rpx;
-}
-.brand-progress-track {
-  height: 8rpx;
-  background: rgba(110, 71, 176, 0.12);
-  border-radius: 999rpx;
-  overflow: hidden;
-}
-.brand-progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #b7c85a, #6e47b0);
-  border-radius: 999rpx;
-}
-.brand-progress-text {
-  font-size: 22rpx;
-  color: #5c5c64;
 }
 
 /* 分区标题行（演示 sec-row：标题 + 右侧「全部好物 ›」） */

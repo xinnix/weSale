@@ -211,7 +211,7 @@ watch([profile, prefQuestions], buildPreferenceRows, { immediate: true })
         <text class="card-title">我的专属顾问</text>
         <view class="menu-arrow" />
       </view>
-      <text class="card-desc">一对一 · 懂你所需</text>
+      <text class="card-desc">一对一 · 懂你所需，可添加顾问企业微信</text>
     </view>
   </view>
 </template>

@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import type { AdvisorView } from '@wesale/shared'
-import type {
-  ExternalOrderListResult,
-  ExternalOrderRedeemResult,
-  ExternalOrderRow,
-} from '@/api/external-order'
+import type { ExternalOrderRedeemResult, ExternalOrderRow } from '@/api/external-order'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { advisorApi } from '@/api/advisor'
 import { authApi } from '@/api/auth'
 import { externalOrderApi } from '@/api/external-order'
 import AdvisorCell from '@/components/AdvisorCell.vue'
+import AdvisorGuideCard from '@/components/AdvisorGuideCard.vue'
 import AppNavBar from '@/components/AppNavBar.vue'
 
 definePage({
@@ -74,12 +71,15 @@ async function loadRecords() {
   if (loadingRecords.value) return
   loadingRecords.value = true
   try {
-    const res = (await externalOrderApi.listMine({
+    const res = await externalOrderApi.listMine({
       page: page.value,
       limit: 10,
-    })) as unknown as ExternalOrderListResult
-    records.value = page.value === 1 ? res.rows : [...records.value, ...res.rows]
-    totalPages.value = Math.max(1, Math.ceil(res.total / res.limit))
+    })
+    // 后端 data = { total, page, limit, rows }（http 层已解出 data，勿再把整个响应当分页结果）
+    const result = res.data
+    const rows = result?.rows ?? []
+    records.value = page.value === 1 ? rows : [...records.value, ...rows]
+    totalPages.value = Math.max(1, Math.ceil((result?.total ?? 0) / (result?.limit || 10)))
   } catch (error) {
     console.error('加载核销记录失败:', error)
     uni.showToast({ title: '记录加载失败', icon: 'none' })
@@ -228,26 +228,19 @@ function goPoints() {
       </view>
     </view>
 
-    <!-- 专属顾问加粉引（核销成功后展示；分配式单卡 + 插件/二维码双模投递） -->
-    <view v-if="redeemResult && advisor" class="card advisor-card">
-      <text class="card-title">您的专属顾问</text>
-      <text class="card-sub">一对一服务，有任何问题随时联系 TA</text>
-      <view class="advisor-row">
-        <image
-          class="advisor-avatar"
-          :src="advisor.avatar || '/static/default-avatar.png'"
-          mode="aspectFill"
+    <!-- 专属顾问引导（核销成功后展示；分配式单卡 + 插件/二维码双模投递） -->
+    <view v-if="redeemResult && advisor" class="advisor-block">
+      <AdvisorGuideCard
+        :advisor="advisor"
+        heading="添加专属顾问，售后有人接"
+        subheading="核销完成后，专属顾问会为你的售后与复购提供一对一支持"
+      >
+        <AdvisorCell
+          :delivery="advisorView?.delivery ?? null"
+          :employee-id="advisor.id"
+          @fallback="() => {}"
         />
-        <view class="advisor-info">
-          <text class="advisor-name">{{ advisor.name }}</text>
-          <text v-if="advisor.title" class="advisor-title">{{ advisor.title }}</text>
-        </view>
-      </view>
-      <AdvisorCell
-        :delivery="advisorView?.delivery ?? null"
-        :employee-id="advisor.id"
-        @fallback="() => {}"
-      />
+      </AdvisorGuideCard>
     </view>
 
     <!-- 手机号授权引导（核销成功后展示一次） -->
@@ -369,43 +362,9 @@ function goPoints() {
   color: #6e47b0;
 }
 
-/* 专属顾问加粉引导 */
-.advisor-row {
-  display: flex;
-  align-items: center;
-  gap: 20rpx;
-  margin-top: 20rpx;
-  margin-bottom: 24rpx;
-  padding: 20rpx;
-  background: rgba(210, 194, 232, 0.25);
-  border-radius: 16rpx;
-}
-
-.advisor-avatar {
-  width: 88rpx;
-  height: 88rpx;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: rgba(210, 194, 232, 0.4);
-}
-
-.advisor-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 6rpx;
-  overflow: hidden;
-}
-
-.advisor-name {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: #2a2a2e;
-}
-
-.advisor-title {
-  font-size: 22rpx;
-  color: #8a8a92;
+/* 专属顾问引导：独立卡（材质/圆角由 AdvisorGuideCard 的 glass-card 统一） */
+.advisor-block {
+  margin: 20rpx 24rpx 0;
 }
 
 .result-card {
