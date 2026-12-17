@@ -229,7 +229,7 @@ export default function Header() {
               <a
                 href="/solutions"
                 onClick={() => setDrawerOpen(false)}
-                className="mt-2.5 inline-flex items-center justify-center gap-2 rounded-full bg-accent-tint px-6 py-3.5 text-sm font-medium tracking-wide text-accent transition-colors hover:bg-[#dcebff]"
+                className="mt-2.5 inline-flex items-center justify-center gap-2 rounded-full bg-accent-tint px-6 py-3.5 text-sm font-medium tracking-wide text-accent transition-colors hover:bg-[#d2c2e8]"
               >
                 查看行业案例
               </a>

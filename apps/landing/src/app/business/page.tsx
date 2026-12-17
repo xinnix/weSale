@@ -50,7 +50,7 @@ function BusinessHero() {
             <a
               key={s.href}
               href={s.href}
-              className="rounded-full bg-accent-tint px-3.5 py-1.5 text-xs font-medium tracking-wide text-accent transition-colors hover:bg-[#dcebff]"
+              className="rounded-full bg-accent-tint px-3.5 py-1.5 text-xs font-medium tracking-wide text-accent transition-colors hover:bg-[#d2c2e8]"
             >
               {s.label}
             </a>

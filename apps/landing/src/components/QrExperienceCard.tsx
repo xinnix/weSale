@@ -43,7 +43,7 @@ function DualQrGrid({ maxW, labelSize }: { maxW: string; labelSize: 'sm' | 'base
             size={160}
             level="M"
             bgColor="#ffffff"
-            fgColor="#0B1220"
+            fgColor="#2A2A2E"
             className="h-full w-full"
           />
         </div>

@@ -25,16 +25,16 @@ export default function HeroSection() {
             <div className="absolute inset-[150px] translate-x-6 -translate-y-4">
               <div className="absolute inset-0 rounded-full border border-accent/[0.11]" />
               <div className="animate-orbit-3 absolute inset-0">
-                <span className="absolute left-1/2 top-0 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/70 shadow-[0_0_10px_2px_rgba(0,113,227,0.35)]" />
+                <span className="absolute left-1/2 top-0 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/70 shadow-[0_0_10px_2px_rgba(110,71,176,0.35)]" />
               </div>
             </div>
             {/* 主轨道光点 */}
             <div className="animate-orbit-1 absolute inset-0">
-              <span className="absolute left-1/2 top-0 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow-[0_0_16px_4px_rgba(0,113,227,0.45)]" />
+              <span className="absolute left-1/2 top-0 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow-[0_0_16px_4px_rgba(110,71,176,0.45)]" />
             </div>
             {/* 外轨道光点：反向 */}
             <div className="animate-orbit-2 absolute -inset-[170px]">
-              <span className="absolute left-1/2 top-0 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/80 shadow-[0_0_12px_3px_rgba(0,113,227,0.35)]" />
+              <span className="absolute left-1/2 top-0 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/80 shadow-[0_0_12px_3px_rgba(110,71,176,0.35)]" />
             </div>
           </div>
         </div>
