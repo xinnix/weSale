@@ -44,7 +44,7 @@ async function silentWechatLogin() {
 /* 全局页面样式 - 禁止页面横向滚动 */
 /* width 用 % 而非 100vw：100vw 在 H5 下含滚动条宽度，会导致页面多出 ~15px 横向拖动 */
 page {
-  background-color: #fbf7f4;
+  background-color: #f6f5f8;
   width: 100%;
   max-width: 100%;
   /* 全站单一系统栈（DESIGN.md 系统栈 Rule）：mp-weixin 以 page 为继承根，H5 端编译为 uni-page-body */

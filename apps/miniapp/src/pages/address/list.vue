@@ -7,7 +7,7 @@ import { mallApi } from '@/api/mall'
 definePage({
   style: {
     navigationStyle: 'custom',
-    backgroundColor: '#FBF7F4',
+    backgroundColor: '#F6F5F8',
   },
 })
 
@@ -120,7 +120,7 @@ function remove(address: MallAddress) {
 .page-root {
   min-height: 100vh;
   padding-bottom: 160rpx;
-  background-color: #fbf7f4;
+  background-color: #f6f5f8;
 }
 
 .card {

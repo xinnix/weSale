@@ -11,7 +11,7 @@ import {
 definePage({
   style: {
     navigationBarTitleText: '我的服务档案',
-    backgroundColor: '#FBF7F4',
+    backgroundColor: '#F6F5F8',
   },
 })
 
@@ -218,7 +218,7 @@ watch([profile, prefQuestions], buildPreferenceRows, { immediate: true })
 <style scoped>
 .profile-page {
   min-height: 100vh;
-  background: #fbf7f4;
+  background: #f6f5f8;
   padding: 24rpx 32rpx 60rpx;
   box-sizing: border-box;
 }

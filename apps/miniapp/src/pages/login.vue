@@ -8,7 +8,7 @@ import { clearLoginCancelled, markLoginCancelled } from '@/utils/login-guard'
 definePage({
   style: {
     navigationStyle: 'custom',
-    backgroundColor: '#FBF7F4',
+    backgroundColor: '#F6F5F8',
   },
 })
 
@@ -251,7 +251,7 @@ function navigateToPrivacyPolicy() {
 /* 登录容器 */
 .login-container {
   min-height: 100vh;
-  background: #fbf7f4;
+  background: #f6f5f8;
   position: relative;
   display: flex;
   flex-direction: column;

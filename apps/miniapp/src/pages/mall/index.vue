@@ -8,7 +8,7 @@ import { formatPrice, productApi } from '@/api/mall'
 definePage({
   style: {
     enablePullDownRefresh: true,
-    backgroundColor: '#FBF7F4',
+    backgroundColor: '#F6F5F8',
     navigationStyle: 'custom',
   },
 })
@@ -147,7 +147,7 @@ function goToDetail(product: MallProduct) {
 <style lang="scss" scoped>
 .page-root {
   min-height: 100vh;
-  background-color: #fbf7f4;
+  background-color: #f6f5f8;
 }
 
 .product-card {

@@ -8,7 +8,7 @@ import { isLoginRecentlyCancelled } from '@/utils/login-guard'
 definePage({
   style: {
     navigationStyle: 'custom',
-    backgroundColor: '#FBF7F4',
+    backgroundColor: '#F6F5F8',
   },
 })
 
@@ -228,7 +228,7 @@ function goToLogin() {
 <style lang="scss" scoped>
 .page-root {
   min-height: 100vh;
-  background-color: #fbf7f4;
+  background-color: #f6f5f8;
   padding: 20rpx 32rpx 180rpx;
   box-sizing: border-box;
 }
@@ -404,7 +404,7 @@ function goToLogin() {
   right: 0;
   bottom: 0;
   padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
-  background: #fbf7f4;
+  background: #f6f5f8;
 }
 
 .redeem-btn {

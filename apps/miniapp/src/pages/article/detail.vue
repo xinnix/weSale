@@ -6,7 +6,7 @@ import { articleApi } from '@/api/article'
 
 definePage({
   style: {
-    backgroundColor: '#FBF7F4',
+    backgroundColor: '#F6F5F8',
     navigationStyle: 'custom',
   },
 })
@@ -454,7 +454,7 @@ const hasMoreComments = computed(() => commentsPage.value < commentsTotalPages.v
 
 /* ---------- 评论区 ---------- */
 .comment-section {
-  background-color: #fbf7f4;
+  background-color: #f6f5f8;
   padding: 24rpx 24rpx 48rpx;
 }
 
