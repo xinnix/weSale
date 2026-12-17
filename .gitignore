@@ -81,7 +81,9 @@ screenshots/
 .claude/worktrees/
 
 # Marketing 素材板块（视频/音频/HTML 落地物，3.6G 本地保留不入库；根锚定，勿伤 apps/api/src/modules/marketing）
-/marketing/
+/marketing/*
+# 例外：如故离线动态演示（纯 HTML/CSS/JS，体积小，随仓库分发；双击 index.html 即开）
+!/marketing/remo-demo/
 
 # 本地大素材 skill（41M assets/demos，不入库；.agents 侧为指向它的 symlink 一并出库）
 .claude/skills/huashu-design/

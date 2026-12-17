@@ -1,0 +1,1915 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>如故 Remo · 动态演示（2026 版）</title>
+    <meta
+      name="description"
+      content="如故 Remo 离线动态演示：顾客端小程序、微信客服 AI 接待、企微侧边栏 Copilot、会员积分与经营闭环。"
+    />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></symbol>
+        <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></symbol>
+        <symbol id="i-home" viewBox="0 0 24 24">
+          <path d="M4.5 11L12 4.5 19.5 11v8a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19z" />
+        </symbol>
+        <symbol id="i-bag" viewBox="0 0 24 24">
+          <path d="M5.5 8.5h13l-1 11.5h-11z" />
+          <path d="M9 10.5V7a3 3 0 0 1 6 0v3.5" />
+        </symbol>
+        <symbol id="i-order" viewBox="0 0 24 24">
+          <path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z" />
+          <path d="M9 8.5h6M9 12.5h4.5" />
+        </symbol>
+        <symbol id="i-me" viewBox="0 0 24 24">
+          <circle cx="12" cy="8.5" r="3.5" />
+          <path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" />
+        </symbol>
+        <symbol id="i-chat" viewBox="0 0 24 24">
+          <path
+            d="M4.5 6.5A2.5 2.5 0 0 1 7 4h10a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 16H9.5l-4 3.5V16A2.5 2.5 0 0 1 4.5 13.5z"
+          />
+        </symbol>
+        <symbol id="i-gift" viewBox="0 0 24 24">
+          <rect x="4" y="9" width="16" height="11" rx="2" />
+          <path
+            d="M4 13h16M12 9v11M12 9c-2.2 0-4.5-1-4.5-3a2 2 0 0 1 4-1c.3.8.5 2.6.5 4zm0 0c2.2 0 4.5-1 4.5-3a2 2 0 0 0-4-1c-.3.8-.5 2.6-.5 4z"
+          />
+        </symbol>
+        <symbol id="i-ticket" viewBox="0 0 24 24">
+          <path
+            d="M4 8.5A1.5 1.5 0 0 1 5.5 7h13A1.5 1.5 0 0 1 20 8.5v2a2 2 0 0 0 0 4v2a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5v-2a2 2 0 0 0 0-4z"
+          />
+          <path d="M14.5 7.5v9" stroke-dasharray="2 2" />
+        </symbol>
+        <symbol id="i-user" viewBox="0 0 24 24">
+          <circle cx="12" cy="8.5" r="3.5" />
+          <path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
+        <symbol id="i-pin" viewBox="0 0 24 24">
+          <path d="M12 21s6.5-5.4 6.5-10.5a6.5 6.5 0 0 0-13 0C5.5 15.6 12 21 12 21z" />
+          <circle cx="12" cy="10.5" r="2.3" />
+        </symbol>
+        <symbol id="i-search" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="6" />
+          <path d="M15.5 15.5L20 20" />
+        </symbol>
+        <symbol id="i-voice" viewBox="0 0 24 24">
+          <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
+          <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
+        </symbol>
+        <symbol id="i-replay" viewBox="0 0 24 24">
+          <path d="M4 12a8 8 0 1 0 2.3-5.6" />
+          <path d="M4 4v4.5h4.5" />
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" /></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13" /></symbol>
+        <symbol id="i-spark" viewBox="0 0 24 24">
+          <path d="M12 3l1.9 5.4L19.5 10l-5.6 1.6L12 17l-1.9-5.4L4.5 10l5.6-1.6z" />
+          <path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" />
+        </symbol>
+        <symbol id="i-coin" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 8v8M9.5 9.5h4a1.8 1.8 0 0 1 0 3.6h-3a1.8 1.8 0 0 0 0 3.6h4" />
+        </symbol>
+        <symbol id="i-chart" viewBox="0 0 24 24">
+          <path d="M4 20V4M4 20h16" />
+          <path d="M8 17v-5M12 17V8M16 17v-8M20 17v-3" />
+        </symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 8v4.5l3 1.5" />
+        </symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" /></symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24">
+          <path d="M12 3.5l7 2.8v5.2c0 4.2-2.8 7.4-7 9-4.2-1.6-7-4.8-7-9V6.3z" />
+          <path d="M9 12l2 2 4-4" />
+        </symbol>
+        <symbol id="i-scan" viewBox="0 0 24 24">
+          <path
+            d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M7 12h10"
+          />
+        </symbol>
+      </defs>
+    </svg>
+
+    <div class="stage" id="stage" data-view="story" data-kind="phone">
+      <header class="bar">
+        <div class="brand">
+          <span class="logo">如</span>
+          <div class="brand-txt">
+            <b>如故 <i>Remo</i></b
+            ><span>动态演示 · 2026 版</span>
+          </div>
+        </div>
+        <div class="tools">
+          <div class="seg" role="group" aria-label="视图">
+            <button type="button" data-view-btn="story" aria-pressed="true">演示</button
+            ><button type="button" data-view-btn="overview" aria-pressed="false">总览</button>
+          </div>
+          <button
+            type="button"
+            class="nar-btn"
+            id="narBtn"
+            data-act="nar-toggle"
+            aria-pressed="true"
+            title="开关解说"
+          >
+            <svg class="ic sm"><use href="#i-voice"></use></svg><span>解说 开</span>
+          </button>
+          <div class="rate" role="group" aria-label="解说倍速">
+            <button type="button" data-nar-rate="1" aria-pressed="true">1.0×</button
+            ><button type="button" data-nar-rate="1.25" aria-pressed="false">1.25×</button
+            ><button type="button" data-nar-rate="1.5" aria-pressed="false">1.5×</button>
+          </div>
+          <button type="button" class="ghost" id="playBtn">
+            <svg class="ic sm"><use href="#i-play"></use></svg><span id="playLab">自动播放</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="theatre">
+          <div class="device-wrap" id="deviceWrap">
+            <div class="device" id="device" data-kind="phone">
+              <div class="viewport" id="viewport">
+                <div class="slot" id="storySlot">
+                  <section class="screen" id="s-home-new" data-cap="首页 · 新朋友">
+                    <div class="status">
+                      <span class="time">14:30</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="body home-body">
+                      <div class="brandband">
+                        <div class="bb-top">
+                          <span class="logo sm">如</span>
+                          <div>
+                            <b>如故 <i>Remo</i></b
+                            ><span>你的会员服务中心</span>
+                          </div>
+                        </div>
+                        <div class="bb-row">
+                          <span class="bb-greet">下午好，新朋友</span
+                          ><button type="button" class="bb-cta" data-go="s-join">扫码入会</button>
+                        </div>
+                      </div>
+                      <div class="card today">
+                        <div class="card-h"><span class="spark">✦</span><b>今日为你</b></div>
+                        <p>Remo 会在这里提醒你物流进展和使用小贴士，有需要随时召唤我。</p>
+                        <button type="button" class="line-link" data-go="s-assistant">
+                          问一问 AI Remo <span>›</span>
+                        </button>
+                      </div>
+                      <div class="sec-h">
+                        <h3>精选内容</h3>
+                        <span>内容助手</span>
+                      </div>
+                      <article class="art-main">
+                        <div class="art-ph"><span class="bottle cream"></span></div>
+                        <span class="tag">护肤方法</span>
+                        <h3>换季敏感期自救指南：先判断，再行动</h3>
+                        <p>泛红、刺痛别急着叠修复产品。先分清是屏障受损还是刺激反应。</p>
+                        <span class="meta">2026.09.27 · 3 分钟</span>
+                      </article>
+                      <div class="art-row">
+                        <span class="thumb"><span class="bottle serum"></span></span>
+                        <div>
+                          <b>山椒素不是防晒剂：晒后修护的正确顺序</b
+                          ><span class="meta">成分科普 · 2026.09.25</span>
+                        </div>
+                      </div>
+                      <div class="sec-h">
+                        <h3>为你推荐</h3>
+                        <span>店里卖得好</span>
+                      </div>
+                      <div class="goods">
+                        <button type="button" class="good" data-go="s-product" data-product="cream">
+                          <span class="good-img"><span class="bottle cream"></span></span
+                          ><b>神经酰胺屏障修护霜 50g</b><span>三重神经酰胺 · 足量保湿</span
+                          ><em>¥139.00</em>
+                        </button>
+                        <button
+                          type="button"
+                          class="good"
+                          data-go="s-product"
+                          data-product="cleanser"
+                        >
+                          <span class="good-img"><span class="bottle cleanser"></span></span
+                          ><b>氨基酸温和洁面蜜 100g</b><span>弱酸亲肤 · 敏感肌可用</span
+                          ><em>¥79.00</em>
+                        </button>
+                        <button type="button" class="good" data-go="s-product" data-product="serum">
+                          <span class="good-img"><span class="bottle serum"></span></span
+                          ><b>碧绽美 山椒素舒安精华 30ml</b><span>晒后舒缓 · 修护泛红</span
+                          ><em>¥308.00</em>
+                        </button>
+                      </div>
+                    </div>
+                    <button type="button" class="ai-dock" data-go="s-assistant">
+                      <span class="spark">✦</span
+                      ><span class="prompt">问 Remo：<i>换季泛红怎么救？</i></span
+                      ><span class="ask">问一问</span>
+                    </button>
+                    <div class="tabbar">
+                      <div class="tabs">
+                        <button type="button" class="tab-item on">
+                          <svg class="ic"><use href="#i-home"></use></svg>首页
+                        </button>
+                        <button
+                          type="button"
+                          class="tab-item"
+                          data-toast="演示：商城列表。可以直接点首页商品看详情"
+                        >
+                          <svg class="ic"><use href="#i-bag"></use></svg>商城
+                        </button>
+                        <button type="button" class="tab-item" data-toast="演示：登录后可看订单">
+                          <svg class="ic"><use href="#i-order"></use></svg>订单
+                        </button>
+                        <button
+                          type="button"
+                          class="tab-item"
+                          data-toast="演示：登录后可看「我的」"
+                        >
+                          <svg class="ic"><use href="#i-me"></use></svg>我的
+                        </button>
+                      </div>
+                      <div class="home-ind"><i></i></div>
+                    </div>
+                  </section>
+
+                  <section class="screen" id="s-join" data-cap="扫码入会">
+                    <div class="status">
+                      <span class="time">14:32</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="nav">
+                      <button type="button" class="back" data-act="back">
+                        <svg class="ic"><use href="#i-back"></use></svg></button
+                      ><span class="ttl">扫码入会</span>
+                    </div>
+                    <div class="body">
+                      <div class="join-hero">
+                        <div class="scan-card">
+                          <span class="scan-ico"
+                            ><svg class="ic"><use href="#i-scan"></use></svg
+                          ></span>
+                          <div><b>门店活码已识别</b><span>山岚集 · 杭州湖滨店</span></div>
+                          <span class="pill">新会员</span>
+                        </div>
+                        <span class="logo lg">如</span>
+                        <h2>欢迎来到如故 Remo</h2>
+                        <p class="muted">
+                          入会不用填表。微信一键登录，领一份见面礼，剩下的交给 Remo 记住。
+                        </p>
+                      </div>
+                      <div class="join-perks">
+                        <div class="perk">
+                          <span class="perk-ico">✦</span><b>500 积分</b><span>入会即到账</span>
+                        </div>
+                        <div class="perk">
+                          <span class="perk-ico"
+                            ><svg class="ic sm"><use href="#i-user"></use></svg></span
+                          ><b>专属顾问</b><span>一对一接住你</span>
+                        </div>
+                        <div class="perk">
+                          <span class="perk-ico"
+                            ><svg class="ic sm"><use href="#i-ticket"></use></svg></span
+                          ><b>会员价</b><span>专享券与活动</span>
+                        </div>
+                        <div class="perk">
+                          <span class="perk-ico"
+                            ><svg class="ic sm"><use href="#i-clock"></use></svg></span
+                          ><b>回购提醒</b><span>快用完时提醒</span>
+                        </div>
+                      </div>
+                      <div class="join-store card">
+                        <div class="card-h"><b>你的门店</b><span class="pill">已绑定</span></div>
+                        <p>
+                          <b>山岚集 · 杭州湖滨店</b
+                          ><span class="muted">杭州市上城区湖滨路 28 号</span>
+                        </p>
+                        <p class="tiny">
+                          门店活动、专属顾问和售后都由这家店承接；换门店可以在「我的」里改。
+                        </p>
+                      </div>
+                      <p class="join-note">
+                        登录即同意《用户协议》与《隐私政策》。手机号仅用于订单和售后，不会拿去做群发。
+                      </p>
+                    </div>
+                    <div class="act">
+                      <button type="button" class="btn" data-go="s-welcome">
+                        微信登录，领取 500 积分
+                      </button>
+                      <div class="safe"></div>
+                    </div>
+                  </section>
+
+                  <section class="screen" id="s-welcome" data-cap="积分到账">
+                    <div class="status">
+                      <span class="time">14:33</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="nav">
+                      <button type="button" class="back" data-act="back">
+                        <svg class="ic"><use href="#i-back"></use></svg></button
+                      ><span class="ttl">入会礼</span>
+                    </div>
+                    <div class="body">
+                      <div class="claim-hero">
+                        <div class="claim-ring">
+                          <svg viewBox="0 0 180 180">
+                            <circle
+                              cx="90"
+                              cy="90"
+                              r="74"
+                              fill="none"
+                              stroke="#F3E3E7"
+                              stroke-width="10"
+                            />
+                            <circle
+                              cx="90"
+                              cy="90"
+                              r="74"
+                              fill="none"
+                              stroke="url(#cg)"
+                              stroke-width="10"
+                              stroke-linecap="round"
+                              stroke-dasharray="350 465"
+                            />
+                            <defs>
+                              <linearGradient id="cg" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#C98A98" />
+                                <stop offset="100%" stop-color="#A64F61" />
+                              </linearGradient>
+                            </defs>
+                          </svg>
+                          <div class="amt"><i>+</i><b>500</b></div>
+                        </div>
+                        <h2>积分已到账</h2>
+                        <p class="muted">当前 <b class="rose">47,450</b> 积分，可在积分商城兑换</p>
+                      </div>
+                      <div class="advisor-card card">
+                        <div class="advisor-top">
+                          <span class="avatar">沈</span>
+                          <div><b>沈鹿</b><span>山岚集 · 杭州湖滨店 · 专属顾问</span></div>
+                          <span class="pill">已匹配</span>
+                        </div>
+                        <div class="advisor-body">
+                          <span class="qr-mini" aria-hidden="true"></span>
+                          <p>长按识别，加上沈鹿的企业微信。之后的咨询、券和售后，她都接得住。</p>
+                        </div>
+                      </div>
+                      <div class="claim-note card">
+                        <div class="card-h"><b>入会礼已放入账户</b></div>
+                        <div class="mini-row"><span>新人积分</span><b>+500</b></div>
+                        <div class="mini-row"><span>专属权益</span><b>会员价 · 回购提醒</b></div>
+                        <p class="tiny">积分、偏好档案和订单会跟着你走，换手机也不丢。</p>
+                      </div>
+                    </div>
+                    <div class="act">
+                      <button type="button" class="btn" data-go="s-home-today">进入首页</button>
+                      <div class="safe"></div>
+                    </div>
+                  </section>
+
+                  <section class="screen" id="s-home-today" data-cap="首页 · 今日为你">
+                    <div class="status">
+                      <span class="time">14:35</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="body home-body">
+                      <div class="brandband">
+                        <div class="bb-top">
+                          <span class="logo sm">如</span>
+                          <div>
+                            <b>如故 <i>Remo</i></b
+                            ><span>你的会员服务中心</span>
+                          </div>
+                        </div>
+                        <div class="bb-row">
+                          <span class="bb-greet">下午好，知夏</span
+                          ><span class="bb-meta">会员第 1 天</span>
+                        </div>
+                      </div>
+                      <div class="member-card">
+                        <div class="mc-top">
+                          <span class="logo sm">如</span
+                          ><span class="mc-name">如故会员 <em>氧气新肌</em></span
+                          ><span class="mc-points">47,450<small>积分商城 ›</small></span>
+                        </div>
+                        <div class="mc-bar"><i style="width: 62%"></i></div>
+                        <p class="mc-note">距「焕活会员」还差 ¥500</p>
+                        <div class="mc-links">
+                          <button type="button" data-toast="专属顾问：沈鹿 · 已添加企业微信">
+                            专属顾问 沈鹿</button
+                          ><button type="button" data-go="s-service">在线咨询</button>
+                        </div>
+                      </div>
+                      <div class="card today">
+                        <div class="card-h">
+                          <span class="spark">✦</span><b>今日为你</b
+                          ><button type="button" class="tip-refresh" data-tip-next>
+                            <svg class="ic sm"><use href="#i-replay"></use></svg>换一换
+                          </button>
+                        </div>
+                        <p data-tip-line>
+                          你上次买的神经酰胺修护霜，按每天早晚各一次，差不多该补货了。换季先把屏障稳住，别急着叠功效。
+                        </p>
+                        <div class="today-actions">
+                          <button
+                            type="button"
+                            class="chip"
+                            data-go="s-product"
+                            data-product="cream"
+                          >
+                            看看修护霜</button
+                          ><button type="button" class="chip" data-go="s-assistant">问 Remo</button>
+                        </div>
+                      </div>
+                      <div class="advisor-mini card">
+                        <span class="avatar sm">沈</span>
+                        <div><b>沈鹿</b><span>你的专属顾问 · 在线</span></div>
+                        <button type="button" class="chip" data-toast="演示：进入企业微信对话">
+                          发消息
+                        </button>
+                      </div>
+                      <div class="sec-h">
+                        <h3>精选内容</h3>
+                        <span>为你排序</span>
+                      </div>
+                      <div class="art-row">
+                        <span class="thumb"><span class="bottle cream"></span></span>
+                        <div>
+                          <b>换季敏感期自救指南：先判断，再行动</b
+                          ><span class="meta">护肤方法 · 3 分钟</span>
+                        </div>
+                      </div>
+                      <div class="sec-h">
+                        <h3>为你推荐</h3>
+                        <span>按你的档案</span>
+                      </div>
+                      <div class="goods">
+                        <button type="button" class="good" data-go="s-product" data-product="cream">
+                          <span class="good-img"><span class="bottle cream"></span></span
+                          ><b>神经酰胺屏障修护霜 50g</b><span>无香精 · 屏障修护</span
+                          ><em>¥139.00</em>
+                        </button>
+                        <button type="button" class="good" data-go="s-product" data-product="serum">
+                          <span class="good-img"><span class="bottle serum"></span></span
+                          ><b>碧绽美 山椒素舒安精华 30ml</b><span>晒后舒缓 · 泛红期</span
+                          ><em>¥308.00</em>
+                        </button>
+                        <button
+                          type="button"
+                          class="good"
+                          data-go="s-product"
+                          data-product="sunscreen"
+                        >
+                          <span class="good-img"><span class="bottle sunscreen"></span></span
+                          ><b>轻透防晒乳 SPF50+ 50g</b><span>不搓泥 · 养肤级</span><em>¥119.00</em>
+                        </button>
+                      </div>
+                    </div>
+                    <button type="button" class="ai-dock" data-go="s-assistant">
+                      <span class="spark">✦</span
+                      ><span class="prompt">问 Remo：<i>这瓶和我的档案搭吗？</i></span
+                      ><span class="ask">问一问</span>
+                    </button>
+                    <div class="tabbar">
+                      <div class="tabs">
+                        <button type="button" class="tab-item on">
+                          <svg class="ic"><use href="#i-home"></use></svg>首页
+                        </button>
+                        <button type="button" class="tab-item" data-toast="演示：商城列表">
+                          <svg class="ic"><use href="#i-bag"></use></svg>商城
+                        </button>
+                        <button type="button" class="tab-item" data-toast="演示：订单列表">
+                          <svg class="ic"><use href="#i-order"></use></svg>订单
+                        </button>
+                        <button type="button" class="tab-item" data-go="s-me">
+                          <svg class="ic"><use href="#i-me"></use></svg>我的
+                        </button>
+                      </div>
+                      <div class="home-ind"><i></i></div>
+                    </div>
+                  </section>
+
+                  <section class="screen" id="s-pref" data-cap="偏好问卷">
+                    <div class="status">
+                      <span class="time">14:37</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="nav">
+                      <button type="button" class="back" data-act="back">
+                        <svg class="ic"><use href="#i-back"></use></svg></button
+                      ><span class="ttl">让 Remo 更懂你</span><span class="nav-extra">跳过</span>
+                    </div>
+                    <div class="body">
+                      <div class="pref-intro">
+                        <h2>让 Remo 更懂你</h2>
+                        <p class="muted">
+                          这些偏好只用于为你服务；你可以随时在「服务档案」里查看、修改或清空。
+                        </p>
+                      </div>
+                      <div class="qblock">
+                        <b>您偏好什么？</b
+                        ><span class="q-hint">可多选，Remo 会优先留意相关的好物</span>
+                        <div class="chips">
+                          <button type="button" class="on">补水保湿</button
+                          ><button type="button">抗初老</button
+                          ><button type="button">美白淡斑</button
+                          ><button type="button" class="on">舒缓修护</button
+                          ><button type="button">控油祛痘</button
+                          ><button type="button">香氛</button>
+                        </div>
+                      </div>
+                      <div class="qblock">
+                        <b>有什么需要避开的？</b
+                        ><span class="q-hint">成分禁忌、过敏原，Remo 会严格为你把关</span>
+                        <div class="chips">
+                          <button type="button" class="on">酒精</button
+                          ><button type="button" class="on">香精</button
+                          ><button type="button">激素</button><button type="button">色素</button
+                          ><button type="button">羊毛脂</button><button type="button">暂无</button>
+                        </div>
+                      </div>
+                      <div class="qblock">
+                        <b>单次预算大概多少？</b
+                        ><span class="q-hint">只影响推荐档位，不会限制你的选择</span>
+                        <div class="chips">
+                          <button type="button">100 元内</button
+                          ><button type="button">100–300 元</button
+                          ><button type="button" class="on">300–600 元</button
+                          ><button type="button">600 元以上</button
+                          ><button type="button">不想说</button>
+                        </div>
+                      </div>
+                      <div class="qblock">
+                        <b>一套产品大概用多久？</b
+                        ><span class="q-hint">用于快用完时提醒你，不用自己记</span>
+                        <div class="chips">
+                          <button type="button">约半个月</button
+                          ><button type="button" class="on">约 1 个月</button
+                          ><button type="button">约 2 个月</button
+                          ><button type="button">约 3 个月</button
+                          ><button type="button">不确定</button>
+                        </div>
+                      </div>
+                      <p class="pref-note">
+                        偏好仅用于个性化服务，不会用于群发或打扰。你可以随时清空。
+                      </p>
+                    </div>
+                    <div class="act">
+                      <button type="button" class="btn" data-go="s-profile" data-act="save-pref">
+                        完成，让 Remo 记住
+                      </button>
+                      <div class="safe"></div>
+                    </div>
+                  </section>
+
+                  <section class="screen" id="s-profile" data-cap="服务档案">
+                    <div class="status">
+                      <span class="time">14:40</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="nav">
+                      <button type="button" class="back" data-act="back">
+                        <svg class="ic"><use href="#i-back"></use></svg></button
+                      ><span class="ttl">我的服务档案</span><span class="nav-extra">编辑</span>
+                    </div>
+                    <div class="body">
+                      <div class="remember-card card">
+                        <div class="card-h">
+                          <b>Remo 记住的你</b><span class="rose tiny">已同步给顾问与 AI</span>
+                        </div>
+                        <div class="kv-row"><span>偏好</span><b>补水保湿、舒缓修护</b></div>
+                        <div class="kv-row"><span>禁忌</span><b>酒精、香精</b></div>
+                        <div class="kv-row"><span>预算</span><b>300–600 元</b></div>
+                        <div class="kv-row"><span>回购周期</span><b>约 30 天</b></div>
+                        <p class="tiny">
+                          这些偏好会同时用于 AI 推荐、顾问话术和回购提醒。未经授权，不会主动打扰。
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        class="auth-card card"
+                        data-toast="演示：个性化开关、联系时段、清空偏好"
+                      >
+                        <div>
+                          <b>偏好与授权</b><span>个性化开关 · 希望被联系的时间 · 清空偏好</span>
+                        </div>
+                        <span class="chev">›</span>
+                      </button>
+                      <div class="card timeline">
+                        <div class="card-h"><b>服务时间线</b></div>
+                        <div class="tl-row">
+                          <span class="tl-tag">积分</span>
+                          <div><b>入会礼</b><span>新会员注册</span></div>
+                          <em>+500</em><span class="tl-date">10.12</span>
+                        </div>
+                        <div class="tl-row">
+                          <span class="tl-tag">订单</span>
+                          <div><b>订单 WS20261012A8K2</b><span>神经酰胺屏障修护霜 ×1</span></div>
+                          <em>¥139.00</em><span class="tl-date">10.12</span>
+                        </div>
+                        <div class="tl-row">
+                          <span class="tl-tag">积分</span>
+                          <div><b>公域订单核销</b><span>抖音订单 · 山椒素精华</span></div>
+                          <em>+29,900</em><span class="tl-date">10.13</span>
+                        </div>
+                        <div class="tl-row">
+                          <span class="tl-tag">积分</span>
+                          <div><b>积分兑换</b><span>迷你护肤小冰箱 4L</span></div>
+                          <em>−999</em><span class="tl-date">10.14</span>
+                        </div>
+                        <p class="tl-end">— 到底了 —</p>
+                      </div>
+                      <button
+                        type="button"
+                        class="advisor-mini card"
+                        data-toast="专属顾问：沈鹿 · 已添加企业微信"
+                      >
+                        <span class="avatar sm">沈</span>
+                        <div><b>我的专属顾问</b><span>沈鹿 · 一对一，懂你所需</span></div>
+                        <span class="chev">›</span>
+                      </button>
+                    </div>
+                  </section>
+
+                  <section class="screen" id="s-service" data-cap="在线咨询">
+                    <div class="status">
+                      <span class="time">14:42</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="nav">
+                      <button type="button" class="back" data-act="back">
+                        <svg class="ic"><use href="#i-back"></use></svg></button
+                      ><span class="ttl">在线咨询</span>
+                    </div>
+                    <div class="body">
+                      <div class="svc-hero">
+                        <span class="logo sm">如</span>
+                        <h2>您好，有什么可以帮您？</h2>
+                        <p class="muted">智能助手在线接待，复杂问题自动转接专属顾问</p>
+                      </div>
+                      <div class="card faq">
+                        <div class="card-h"><b>常见问题</b></div>
+                        <div class="faq-row">
+                          <b>客服服务时间是什么时候？</b
+                          ><span>AI 助手 24 小时在线，人工服务时间为每天 9:00–21:00。</span>
+                        </div>
+                        <div class="faq-row">
+                          <b>如何联系专属销售顾问？</b
+                          ><span
+                            >在「我的专属顾问」页点击顾问卡片，长按识别二维码添加企业微信。</span
+                          >
+                        </div>
+                        <div class="faq-row">
+                          <b>下单后多久发货？</b
+                          ><span>支付完成后 48 小时内发货，发货后可在「我的订单」查看物流。</span>
+                        </div>
+                        <div class="faq-row">
+                          <b>如何查询我的订单？</b
+                          ><span>在「我的 – 我的订单」中可查看全部订单与当前状态。</span>
+                        </div>
+                      </div>
+                      <button type="button" class="svc-ai card" data-go="s-assistant">
+                        <span class="perk-ico">✦</span>
+                        <div>
+                          <b>商城 AI 助手</b><span>商品咨询、查订单、查积分，应用内即时回答</span>
+                        </div>
+                        <span class="chev">›</span>
+                      </button>
+                      <p class="tiny center">复杂问题、售后或需要人判断的事，转给专属顾问沈鹿。</p>
+                    </div>
+                    <div class="act">
+                      <button type="button" class="btn" data-go="s-assistant">开始咨询</button>
+                      <div class="safe"></div>
+                    </div>
+                  </section>
+
+                  <section class="screen" id="s-assistant" data-cap="AI Remo 对话">
+                    <div class="status">
+                      <span class="time">14:44</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="nav">
+                      <button type="button" class="back" data-act="back">
+                        <svg class="ic"><use href="#i-back"></use></svg></button
+                      ><span class="ttl">商城助手</span><span class="nav-extra">转人工</span>
+                    </div>
+                    <div class="chat-disclaimer">
+                      内容由人工智能（AI）生成，仅供参考，请注意甄别
+                    </div>
+                    <div class="chat-body" id="msgs">
+                      <div class="msg ai">
+                        <div class="bubble">
+                          你好，我是商城助手～可以帮你介绍商品、查订单、查积分。你已经入会，我会先看你的服务档案再回答。
+                        </div>
+                      </div>
+                      <div class="msg me">
+                        <div class="bubble">
+                          换季脸有点泛红，想找一瓶修护面霜，预算 300 以内，不要香精。
+                        </div>
+                      </div>
+                      <div class="msg ai">
+                        <div class="bubble">
+                          看过你的档案了：偏好补水保湿、舒缓修护，避开酒精和香精，预算 300–600
+                          元。换季先把屏障修护好，再谈提亮。这两件更贴合你：
+                        </div>
+                        <div class="chat-products">
+                          <button
+                            type="button"
+                            class="cp-card"
+                            data-go="s-product"
+                            data-product="cream"
+                          >
+                            <span class="bottle cream"></span>
+                            <div><b>神经酰胺屏障修护霜</b><span>无香精 · ¥139</span></div>
+                          </button>
+                          <button
+                            type="button"
+                            class="cp-card"
+                            data-go="s-product"
+                            data-product="serum"
+                          >
+                            <span class="bottle serum"></span>
+                            <div><b>山椒素舒安精华</b><span>泛红期 · ¥308</span></div>
+                          </button>
+                        </div>
+                      </div>
+                      <div class="msg me">
+                        <div class="bubble">第二瓶超预算了，先看面霜吧。</div>
+                      </div>
+                      <div class="msg ai">
+                        <div class="bubble">
+                          可以。面霜今晚开始用，泛红期先减量：晚上薄涂一层，白天用防晒。需要我把这瓶放进购物车吗？
+                        </div>
+                      </div>
+                    </div>
+                    <div class="quick-row" id="askChips">
+                      <button type="button" data-ask="recommend">有什么推荐？</button
+                      ><button type="button" data-ask="order">怎么查我的订单？</button
+                      ><button type="button" data-ask="points">积分怎么用？</button>
+                    </div>
+                    <div class="chat-input">
+                      <span>问问商品、订单、积分…</span
+                      ><button
+                        type="button"
+                        class="send"
+                        data-toast="演示：正式版可以自由输入；先点上面的示例问题"
+                      >
+                        发送
+                      </button>
+                    </div>
+                  </section>
+
+                  <section class="screen" id="s-coupon" data-cap="专属权益 · 领券">
+                    <div class="status">
+                      <span class="time">14:46</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="nav">
+                      <button type="button" class="back" data-act="back">
+                        <svg class="ic"><use href="#i-back"></use></svg></button
+                      ><span class="ttl">专属权益</span>
+                    </div>
+                    <div class="body">
+                      <div class="coupon-from">
+                        <span class="avatar sm">沈</span>
+                        <div>
+                          <b>沈鹿 给你留了一张券</b><span>看到你最近泛红，刚好在修护期</span>
+                        </div>
+                      </div>
+                      <div class="ticket" id="couponCard">
+                        <div class="ticket-left">
+                          <span class="ticket-kicker">老客专享 · 0 元体验</span
+                          ><b class="ticket-main">山椒素舒安精华 30ml</b
+                          ><span>晒后舒缓 · 泛红期修护</span><small>有效期 7 天 · 限本店会员</small>
+                        </div>
+                        <div class="ticket-right"><b>¥0</b><span>原价 ¥308</span></div>
+                      </div>
+                      <div class="coupon-note card">
+                        <b>为什么是这张？</b>
+                        <p>
+                          你上周问过泛红，档案里避开酒精和香精；这瓶是舒缓修护线，不含香精。券不是群发的，是按你的情况留的。
+                        </p>
+                      </div>
+                      <div class="card points-strip" data-go="s-points">
+                        <span class="perk-ico"
+                          ><svg class="ic sm"><use href="#i-coin"></use></svg
+                        ></span>
+                        <div>
+                          <b>47,450 积分也能当钱花</b><span>积分商城 · 冰感按摩锤 199 分起</span>
+                        </div>
+                        <span class="chev">›</span>
+                      </div>
+                      <div class="card coupon-rules">
+                        <b>使用说明</b>
+                        <p>每人限领 1 张；到店或小程序下单均可核销；不与其他折扣叠加。</p>
+                      </div>
+                    </div>
+                    <div class="act">
+                      <button type="button" class="btn" id="claimBtn" data-act="claim">
+                        立即领取</button
+                      ><button type="button" class="lnk" data-go="s-product" data-product="cream">
+                        先去逛修护霜
+                      </button>
+                      <div class="safe"></div>
+                    </div>
+                  </section>
+
+                  <section class="screen" id="s-product" data-cap="商品详情">
+                    <div class="status">
+                      <span class="time">14:48</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="nav">
+                      <button type="button" class="back" data-act="back">
+                        <svg class="ic"><use href="#i-back"></use></svg></button
+                      ><span class="ttl">商品详情</span>
+                    </div>
+                    <div class="body">
+                      <div class="pd-head">
+                        <div class="pd-cover">
+                          <span class="bottle cream" id="pdVisual"></span
+                          ><span class="pd-orbit"></span>
+                        </div>
+                        <h2 id="pdName">神经酰胺屏障修护霜</h2>
+                        <p class="muted" id="pdSub">三重神经酰胺 · 足量保湿 · 50g</p>
+                      </div>
+                      <div class="pd-info">
+                        <div class="pd-price">
+                          <b id="pdPrice">¥139.00</b><s id="pdOrig">¥159.00</s
+                          ><span class="pill">会员价</span>
+                        </div>
+                        <p id="pdFeat">无香精 · 无酒精 · 换季屏障修护</p>
+                        <div class="pd-actions">
+                          <button
+                            type="button"
+                            class="chip"
+                            data-product="serum"
+                            data-act="switch-product"
+                          >
+                            换一件：山椒素舒安精华 ¥308
+                          </button>
+                        </div>
+                      </div>
+                      <div class="card pd-desc">
+                        <b>为什么适合你</b>
+                        <p id="pdDesc">
+                          三重神经酰胺＋角鲨烷，足量保湿不粘腻。换季泛红、刷酸后、医美恢复期的基础打底首选。
+                        </p>
+                      </div>
+                      <div class="card pd-ai">
+                        <span class="spark">✦</span>
+                        <div>
+                          <b>AI Remo 的说明</b>
+                          <p id="pdAi">
+                            你的档案里避开酒精和香精，这瓶两项都不含；预算也在范围内。先修屏障，再谈提亮。
+                          </p>
+                        </div>
+                      </div>
+                      <p class="tiny center">商品图为演示简笔画；正式环境由商家上传实拍图。</p>
+                    </div>
+                    <div class="pd-bar">
+                      <button type="button" class="btn ghost" data-toast="已加入购物车（演示）">
+                        加入购物车</button
+                      ><button type="button" class="btn" data-go="s-order">立即购买</button>
+                    </div>
+                  </section>
+
+                  <section class="screen" id="s-order" data-cap="确认订单">
+                    <div class="status">
+                      <span class="time">14:50</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="nav">
+                      <button type="button" class="back" data-act="back">
+                        <svg class="ic"><use href="#i-back"></use></svg></button
+                      ><span class="ttl">确认订单</span>
+                    </div>
+                    <div class="body">
+                      <div class="address-card card">
+                        <span class="perk-ico"
+                          ><svg class="ic sm"><use href="#i-pin"></use></svg
+                        ></span>
+                        <div>
+                          <b>林知夏 · 138****0001</b
+                          ><span>浙江省杭州市西湖区文三路 199 号 3 幢 1201</span>
+                        </div>
+                        <span class="chev">›</span>
+                      </div>
+                      <div class="order-card card">
+                        <div class="order-item">
+                          <span class="good-img"><span class="bottle cream"></span></span>
+                          <div>
+                            <b>神经酰胺屏障修护霜 50g</b><span>无香精 · 换季修护</span
+                            ><em>¥139.00</em>
+                          </div>
+                          <span class="qty">×1</span>
+                        </div>
+                        <div class="order-item">
+                          <span class="good-img"><span class="bottle cleanser"></span></span>
+                          <div>
+                            <b>氨基酸温和洁面蜜 100g</b><span>弱酸亲肤 · 敏感肌可用</span
+                            ><em>¥79.00</em>
+                          </div>
+                          <span class="qty">×1</span>
+                        </div>
+                      </div>
+                      <div class="order-rows card">
+                        <div class="orow"><span>商品合计</span><b id="sumGoods">¥218.00</b></div>
+                        <div class="orow">
+                          <span>优惠券 <em>老客专享 ¥30</em></span
+                          ><button
+                            type="button"
+                            class="switch on"
+                            id="couponSwitch"
+                            aria-checked="true"
+                          >
+                            <i></i></button
+                          ><b id="sumCoupon">−¥30.00</b>
+                        </div>
+                        <div class="orow">
+                          <span>积分抵扣 <em>500 分抵 ¥5</em></span
+                          ><button
+                            type="button"
+                            class="switch"
+                            id="pointsSwitch"
+                            aria-checked="false"
+                          >
+                            <i></i></button
+                          ><b id="sumPoints">未使用</b>
+                        </div>
+                        <div class="orow total"><span>应付</span><b id="sumPay">¥188.00</b></div>
+                      </div>
+                      <div class="advisor-bar card">
+                        <span class="avatar sm">沈</span>
+                        <div><b>专属顾问 沈鹿</b><span>售后由她协助 · 有问题直接找她</span></div>
+                      </div>
+                      <div class="pay-method card">
+                        <span class="pay-ico">微</span>
+                        <div><b>微信支付</b><span>下单后 48 小时内发货</span></div>
+                        <span class="pill">推荐</span>
+                      </div>
+                      <p class="tiny center">
+                        支付即同意《商城服务协议》。演示数据，不会真实扣款。
+                      </p>
+                    </div>
+                    <div class="act">
+                      <button type="button" class="btn" id="payBtn" data-go="s-paid">
+                        微信支付 ¥188.00
+                      </button>
+                      <div class="safe"></div>
+                    </div>
+                  </section>
+
+                  <section class="screen" id="s-paid" data-cap="支付成功">
+                    <div class="status">
+                      <span class="time">14:51</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="body paid-body">
+                      <div class="paid-hero">
+                        <div class="paid-check">
+                          <svg class="ic"><use href="#i-check"></use></svg>
+                        </div>
+                        <h2>支付成功</h2>
+                        <p class="paid-amount">¥188.00</p>
+                        <p class="muted">微信支付 · 已通知专属顾问</p>
+                      </div>
+                      <div class="paid-points card">
+                        <span class="perk-ico"
+                          ><svg class="ic sm"><use href="#i-coin"></use></svg
+                        ></span>
+                        <div>
+                          <b>本单获得 188 积分</b><span>当前 47,638 分 · 距焕活会员还差 ¥500</span>
+                        </div>
+                        <b class="rose">+188</b>
+                      </div>
+                      <div class="paid-flow card">
+                        <div class="card-h"><b>这一单之后，系统自动做了什么</b></div>
+                        <div class="flow-row">
+                          <span>1</span>
+                          <div><b>积分入账</b><span>按实付 1 元 1 分</span></div>
+                          <i class="ok">已完成</i>
+                        </div>
+                        <div class="flow-row">
+                          <span>2</span>
+                          <div><b>顾问可见</b><span>订单进入沈鹿的副驾</span></div>
+                          <i class="ok">已同步</i>
+                        </div>
+                        <div class="flow-row">
+                          <span>3</span>
+                          <div><b>复购提醒</b><span>约 30 天后提醒补货</span></div>
+                          <i>已排期</i>
+                        </div>
+                      </div>
+                      <div class="paid-note">订单号 WS20261012A8K2 · 演示数据，不会真实发货</div>
+                    </div>
+                    <div class="act">
+                      <button type="button" class="btn" data-go="s-home-remember">回到首页</button
+                      ><button
+                        type="button"
+                        class="lnk"
+                        data-toast="演示：订单详情（地址、商品、金额、物流时间线）"
+                      >
+                        查看订单
+                      </button>
+                      <div class="safe"></div>
+                    </div>
+                  </section>
+
+                  <section class="screen" id="s-me" data-cap="我的">
+                    <div class="status">
+                      <span class="time">次日 10:08</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="body">
+                      <div class="me-user">
+                        <span class="avatar lg">夏</span>
+                        <div><b>林知夏</b><span>微信用户 · 会员第 1 天</span></div>
+                        <span class="pill">氧气新肌</span>
+                      </div>
+                      <div class="member-card slim">
+                        <div class="mc-top">
+                          <span class="logo sm">如</span
+                          ><span class="mc-name">如故会员 <em>氧气新肌</em></span
+                          ><span class="mc-points">47,638<small>积分商城 ›</small></span>
+                        </div>
+                        <div class="mc-bar"><i style="width: 62%"></i></div>
+                        <p class="mc-note">再消费 ¥500 升级「焕活会员」</p>
+                      </div>
+                      <div class="me-menu card">
+                        <button type="button" data-go="s-points">
+                          <span>积分商城</span><b class="rose">47,638 ›</b>
+                        </button>
+                        <button type="button" data-go="s-points">
+                          <span>我的积分</span><span class="chev">›</span>
+                        </button>
+                        <button type="button" data-toast="演示：订单列表与物流">
+                          <span>我的订单</span><span class="chev">›</span>
+                        </button>
+                      </div>
+                      <div class="me-menu card">
+                        <button type="button" data-go="s-profile">
+                          <span>服务档案</span><span class="chev">›</span>
+                        </button>
+                        <button type="button" data-toast="演示：个性化开关、联系时段、清空偏好">
+                          <span>偏好与授权</span><span class="chev">›</span>
+                        </button>
+                        <button type="button" data-toast="专属顾问：沈鹿 · 已添加企业微信">
+                          <span>专属顾问</span><span class="chev">›</span>
+                        </button>
+                        <button type="button" data-go="s-service">
+                          <span>在线咨询</span><span class="chev">›</span>
+                        </button>
+                        <button type="button" data-toast="演示：收货地址管理">
+                          <span>收货地址</span><span class="chev">›</span>
+                        </button>
+                        <button type="button" data-toast="演示：资料编辑">
+                          <span>编辑资料</span><span class="chev">›</span>
+                        </button>
+                        <button type="button" data-toast="演示：用户协议">
+                          <span>用户协议</span><span class="chev">›</span>
+                        </button>
+                        <button type="button" data-toast="演示：隐私政策">
+                          <span>隐私政策</span><span class="chev">›</span>
+                        </button>
+                      </div>
+                      <button type="button" class="logout" data-toast="演示：退出登录">
+                        退出登录
+                      </button>
+                    </div>
+                    <div class="tabbar">
+                      <div class="tabs">
+                        <button type="button" class="tab-item" data-go="s-home-remember">
+                          <svg class="ic"><use href="#i-home"></use></svg>首页
+                        </button>
+                        <button type="button" class="tab-item" data-toast="演示：商城列表">
+                          <svg class="ic"><use href="#i-bag"></use></svg>商城
+                        </button>
+                        <button type="button" class="tab-item" data-toast="演示：订单列表">
+                          <svg class="ic"><use href="#i-order"></use></svg>订单
+                        </button>
+                        <button type="button" class="tab-item on">
+                          <svg class="ic"><use href="#i-me"></use></svg>我的
+                        </button>
+                      </div>
+                      <div class="home-ind"><i></i></div>
+                    </div>
+                  </section>
+
+                  <section class="screen" id="s-points" data-cap="积分商城">
+                    <div class="status">
+                      <span class="time">次日 10:10</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="nav">
+                      <button type="button" class="back" data-act="back">
+                        <svg class="ic"><use href="#i-back"></use></svg></button
+                      ><span class="ttl">积分商城</span>
+                    </div>
+                    <div class="body">
+                      <div class="points-balance">
+                        <div class="pb-top">
+                          <span>我的积分</span><span class="pill light">氧气新肌</span>
+                        </div>
+                        <b class="pb-num">47,638</b>
+                        <p>再消费 ¥500 升级焕活会员 · 积分明细 ›</p>
+                      </div>
+                      <button
+                        type="button"
+                        class="card points-entry"
+                        data-toast="演示：兑换记录（含取消退分）"
+                      >
+                        <b>兑换记录</b><span class="chev">›</span>
+                      </button>
+                      <div class="sec-h">
+                        <h3>能换什么</h3>
+                        <span>演示礼品</span>
+                      </div>
+                      <div class="gift-grid">
+                        <button
+                          type="button"
+                          class="gift-card"
+                          data-toast="兑换确认：冰感按摩锤 199 积分"
+                        >
+                          <span class="gift-ph gift-1"></span><b>冰感按摩锤</b
+                          ><span class="gift-points">199 积分</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="gift-card"
+                          data-toast="兑换确认：旅行洗漱包 149 积分"
+                        >
+                          <span class="gift-ph gift-2"></span><b>旅行洗漱包</b
+                          ><span class="gift-points">149 积分</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="gift-card"
+                          data-toast="兑换确认：迷你护肤小冰箱 999 积分"
+                        >
+                          <span class="gift-ph gift-3"></span><b>迷你护肤小冰箱 4L</b
+                          ><span class="gift-points">999 积分</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="gift-card"
+                          data-toast="兑换确认：红蓝光注氧美容仪 1299 积分"
+                        >
+                          <span class="gift-ph gift-4"></span><b>红蓝光注氧美容仪</b
+                          ><span class="gift-points">1,299 积分</span>
+                        </button>
+                      </div>
+                      <p class="points-note">
+                        积分来自消费、公域订单核销和活动发放；兑换后可在「我的订单」里查物流。
+                      </p>
+                    </div>
+                  </section>
+
+                  <section class="screen" id="s-level" data-cap="会员等级">
+                    <div class="status">
+                      <span class="time">次日 10:12</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="nav">
+                      <button type="button" class="back" data-act="back">
+                        <svg class="ic"><use href="#i-back"></use></svg></button
+                      ><span class="ttl">会员等级</span>
+                    </div>
+                    <div class="body">
+                      <div class="level-now">
+                        <span class="pill light">当前等级</span>
+                        <h2>氧气新肌</h2>
+                        <p>累计实付 ¥188 · 再消费 ¥500 升级焕活会员</p>
+                        <div class="level-bar">
+                          <i style="width: 27%"></i><span>0</span><span>¥500</span>
+                        </div>
+                      </div>
+                      <div class="levels card">
+                        <div class="lv-row on">
+                          <b>氧气新肌</b><span>累计实付 ¥0</span
+                          ><em>新人礼 · 生日双倍 · 优先通知</em>
+                        </div>
+                        <div class="lv-row">
+                          <b>焕活会员</b><span>累计实付 ¥500</span
+                          ><em>1.2 倍积分 · 小样 2 件 · 会员价</em>
+                        </div>
+                        <div class="lv-row">
+                          <b>钻光会员</b><span>累计实付 ¥2,000</span
+                          ><em>1.5 倍积分 · 1v1 顾问 · 新品试用</em>
+                        </div>
+                        <div class="lv-row">
+                          <b>挚己黑卡</b><span>累计实付 ¥6,000</span
+                          ><em>2 倍积分 · 全年包邮 · 沙龙席位</em>
+                        </div>
+                      </div>
+                      <div class="card ledger">
+                        <div class="card-h"><b>积分流水</b><span class="tiny">最近 4 笔</span></div>
+                        <div class="mini-row">
+                          <span>订单消费 · WS20261012A8K2</span><b class="rose">+188</b>
+                        </div>
+                        <div class="mini-row">
+                          <span>公域订单核销</span><b class="rose">+29,900</b>
+                        </div>
+                        <div class="mini-row">
+                          <span>积分兑换 · 迷你护肤小冰箱</span><b>−999</b>
+                        </div>
+                        <div class="mini-row"><span>入会礼</span><b class="rose">+500</b></div>
+                      </div>
+                      <p class="level-note">
+                        成长值 1 元 = 1 点，12 个月一期；期内只升不降，期满重新定级。
+                      </p>
+                    </div>
+                  </section>
+
+                  <section class="screen" id="s-home-remember" data-cap="首页 · Remo 记得你">
+                    <div class="status">
+                      <span class="time">次日 10:30</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="body home-body">
+                      <div class="brandband">
+                        <div class="bb-top">
+                          <span class="logo sm">如</span>
+                          <div>
+                            <b>如故 <i>Remo</i></b
+                            ><span>你的会员服务中心</span>
+                          </div>
+                        </div>
+                        <div class="bb-row">
+                          <span class="bb-greet">上午好，知夏</span
+                          ><span class="bb-meta">会员第 2 天</span>
+                        </div>
+                      </div>
+                      <div class="member-card">
+                        <div class="mc-top">
+                          <span class="logo sm">如</span
+                          ><span class="mc-name">如故会员 <em>氧气新肌</em></span
+                          ><span class="mc-points">47,638<small>积分商城 ›</small></span>
+                        </div>
+                        <div class="mc-bar"><i style="width: 62%"></i></div>
+                        <p class="mc-note">再消费 ¥500 升级「焕活会员」</p>
+                        <div class="mc-links">
+                          <button type="button" data-toast="专属顾问：沈鹿 · 已添加企业微信">
+                            专属顾问 沈鹿</button
+                          ><button type="button" data-go="s-service">在线咨询</button>
+                        </div>
+                      </div>
+                      <div class="card today">
+                        <div class="card-h">
+                          <span class="spark">✦</span><b>今日为你</b
+                          ><button type="button" class="tip-refresh" data-tip-next>
+                            <svg class="ic sm"><use href="#i-replay"></use></svg>换一换
+                          </button>
+                        </div>
+                        <p data-tip-line>
+                          你买的神经酰胺修护霜已经发出，预计明天下午送达。泛红期先减量：晚上薄涂，白天记得防晒。
+                        </p>
+                        <div class="today-actions">
+                          <button
+                            type="button"
+                            class="chip"
+                            data-toast="演示：物流详情（顺丰 SF…）"
+                          >
+                            查看物流</button
+                          ><button type="button" class="chip" data-go="s-assistant">问 Remo</button>
+                        </div>
+                      </div>
+                      <button type="button" class="coupon-strip card" data-go="s-coupon">
+                        <span class="perk-ico"
+                          ><svg class="ic sm"><use href="#i-ticket"></use></svg
+                        ></span>
+                        <div>
+                          <b>沈鹿给你留了一张 0 元体验券</b><span>山椒素舒安精华 · 7 天内有效</span>
+                        </div>
+                        <span class="pill">待领取</span>
+                      </button>
+                      <div class="advisor-mini card">
+                        <span class="avatar sm">沈</span>
+                        <div><b>沈鹿</b><span>你的专属顾问 · 在线</span></div>
+                        <button type="button" class="chip" data-toast="演示：进入企业微信对话">
+                          发消息
+                        </button>
+                      </div>
+                      <div class="sec-h">
+                        <h3>为你推荐</h3>
+                        <span>按你的档案</span>
+                      </div>
+                      <div class="goods">
+                        <button
+                          type="button"
+                          class="good"
+                          data-go="s-product"
+                          data-product="sunscreen"
+                        >
+                          <span class="good-img"><span class="bottle sunscreen"></span></span
+                          ><b>轻透防晒乳 SPF50+ 50g</b><span>泛红期也要防晒</span><em>¥119.00</em>
+                        </button>
+                        <button type="button" class="good" data-go="s-product" data-product="serum">
+                          <span class="good-img"><span class="bottle serum"></span></span
+                          ><b>碧绽美 山椒素舒安精华 30ml</b><span>晒后舒缓 · 修护泛红</span
+                          ><em>¥308.00</em>
+                        </button>
+                        <button type="button" class="good" data-go="s-points">
+                          <span class="good-img"><span class="bottle box"></span></span
+                          ><b>积分商城 · 冰感按摩锤</b><span>199 积分兑换</span><em>积分兑换</em>
+                        </button>
+                      </div>
+                    </div>
+                    <button type="button" class="ai-dock" data-go="s-assistant">
+                      <span class="spark">✦</span
+                      ><span class="prompt">问 Remo：<i>泛红期还能用防晒吗？</i></span
+                      ><span class="ask">问一问</span>
+                    </button>
+                    <div class="tabbar">
+                      <div class="tabs">
+                        <button type="button" class="tab-item on">
+                          <svg class="ic"><use href="#i-home"></use></svg>首页
+                        </button>
+                        <button type="button" class="tab-item" data-toast="演示：商城列表">
+                          <svg class="ic"><use href="#i-bag"></use></svg>商城
+                        </button>
+                        <button type="button" class="tab-item" data-toast="演示：订单列表">
+                          <svg class="ic"><use href="#i-order"></use></svg>订单
+                        </button>
+                        <button type="button" class="tab-item" data-go="s-me">
+                          <svg class="ic"><use href="#i-me"></use></svg>我的
+                        </button>
+                      </div>
+                      <div class="home-ind"><i></i></div>
+                    </div>
+                  </section>
+
+                  <section class="screen" id="s-kf" data-cap="微信客服 · AI 接待">
+                    <div class="status">
+                      <span class="time">10:02</span>
+                      <div class="capsule">
+                        <span class="dots"><i></i><i></i><i></i></span><span class="div"></span
+                        ><span class="close">×</span>
+                      </div>
+                    </div>
+                    <div class="kf-head">
+                      <button type="button" class="back" data-act="back">
+                        <svg class="ic"><use href="#i-back"></use></svg>
+                      </button>
+                      <div><b>如故 Remo 客服</b><span>AI 接待中 · 0.8 秒响应</span></div>
+                      <span class="pill">微信客服</span>
+                    </div>
+                    <div class="kf-context">
+                      <span>已带入</span><b>订单 WS20261012A8K2</b><b>服务档案</b><b>售后进度</b>
+                    </div>
+                    <div class="chat-body kf-body">
+                      <div class="kf-date">上午 10:02</div>
+                      <div class="msg me">
+                        <div class="bubble">
+                          上次买的面霜用完了，最近换季脸有点泛红，还能继续用吗？
+                        </div>
+                      </div>
+                      <div class="msg ai">
+                        <div class="bubble">
+                          可以继续用，但先减量。泛红期把修护霜放在晚上薄涂，白天换成轻透防晒；洁面用你上次一起买的氨基酸洁面蜜，早晚温水起泡，先别叠加酸类。
+                        </div>
+                      </div>
+                      <div class="msg ai">
+                        <div class="bubble">
+                          我看了你的订单，这瓶是 10 月 12
+                          日买的，按每天两次算，确实该补了。需要我帮你约沈鹿做个回访吗？
+                        </div>
+                      </div>
+                      <div class="msg me"><div class="bubble">好，帮我约一下。</div></div>
+                      <div class="msg ai">
+                        <div class="bubble">
+                          已经转给专属顾问沈鹿，她会在 10 分钟内回复你。下面是这次对话的交接摘要：
+                        </div>
+                        <div class="handoff-card">
+                          <div class="handoff-top">
+                            <b>转人工 · 沈鹿</b><span class="pill">已通知</span>
+                          </div>
+                          <p>老客 · 换季泛红 · 询问面霜能否继续用 · 已建议减量并约回访</p>
+                          <small>顾客档案与订单已同步给顾问</small>
+                        </div>
+                      </div>
+                      <div class="kf-status">
+                        <span class="dot-live"></span>AI 已接待 3 轮 · 转人工 1 次
+                      </div>
+                    </div>
+                    <div class="chat-input">
+                      <span>输入消息…</span
+                      ><button type="button" class="send" data-toast="演示：人工客服已接手">
+                        发送
+                      </button>
+                    </div>
+                  </section>
+
+                  <section class="screen desk" id="s-copilot" data-cap="企微副驾 · 认人">
+                    <div class="desk-window">
+                      <div class="winbar">
+                        <span class="lights"><i></i><i></i><i></i></span
+                        ><span class="win-title">企业微信 · 沈鹿</span
+                        ><span class="win-live">AI 副驾已接入</span>
+                      </div>
+                      <div class="wecom">
+                        <aside class="wx-left">
+                          <div class="wx-me"><span class="avatar sm">沈</span><b>沈鹿</b></div>
+                          <div class="wx-nav">
+                            <span class="on"
+                              ><svg class="ic sm"><use href="#i-chat"></use></svg></span
+                            ><span
+                              ><svg class="ic sm"><use href="#i-user"></use></svg></span
+                            ><span
+                              ><svg class="ic sm"><use href="#i-order"></use></svg></span
+                            ><span
+                              ><svg class="ic sm"><use href="#i-chart"></use></svg
+                            ></span>
+                          </div>
+                          <div class="wx-search">
+                            <svg class="ic sm"><use href="#i-search"></use></svg>搜索
+                          </div>
+                          <div class="wx-list">
+                            <div class="wx-session on">
+                              <span class="avatar sm">夏</span>
+                              <div><b>林知夏</b><span>面霜快用完了，最近脸有点泛红…</span></div>
+                              <em>10:02</em>
+                            </div>
+                            <div class="wx-session">
+                              <span class="avatar sm alt">满</span>
+                              <div><b>小满</b><span>好的，谢谢顾问</span></div>
+                              <em>昨天</em>
+                            </div>
+                            <div class="wx-session">
+                              <span class="avatar sm alt">真</span>
+                              <div><b>阿真</b><span>那个套盒还有吗？</span></div>
+                              <em>昨天</em>
+                            </div>
+                            <div class="wx-session">
+                              <span class="avatar sm alt">群</span>
+                              <div><b>山岚集 · 会员群</b><span>本周会员日预告</span></div>
+                              <em>周一</em>
+                            </div>
+                          </div>
+                        </aside>
+                        <section class="wx-chat">
+                          <div class="wx-chat-head">
+                            <b>林知夏</b><span>老客 · 氧气新肌</span
+                            ><span class="pill">标签：换季泛红</span>
+                          </div>
+                          <div class="wx-msgs">
+                            <div class="wx-date">上午 10:02</div>
+                            <div class="msg me">
+                              <div class="bubble">
+                                面霜快用完了，最近脸有点泛红，想再买一瓶，有没有活动？
+                              </div>
+                            </div>
+                            <div class="msg ai">
+                              <div class="bubble">
+                                知夏，先别急着叠新品。你档案里避开香精，这瓶神经酰胺修护霜正好接得上；这周老客券可以
+                                0 元换一支山椒素精华，我帮你留一张。
+                              </div>
+                            </div>
+                            <div class="wx-date">上午 10:04</div>
+                            <div class="msg me">
+                              <div class="bubble">好呀，那面霜也帮我留一瓶。</div>
+                            </div>
+                          </div>
+                          <div class="wx-input">
+                            <span>输入消息…</span
+                            ><button type="button" data-toast="演示：消息由顾问自己发送">
+                              发送
+                            </button>
+                          </div>
+                        </section>
+                        <aside class="cp-panel">
+                          <div class="cp-head">
+                            <div><b>AI 副驾</b><span>已识别：林知夏 · 老客</span></div>
+                            <span class="cp-badge">LIVE</span>
+                          </div>
+                          <div class="cp-id">
+                            <span class="avatar">夏</span>
+                            <div><b>林知夏</b><span>微信好友 · 会员第 2 天</span></div>
+                            <span class="pill">氧气新肌</span>
+                          </div>
+                          <div class="cp-stats">
+                            <div><b>47,638</b><span>积分</span></div>
+                            <div><b>3</b><span>累计订单</span></div>
+                            <div><b>¥465</b><span>累计实付</span></div>
+                          </div>
+                          <div class="cp-tabs"><span class="on">客户</span><span>推荐</span></div>
+                          <div class="cp-brief">
+                            <div class="cp-block">
+                              <b>她是谁</b>
+                              <p>
+                                杭州 · 上班族 · 换季敏感肌；偏好补水保湿、舒缓修护，避开酒精和香精。
+                              </p>
+                            </div>
+                            <div class="cp-block">
+                              <b>最近订单</b>
+                              <p>10.12 神经酰胺修护霜 ×1 + 氨基酸洁面蜜 ×1 · ¥188</p>
+                            </div>
+                            <div class="cp-block">
+                              <b>AI 记下的</b>
+                              <p>
+                                <span class="mem-dot"></span
+                                >最近泛红，先减量；晚上薄涂，白天防晒。<span class="pill warn"
+                                  >待确认</span
+                                >
+                              </p>
+                            </div>
+                            <div class="cp-block">
+                              <b>下一步</b>
+                              <p>补货提醒 · 泛红回访 · 0 元体验券</p>
+                            </div>
+                          </div>
+                          <div class="cp-actions">
+                            <button type="button" class="cp-btn primary" data-go="s-copilot-draft">
+                              洞察 · 起草回复</button
+                            ><button
+                              type="button"
+                              class="cp-btn"
+                              data-toast="演示：推荐已按规则排好"
+                            >
+                              推荐
+                            </button>
+                          </div>
+                        </aside>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section
+                    class="screen desk"
+                    id="s-copilot-draft"
+                    data-cap="企微副驾 · 起草与发卡"
+                  >
+                    <div class="desk-window">
+                      <div class="winbar">
+                        <span class="lights"><i></i><i></i><i></i></span
+                        ><span class="win-title">企业微信 · 沈鹿</span
+                        ><span class="win-live">AI 副驾已接入</span>
+                      </div>
+                      <div class="wecom">
+                        <aside class="wx-left">
+                          <div class="wx-me"><span class="avatar sm">沈</span><b>沈鹿</b></div>
+                          <div class="wx-nav">
+                            <span class="on"
+                              ><svg class="ic sm"><use href="#i-chat"></use></svg></span
+                            ><span
+                              ><svg class="ic sm"><use href="#i-user"></use></svg></span
+                            ><span
+                              ><svg class="ic sm"><use href="#i-order"></use></svg></span
+                            ><span
+                              ><svg class="ic sm"><use href="#i-chart"></use></svg
+                            ></span>
+                          </div>
+                          <div class="wx-search">
+                            <svg class="ic sm"><use href="#i-search"></use></svg>搜索
+                          </div>
+                          <div class="wx-list">
+                            <div class="wx-session on">
+                              <span class="avatar sm">夏</span>
+                              <div><b>林知夏</b><span>好呀，那面霜也帮我留一瓶</span></div>
+                              <em>10:04</em>
+                            </div>
+                            <div class="wx-session">
+                              <span class="avatar sm alt">满</span>
+                              <div><b>小满</b><span>好的，谢谢顾问</span></div>
+                              <em>昨天</em>
+                            </div>
+                            <div class="wx-session">
+                              <span class="avatar sm alt">真</span>
+                              <div><b>阿真</b><span>那个套盒还有吗？</span></div>
+                              <em>昨天</em>
+                            </div>
+                            <div class="wx-session">
+                              <span class="avatar sm alt">群</span>
+                              <div><b>山岚集 · 会员群</b><span>本周会员日预告</span></div>
+                              <em>周一</em>
+                            </div>
+                          </div>
+                        </aside>
+                        <section class="wx-chat">
+                          <div class="wx-chat-head">
+                            <b>林知夏</b><span>老客 · 氧气新肌</span
+                            ><span class="pill">标签：换季泛红</span>
+                          </div>
+                          <div class="wx-msgs">
+                            <div class="wx-date">上午 10:02</div>
+                            <div class="msg me">
+                              <div class="bubble">
+                                面霜快用完了，最近脸有点泛红，想再买一瓶，有没有活动？
+                              </div>
+                            </div>
+                            <div class="msg ai">
+                              <div class="bubble">
+                                知夏，先别急着叠新品。你档案里避开香精，这瓶神经酰胺修护霜正好接得上；这周老客券可以
+                                0 元换一支山椒素精华，我帮你留一张。
+                              </div>
+                            </div>
+                            <div class="wx-date">上午 10:04</div>
+                            <div class="msg me">
+                              <div class="bubble">好呀，那面霜也帮我留一瓶。</div>
+                            </div>
+                            <div class="msg ai card-msg" id="cpChatCard" hidden>
+                              <div class="wecom-card">
+                                <span class="bottle cream"></span>
+                                <div>
+                                  <b>神经酰胺屏障修护霜 50g</b><span>¥139 · 会员价</span
+                                  ><small>点开进入如故小程序</small>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="wx-input">
+                            <span>输入消息…</span
+                            ><button type="button" data-toast="演示：消息由顾问自己发送">
+                              发送
+                            </button>
+                          </div>
+                        </section>
+                        <aside class="cp-panel">
+                          <div class="cp-head">
+                            <div><b>AI 副驾</b><span>洞察完成 · 等待顾问确认</span></div>
+                            <span class="cp-badge">LIVE</span>
+                          </div>
+                          <div class="cp-verdict">
+                            <b>她在问补货，也在担心泛红</b>
+                            <p>焦虑中 · 价格敏感中 · 信任度高</p>
+                          </div>
+                          <div class="cp-draft">
+                            <div class="cp-block-h">
+                              <b>建议话术</b><span class="tiny">AI 起草</span>
+                            </div>
+                            <p id="cpDraft">
+                              知夏，先别急着叠新品。你档案里避开香精，这瓶神经酰胺修护霜正好接得上；这周老客券可以
+                              0 元换一支山椒素精华，我帮你留一张。
+                            </p>
+                            <div class="cp-draft-actions">
+                              <button
+                                type="button"
+                                class="cp-btn"
+                                data-toast="已复制到剪贴板（演示）"
+                              >
+                                复制</button
+                              ><button
+                                type="button"
+                                class="cp-btn primary"
+                                id="cpSend"
+                                data-act="cp-send"
+                              >
+                                发送到输入框
+                              </button>
+                            </div>
+                          </div>
+                          <div class="cp-reco">
+                            <div class="cp-block-h"><b>推荐 · 带理由</b></div>
+                            <div class="reco-row">
+                              <span class="bottle cream"></span>
+                              <div><b>神经酰胺修护霜</b><span>补货刚需 · 无香精 · ¥139</span></div>
+                              <button
+                                type="button"
+                                class="cp-btn"
+                                id="cpCardBtn"
+                                data-act="cp-card"
+                              >
+                                发卡
+                              </button>
+                            </div>
+                            <div class="reco-row">
+                              <span class="bottle serum"></span>
+                              <div><b>山椒素舒安精华</b><span>泛红期 · 老客 0 元券</span></div>
+                              <button
+                                type="button"
+                                class="cp-btn"
+                                id="cpCouponBtn"
+                                data-toast="0 元体验券已放入她的券包（演示）"
+                              >
+                                发券
+                              </button>
+                            </div>
+                          </div>
+                          <div class="cp-memory" id="cpMemory">
+                            <div class="cp-block-h">
+                              <b>记忆 · 待确认</b><span class="pill warn">AI 把握 74%</span>
+                            </div>
+                            <p>「最近泛红，先减量；晚上薄涂，白天防晒。」</p>
+                            <div class="cp-draft-actions">
+                              <button
+                                type="button"
+                                class="cp-btn primary"
+                                id="cpMemBtn"
+                                data-act="cp-memory"
+                              >
+                                确认入档</button
+                              ><button
+                                type="button"
+                                class="cp-btn"
+                                data-toast="已忽略这条记忆（演示）"
+                              >
+                                忽略
+                              </button>
+                            </div>
+                          </div>
+                        </aside>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section class="screen desk" id="s-board" data-cap="经营看板 · 闭环">
+                    <div class="desk-window board-window">
+                      <div class="winbar">
+                        <span class="lights"><i></i><i></i><i></i></span
+                        ><span class="win-title">如故 Remo · 商家后台</span
+                        ><span class="win-live">山岚集 · 杭州湖滨店</span>
+                      </div>
+                      <div class="board">
+                        <aside class="board-nav">
+                          <span class="logo sm">如</span
+                          ><span class="on"
+                            ><svg class="ic sm"><use href="#i-chart"></use></svg></span
+                          ><span
+                            ><svg class="ic sm"><use href="#i-user"></use></svg></span
+                          ><span
+                            ><svg class="ic sm"><use href="#i-bag"></use></svg></span
+                          ><span
+                            ><svg class="ic sm"><use href="#i-coin"></use></svg></span
+                          ><span
+                            ><svg class="ic sm"><use href="#i-chat"></use></svg
+                          ></span>
+                        </aside>
+                        <main class="board-main">
+                          <div class="board-head">
+                            <div><b>经营看板</b><span>今天 · 10 月 13 日</span></div>
+                            <span class="board-live"><i></i>实时</span>
+                          </div>
+                          <div class="board-kpis">
+                            <div class="kpi">
+                              <span>今日营收</span><b>¥12,860</b><em class="up">+18%</em>
+                            </div>
+                            <div class="kpi">
+                              <span>新增会员</span><b>26</b><em class="up">+7</em>
+                            </div>
+                            <div class="kpi">
+                              <span>AI 接待占比</span><b>92%</b><em class="up">+4%</em>
+                            </div>
+                            <div class="kpi"><span>转人工</span><b>8%</b><em>−2%</em></div>
+                            <div class="kpi"><span>积分负债</span><b>1.2M</b><em>可兑换</em></div>
+                          </div>
+                          <div class="board-grid">
+                            <div class="board-card chart-card">
+                              <div class="card-h">
+                                <b>近 7 天营收</b><span class="tiny">AI 接待贡献 64%</span>
+                              </div>
+                              <div class="bars">
+                                <i style="height: 38%"></i><i style="height: 52%"></i
+                                ><i style="height: 47%"></i><i style="height: 66%"></i
+                                ><i style="height: 58%"></i><i style="height: 78%"></i
+                                ><i class="now" style="height: 92%"></i>
+                              </div>
+                              <div class="bar-labels">
+                                <span>一</span><span>二</span><span>三</span><span>四</span
+                                ><span>五</span><span>六</span><span>日</span>
+                              </div>
+                            </div>
+                            <div class="board-card">
+                              <div class="card-h"><b>AI 今天做了什么</b></div>
+                              <div class="mini-row"><span>接待顾客</span><b>186 次</b></div>
+                              <div class="mini-row"><span>起草话术</span><b>42 条</b></div>
+                              <div class="mini-row"><span>推荐发卡</span><b>17 张</b></div>
+                              <div class="mini-row"><span>写入记忆</span><b>9 条</b></div>
+                              <div class="mini-row"><span>转人工</span><b>14 次</b></div>
+                            </div>
+                            <div class="board-card">
+                              <div class="card-h"><b>需要你决定的 3 件事</b></div>
+                              <div class="todo-row">
+                                <span class="todo-dot"></span>
+                                <div><b>3 位高意向顾客待回访</b><span>已 48 小时未跟进</span></div>
+                              </div>
+                              <div class="todo-row">
+                                <span class="todo-dot"></span>
+                                <div><b>修护霜库存低于 10 件</b><span>建议今天补货</span></div>
+                              </div>
+                              <div class="todo-row">
+                                <span class="todo-dot"></span>
+                                <div>
+                                  <b>知识库缺口：泛红期防晒</b
+                                  ><span>AI 已回答 6 次，建议补一条</span>
+                                </div>
+                              </div>
+                            </div>
+                            <div class="board-card loop-card">
+                              <div class="card-h"><b>如故四端闭环</b></div>
+                              <div class="board-loop">
+                                <span>公域 / 门店流量</span><i>→</i><span>微信客服 AI 接待</span
+                                ><i>→</i><span>企微副驾 Copilot</span><i>→</i
+                                ><span>小程序会员资产</span><i>→</i><span>复购与转介绍</span>
+                              </div>
+                              <p class="tiny">接待把门守住 · 副驾把人接住 · 小程序把会员留下来</p>
+                            </div>
+                          </div>
+                        </main>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+                <div class="toast" id="toast" role="status" aria-live="polite"></div>
+              </div>
+            </div>
+          </div>
+          <div class="stepper">
+            <button type="button" class="step-nav" id="prevBtn" aria-label="上一屏">
+              <svg class="ic"><use href="#i-back"></use></svg>
+            </button>
+            <div class="tracks">
+              <div class="track-top">
+                <b id="trackName">首页</b><span id="trackIdx">1 / 20</span>
+              </div>
+              <div class="groups" id="groups"></div>
+            </div>
+            <button type="button" class="step-nav" id="nextBtn" aria-label="下一屏">
+              <svg class="ic"><use href="#i-right"></use></svg>
+            </button>
+          </div>
+          <p class="hint">← → 翻屏 · 点步骤点跳转 · 空格开关自动播放</p>
+          <div class="caption" id="caption">
+            <div class="cap-bar"><i id="capProg"></i></div>
+            <p id="capText"></p>
+          </div>
+        </section>
+        <aside class="panel" id="panel"><div class="panel-in" id="panelIn"></div></aside>
+      </main>
+
+      <section class="overview" id="overview">
+        <div class="ov-head">
+          <div>
+            <h2>总览 · 20 屏</h2>
+            <p>8 组：顾客端小程序 16 屏，商家端 4 屏。点任一屏进入。</p>
+          </div>
+          <div class="ov-legend">
+            <span><i class="lg-phone"></i>手机</span><span><i class="lg-desk"></i>桌面</span>
+          </div>
+        </div>
+        <div class="ov-host" id="ovHost"></div>
+      </section>
+    </div>
+    <script src="narration.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
