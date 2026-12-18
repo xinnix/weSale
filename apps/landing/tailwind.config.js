@@ -22,32 +22,32 @@ module.exports = {
         mono: ['ui-monospace', '"SF Mono"', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
       colors: {
-        // 纯白 × 苹果浅灰 × 近黑 × 科技蓝——现代、克制、可信
+        // 冷灰紫底 × 纸白 × 品牌紫 × 青柠——对齐小程序顾客端色板（apps/miniapp/src/uni.scss）
         canvas: {
           DEFAULT: '#FFFFFF',
-          deep: '#F5F5F7',
+          deep: '#F6F5F8',
           card: '#FFFFFF',
-          border: 'rgba(0, 0, 0, 0.08)',
+          border: '#E6E6EC',
         },
         ink: {
-          DEFAULT: '#1D1D1F',
-          soft: '#424245',
-          muted: '#86868B',
+          DEFAULT: '#2A2A2E',
+          soft: '#5C5C64',
+          muted: '#8A8A92',
         },
         accent: {
-          DEFAULT: '#0071E3',
-          light: '#0077ED',
-          tint: '#EAF3FF',
+          DEFAULT: '#6E47B0',
+          light: '#57368E',
+          tint: '#EFE8F7',
         },
         signal: {
-          DEFAULT: '#059669',
-          soft: '#E7F6EF',
+          DEFAULT: '#22A06B',
+          soft: '#E8EDC8',
         },
       },
       boxShadow: {
-        // 干净的低透明度中性影：层次靠模糊不靠颜色
-        card: '0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -8px rgba(0, 0, 0, 0.08)',
-        'card-lg': '0 2px 4px rgba(0, 0, 0, 0.04), 0 24px 48px -12px rgba(0, 0, 0, 0.12)',
+        // 紫灰环境光：与小程序玻璃卡同源，层次靠模糊不靠重色
+        card: '0 1px 2px rgba(79, 61, 120, 0.04), 0 8px 24px -8px rgba(79, 61, 120, 0.1)',
+        'card-lg': '0 2px 4px rgba(79, 61, 120, 0.05), 0 24px 48px -12px rgba(79, 61, 120, 0.16)',
       },
     },
   },
