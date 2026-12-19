@@ -85,7 +85,10 @@ async function startChat() {
 
     <!-- 商城 AI 助手（应用内问答，S4） -->
     <view class="assistant-entry" @tap="goAssistant">
-      <text class="assistant-entry-title">🤖 商城 AI 助手</text>
+      <view class="assistant-entry-head">
+        <image class="assistant-entry-avatar" src="/static/logo-mark.png" mode="aspectFit" />
+        <text class="assistant-entry-title">小如 · 商城助手</text>
+      </view>
       <text class="assistant-entry-sub">商品咨询、查订单、查积分，应用内即时回答</text>
     </view>
 
@@ -106,6 +109,18 @@ async function startChat() {
   background: #fff;
   border: 1rpx solid #e6d9c6;
   border-radius: 20rpx;
+
+  .assistant-entry-head {
+    display: flex;
+    align-items: center;
+    gap: 12rpx;
+  }
+
+  .assistant-entry-avatar {
+    width: 44rpx;
+    height: 44rpx;
+    flex-shrink: 0;
+  }
 
   .assistant-entry-title {
     font-size: 32rpx;

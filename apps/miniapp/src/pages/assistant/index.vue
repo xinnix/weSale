@@ -209,7 +209,7 @@ function resetChat() {
   <view class="page-root">
     <!-- 与全 App 统一的品牌头导航（状态栏高度/返回/品牌区由 AppNavBar 处理） -->
     <AppNavBar />
-    <text class="mc-page-title">AI 服务台</text>
+    <text class="mc-page-title">小如</text>
     <!-- 操作行：转人工 / 重置 -->
     <view class="action-row">
       <text class="action-pill" @tap="openHumanService">转人工</text>
@@ -246,10 +246,13 @@ function resetChat() {
           class="msg-row"
           :class="m.role"
         >
-          <!-- AI 头像（lime-soft 圆 + lime 点） -->
-          <view v-if="m.role === 'assistant'" class="ai-ava">
-            <view class="ai-ava-dot" />
-          </view>
+          <!-- AI 头像：品牌四角星圆标 -->
+          <image
+            v-if="m.role === 'assistant'"
+            class="ai-ava"
+            src="/static/logo-mark.png"
+            mode="aspectFit"
+          />
           <view class="msg-col">
             <view class="bubble" :class="m.role">
               <text class="bubble-text" user-select>{{ m.content }}</text>
@@ -279,9 +282,7 @@ function resetChat() {
           </view>
         </view>
         <view v-if="typing" class="msg-row assistant">
-          <view class="ai-ava">
-            <view class="ai-ava-dot" />
-          </view>
+          <image class="ai-ava" src="/static/logo-mark.png" mode="aspectFit" />
           <view class="msg-col">
             <view class="bubble assistant typing">
               <text class="dot" />
@@ -460,23 +461,13 @@ function resetChat() {
 .msg-row.user .msg-col {
   align-items: flex-end;
 }
-/* AI 头像（演示 remoAva：lime-soft 圆底 + lime 点，36px 等比） */
+/* AI 头像：品牌四角星圆标（与悬浮球同一资产） */
 .ai-ava {
   width: 64rpx;
   height: 64rpx;
   border-radius: 50%;
-  background: #e8edc8;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   flex-shrink: 0;
   margin-top: 2rpx;
-}
-.ai-ava-dot {
-  width: 16rpx;
-  height: 16rpx;
-  border-radius: 50%;
-  background: #b7c85a;
 }
 .bubble {
   max-width: 100%;
