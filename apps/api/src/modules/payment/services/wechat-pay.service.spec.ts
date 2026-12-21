@@ -1,4 +1,5 @@
 import * as crypto from 'crypto';
+import { Logger } from '@nestjs/common';
 import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Formatter, Rsa } from 'wechatpay-axios-plugin';
@@ -354,5 +355,119 @@ describe('WechatPayService 回调验签', () => {
     const { body } = buildSignedCallback('REFUND.SUCCESS', refundPayload());
 
     await expect(service.handleRefundCallback(body, {})).rejects.toThrow('缺少验签头');
+  });
+});
+
+/** 模拟环境变量/平台参数中常见的单行 \n 转义 */
+function toSingleLineEscapedPem(pem: string): string {
+  return pem.trim().replace(/\r?\n/g, '\\n');
+}
+
+/** 能通过 includes('PRIVATE KEY') 识别但 crypto 无法解析的畸形 PEM */
+const MALFORMED_PRIVATE_PEM = [
+  ['-----BEGIN', 'PRIVATE KEY-----'].join(' '),
+  'AAAA',
+  ['-----END', 'PRIVATE KEY-----'].join(' '),
+].join('\n');
+
+describe('WechatPayService 私钥 PEM 加固', () => {
+  let getSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    getSpy = vi.spyOn(axios, 'get').mockRejectedValue(new Error('offline'));
+  });
+
+  afterEach(() => {
+    getSpy.mockRestore();
+    vi.restoreAllMocks();
+  });
+
+  it('合法多行 PEM 正常初始化并可完成调起支付签名', () => {
+    const { privateKey, publicKey } = generateKeyPair();
+    const { service } = createService({
+      WX_PAY_PRIVATE_KEY_PEM: privateKey,
+      WX_PAY_PUBLIC_KEY_PEM: publicKey,
+    });
+
+    expect(() => service.onModuleInit()).not.toThrow();
+    expect((service as any).isConfigured).toBe(true);
+    expect((service as any).wxpay).not.toBeNull();
+
+    const params = service.getPayParams('wx_prepay_001');
+    const signMessage = Formatter.joinedByLineFeed(
+      APP_ID,
+      params.timeStamp,
+      params.nonceStr,
+      params.package,
+    );
+    expect(Rsa.verify(signMessage, params.paySign, publicKey)).toBe(true);
+  });
+
+  it('带外层引号/字面量 \\n 的 PEM 归一化后成功初始化并签名', () => {
+    const { privateKey, publicKey } = generateKeyPair();
+    const { service } = createService({
+      WX_PAY_PRIVATE_KEY_PEM: `"${toSingleLineEscapedPem(privateKey)}"`,
+      WX_PAY_PUBLIC_KEY_PEM: `'${toSingleLineEscapedPem(publicKey)}'`,
+    });
+
+    expect(() => service.onModuleInit()).not.toThrow();
+    expect((service as any).isConfigured).toBe(true);
+
+    const params = service.getPayParams('wx_prepay_001');
+    const signMessage = Formatter.joinedByLineFeed(
+      APP_ID,
+      params.timeStamp,
+      params.nonceStr,
+      params.package,
+    );
+    expect(Rsa.verify(signMessage, params.paySign, publicKey)).toBe(true);
+  });
+
+  it('畸形私钥仅告警不抛错，保持未配置状态且不回显私钥', () => {
+    const errorSpy = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const { privateKey, publicKey } = generateKeyPair();
+    const { service } = createService({
+      WX_PAY_PRIVATE_KEY_PEM: MALFORMED_PRIVATE_PEM,
+      WX_PAY_PUBLIC_KEY_PEM: publicKey,
+    });
+
+    expect(() => service.onModuleInit()).not.toThrow();
+    expect((service as any).isConfigured).toBe(false);
+    expect((service as any).wxpay).toBeNull();
+    expect(() => service.getPayParams('wx_prepay_001')).toThrow('微信支付未配置');
+
+    expect(errorSpy).toHaveBeenCalled();
+    const logged = errorSpy.mock.calls.flat().join('\n');
+    expect(logged).toContain('无法解析');
+    expect(logged).not.toContain(MALFORMED_PRIVATE_PEM);
+    // 合法私钥内容不得出现在日志中（仅用于确认测试断言有效）
+    expect(logged).not.toContain(privateKey.trim().split('\n')[1]);
+  });
+
+  it('加密私钥仅告警不抛错，原因提示加密私钥且 isConfigured=false', () => {
+    const errorSpy = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const { publicKey } = generateKeyPair();
+    const { privateKey: encryptedPrivateKey } = crypto.generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+      privateKeyEncoding: {
+        type: 'pkcs8',
+        format: 'pem',
+        cipher: 'aes-256-cbc',
+        passphrase: 'test-passphrase',
+      },
+    });
+    const { service } = createService({
+      WX_PAY_PRIVATE_KEY_PEM: encryptedPrivateKey,
+      WX_PAY_PUBLIC_KEY_PEM: publicKey,
+    });
+
+    expect(() => service.onModuleInit()).not.toThrow();
+    expect((service as any).isConfigured).toBe(false);
+    expect((service as any).wxpay).toBeNull();
+
+    const logged = errorSpy.mock.calls.flat().join('\n');
+    expect(logged).toContain('加密私钥');
+    expect(logged).not.toContain(encryptedPrivateKey.trim().split('\n')[1]);
   });
 });
