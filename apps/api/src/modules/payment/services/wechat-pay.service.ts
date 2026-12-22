@@ -4,6 +4,10 @@ import * as path from 'path';
 import axios from 'axios';
 import { Wechatpay, Formatter, Aes, Rsa } from 'wechatpay-axios-plugin';
 import { SettingsService } from '../../settings/settings.service';
+import {
+  WechatpayCallbackHeaders,
+  verifyWechatpayWebhookSignature,
+} from './wechat-webhook-signature';
 
 /** 微信支付 APIv3 网关（与 SDK 默认 baseURL 一致） */
 const API_MCH_BASE_URL = 'https://api.mch.weixin.qq.com';
@@ -14,9 +18,9 @@ const API_MCH_BASE_URL = 'https://api.mch.weixin.qq.com';
  * 功能：
  * - JSAPI 下单（小程序支付）
  * - 生成小程序支付参数
- * - 处理支付回调通知
+ * - 处理支付回调通知（显式 SHA256-RSA 验签 + AES-256-GCM 解密）
  * - 发起退款
- * - 处理退款回调通知
+ * - 处理退款回调通知（显式 SHA256-RSA 验签 + AES-256-GCM 解密）
  * - 查询订单状态
  *
  * 配置要求（可在管理后台「平台参数 → 微信支付」填写，保存后自动重建 SDK，无需重启）：
@@ -51,6 +55,8 @@ export class WechatPayService implements OnModuleInit {
   private privateKeyPem = '';
   private publicKeyId = '';
   private publicKeyPath = '';
+  /** 微信支付公钥 PEM 内容（ensureSdk 时加载，供回调验签使用） */
+  private publicKeyContent = '';
   private notifyUrl = '';
   private refundNotifyUrl = '';
   private sandbox = false;
@@ -77,6 +83,7 @@ export class WechatPayService implements OnModuleInit {
 
     this.isConfigured = false;
     this.wxpay = null;
+    this.publicKeyContent = '';
 
     this.appId = this.settings.get('WX_PAY_APP_ID') || '';
     this.mchId = this.settings.get('WX_PAY_MCH_ID') || '';
@@ -108,6 +115,7 @@ export class WechatPayService implements OnModuleInit {
     // 微信支付公钥模式（推荐）
     const publicKey = this.resolvePublicKey();
     const publicKeyId = this.publicKeyId;
+    this.publicKeyContent = publicKey ? publicKey.toString() : '';
 
     if (publicKey && publicKeyId) {
       this.wxpay = new Wechatpay({
@@ -360,20 +368,39 @@ export class WechatPayService implements OnModuleInit {
   }
 
   /**
+   * 回调验签：按 Wechatpay-Serial 取微信支付公钥或平台证书；
+   * 序列号未命中时按需补拉一次平台证书（防证书轮换后的首次回调验签失败）。
+   */
+  private async verifyWebhookSignature(
+    body: string,
+    headers: WechatpayCallbackHeaders,
+  ): Promise<void> {
+    const privateKey = this.resolvePrivateKey();
+    await verifyWechatpayWebhookSignature({
+      rawBody: body,
+      headers,
+      resolveKey: (serial) => {
+        if (this.publicKeyId && serial === this.publicKeyId && this.publicKeyContent) {
+          return this.publicKeyContent;
+        }
+        return this.platformCerts[serial];
+      },
+      refetchKeys: async () => {
+        if (privateKey) await this.fetchPlatformCertificates(privateKey);
+      },
+    });
+  }
+
+  /**
    * 处理支付回调通知
    *
    * @param body 回调请求体（原始 JSON 字符串）
-   * @param headers 请求头（包含微信签名信息）
+   * @param headers 请求头（包含微信签名信息，先验签再解密）
    * @returns 解密后的支付结果
    */
   async handleCallback(
     body: string,
-    headers: {
-      'wechatpay-timestamp'?: string;
-      'wechatpay-nonce'?: string;
-      'wechatpay-signature'?: string;
-      'wechatpay-serial'?: string;
-    },
+    headers: WechatpayCallbackHeaders,
   ): Promise<{
     success: boolean;
     orderId: string;
@@ -384,7 +411,9 @@ export class WechatPayService implements OnModuleInit {
   }> {
     this.ensureConfigured();
 
-    // SDK 会自动验签，直接解析 JSON
+    // 显式验签：校验 4 个签名头 + 时间戳窗口 + SHA256-RSA 签名，失败直接拒收
+    await this.verifyWebhookSignature(body, headers);
+
     const notification = JSON.parse(body);
     const { resource } = notification;
 
@@ -421,17 +450,12 @@ export class WechatPayService implements OnModuleInit {
    * 处理退款回调通知
    *
    * @param body 回调请求体（原始 JSON 字符串）
-   * @param headers 请求头（包含微信签名信息）
+   * @param headers 请求头（包含微信签名信息，先验签再解密）
    * @returns 解密后的退款结果
    */
   async handleRefundCallback(
     body: string,
-    headers: {
-      'wechatpay-timestamp'?: string;
-      'wechatpay-nonce'?: string;
-      'wechatpay-signature'?: string;
-      'wechatpay-serial'?: string;
-    },
+    headers: WechatpayCallbackHeaders,
   ): Promise<{
     orderId: string;
     orderNo: string;
@@ -448,7 +472,9 @@ export class WechatPayService implements OnModuleInit {
   }> {
     this.ensureConfigured();
 
-    // SDK 会自动验签，直接解析 JSON
+    // 显式验签：校验 4 个签名头 + 时间戳窗口 + SHA256-RSA 签名，失败直接拒收
+    await this.verifyWebhookSignature(body, headers);
+
     const notification = JSON.parse(body);
     const { resource } = notification;
 
