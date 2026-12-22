@@ -179,7 +179,7 @@ export const SETTING_GROUPS: SettingGroupDef[] = [
         label: '商户私钥（apiclient_key.pem 内容）',
         type: 'textarea',
         isSecret: true,
-        help: '下载商户证书后，用文本编辑器打开 apiclient_key.pem，全选复制粘贴到这里（推荐，免拷贝文件到服务器）。与下方私钥路径二选一，此处优先',
+        help: '下载商户证书后，用文本编辑器打开 apiclient_key.pem，全选复制粘贴到这里（推荐，免拷贝文件到服务器）。须粘贴完整多行 PEM 原文，不要用单行 \\n 转义、不要带外层引号、不要用加密私钥。与下方私钥路径二选一，此处优先',
         placeholder: '-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----',
       },
       {
@@ -194,7 +194,7 @@ export const SETTING_GROUPS: SettingGroupDef[] = [
         label: '微信支付公钥（pem 内容）',
         type: 'textarea',
         isSecret: true,
-        help: '同上，粘贴「微信支付公钥」pem 文件的完整内容。与下方公钥路径二选一，此处优先',
+        help: '同上，粘贴「微信支付公钥」pem 文件的完整多行原文。不要用单行 \\n 转义、不要带外层引号。与下方公钥路径二选一，此处优先',
         placeholder: '-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----',
       },
       {
