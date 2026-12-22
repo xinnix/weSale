@@ -5,7 +5,8 @@ import { PrismaService } from '../../../prisma/prisma.service';
 import { SettingsService } from '../../settings/settings.service';
 import { RedisService } from '../../../shared/services/redis.service';
 import { WechatKfApiService } from './kf-api.service';
-import { WecomApiService } from '../../wecom/services/wecom-api.service';
+import { getNotifyRule } from '../../notify/notify-template';
+import { NotifyService } from '../../notify/notify.service';
 import { CopilotTaskService } from '../../task/services/copilot-task.service';
 import { AgentResolverService } from '../../../shared/services/agent-resolver.service';
 import { LlmClientService } from '../../../shared/services/llm-client.service';
@@ -28,16 +29,6 @@ const INTENT_SKILL_KEYWORDS: Partial<Record<KfRouteIntent, string>> = {
 
 /** 交接摘要只需最近上下文窗口 */
 const HANDOFF_HISTORY = 12;
-
-/** UTF-8 安全字节截断（textcard title≤128B / description≤512B，企微超限整条拒绝）：逐字符回退留出省略号位置 */
-function truncateUtf8Bytes(s: string, maxBytes: number): string {
-  if (Buffer.byteLength(s, 'utf8') <= maxBytes) return s;
-  let out = s;
-  while (out.length > 1 && Buffer.byteLength(`${out}…`, 'utf8') > maxBytes) {
-    out = out.slice(0, -1);
-  }
-  return `${out}…`;
-}
 
 /** 候选顾问（选人流水线中间态，servicerUserid 即企微 userid） */
 interface EscalationCandidate {
@@ -94,7 +85,7 @@ export class KfEscalationRouterService {
     private readonly prisma: PrismaService,
     private readonly settings: SettingsService,
     private readonly kfApiService: WechatKfApiService,
-    private readonly wecomApiService: WecomApiService,
+    private readonly notifyService: NotifyService,
     private readonly taskService: CopilotTaskService,
     private readonly agentResolver: AgentResolverService,
     private readonly llmClient: LlmClientService,
@@ -477,94 +468,57 @@ export class KfEscalationRouterService {
     return KF_TARGET_REASON_LABELS[ctx.target.reason] ?? '客服';
   }
 
-  /** 企微应用消息通知目标顾问（KF_ESCALATION_NOTIFY_ENABLED=false 关闭；失败静默）。
-   *  SIDEBAR_EXTERNAL_URL 已配置 → textcard 卡片（title 带分类，点击跳交接深链页）；未配置 → 纯文本降级 */
+  /**
+   * 通知中心派发「客服升级通知」给目标顾问（占位符/模板/知会前缀/文本降级统一由 NOTIFY_RULES 生成）。
+   * dedupeKey 用会话 + 轮次 + 分流模式（与 ESCALATION 任务幂等键同源），重放不重复通知；
+   * 失败/企微未配置由通知中心落 FAILED/SKIPPED，不阻断转接主链路。
+   */
   private async notifyServicer(
     ctx: EscalationHandoffContext,
     summary: KfHandoffSummary | null,
   ): Promise<void> {
     try {
-      if (this.settings.get('KF_ESCALATION_NOTIFY_ENABLED') === 'false') return;
-      const corpId = this.settings.get('WX_WORK_CORP_ID') ?? '';
-      const secret = this.settings.get('WX_WORK_SECRET') ?? '';
-      if (!corpId || !secret) return; // 自建应用未配置，跳过通知
-
       const contact = await this.prisma.contact
         .findUnique({ where: { id: ctx.contactId }, select: { nickname: true } })
         .catch(() => null);
       const nickname = contact?.nickname || '微信客户';
-
-      const sidebarUrl = this.settings.get('SIDEBAR_EXTERNAL_URL')?.trim();
-      const template = this.settings.get('KF_ESCALATION_NOTIFY_TEMPLATE')?.trim();
       const category = this.buildNotifyCategory(ctx);
-      // 占位符统一填充（{{nickname}}/{{reason}}/{{summary}} 保留 + {{category}} 新增），卡片/文本两路径共用
-      const fill = (s: string) =>
-        s
-          .replaceAll('{{nickname}}', nickname)
-          .replaceAll('{{reason}}', ctx.escalationReason)
-          .replaceAll('{{summary}}', summary?.customerDemand || '（未生成）')
-          .replaceAll('{{category}}', category);
-
-      const agentid = Number(this.settings.get('WX_WORK_AGENT_ID') ?? '0');
-      // 知会模式（未转接待）与转接待的通知文案区分：知会=跟进语义，转接=接管语义
-      const isNotify = ctx.target.mode === 'NOTIFY';
-      const titlePrefix = isNotify ? 'AI知会' : 'AI转人工';
-      const titleVerb = isNotify ? '需您跟进' : '转接给您';
-      if (sidebarUrl) {
-        await this.wecomApiService.sendMessage(
-          await this.wecomApiService.getAccessToken(corpId, secret),
-          {
-            touser: ctx.target.servicerUserid,
-            msgtype: 'textcard',
-            agentid,
-            textcard: {
-              title: truncateUtf8Bytes(
-                `【${titlePrefix}·${category}】${nickname}${titleVerb}`,
-                128,
-              ),
-              description: truncateUtf8Bytes(
-                fill(
-                  template ?? '升级原因：{{reason}}\n诉求：{{summary}}\n请在「查看交接」中接手处理',
-                ),
-                512,
-              ),
-              // auto=1：交接页鉴权完成后自动调 openEnterpriseChat（点卡片一步到聊天；失败由页内手动按钮兜底）
-              url: `${sidebarUrl}#/handoff?externalUserId=${encodeURIComponent(ctx.externalUserId)}&auto=1`,
-              btntxt: '查看交接',
-            },
-          },
-        );
-        this.logger.log(
-          `升级通知已发送（textcard）: target=${ctx.target.servicerUserid}, category=${category}`,
-        );
-        return;
-      }
-
-      let content: string;
-      if (template) {
-        content = fill(template);
-      } else {
-        const lines = [
-          isNotify
-            ? `【顾问知会】客户 ${nickname} 需要您跟进（AI 继续接待中，请主动联系客户）`
-            : `【AI 转人工】客户 ${nickname} 已转接给您`,
-          `升级原因：${ctx.escalationReason}`,
-        ];
-        if (summary?.customerDemand) lines.push(`诉求摘要：${summary.customerDemand}`);
-        lines.push('请在企微侧边栏「跟进」查看完整交接上下文');
-        content = lines.join('\n');
-      }
-
-      await this.wecomApiService.sendMessage(
-        await this.wecomApiService.getAccessToken(corpId, secret),
-        {
-          touser: ctx.target.servicerUserid,
-          msgtype: 'text',
-          agentid,
-          text: { content },
+      const rule = getNotifyRule('STAFF.KF_ESCALATION')!;
+      const card = rule.buildCard({
+        vars: {
+          nickname,
+          reason: ctx.escalationReason,
+          summary: summary?.customerDemand ?? null,
+          category,
+          mode: ctx.target.mode,
+          externalUserId: ctx.externalUserId,
         },
-      );
-      this.logger.log(`升级通知已发送: target=${ctx.target.servicerUserid}`);
+        settings: this.settings,
+      });
+      const row = await this.notifyService.dispatch({
+        bizType: rule.bizType,
+        recipientType: rule.recipientType,
+        recipientId: ctx.target.employee?.id ?? ctx.target.servicerUserid ?? '',
+        wecomUserid: ctx.target.servicerUserid,
+        title: card.title,
+        body: card.body,
+        linkAppid: card.link?.type === 'MINIAPP' ? card.link.appid : null,
+        linkPage: card.link ? (card.link.type === 'URL' ? card.link.url : card.link.page) : null,
+        payload: {
+          sessionId: ctx.sessionId,
+          sessionResetAt: ctx.sessionResetAt?.toISOString() ?? null,
+          mode: ctx.target.mode,
+          category,
+          ...(card.btnText ? { btnText: card.btnText } : {}),
+        },
+        dedupeKey: `${rule.bizType}:${ctx.sessionId}:${ctx.sessionResetAt?.getTime() ?? 0}:${ctx.target.mode}`,
+        skipReason: ctx.target.servicerUserid ? null : 'SKIPPED_NO_WECOM_USERID',
+      });
+      if (row) {
+        this.logger.log(
+          `升级通知已派发: target=${ctx.target.servicerUserid}, category=${category}, status=${row.status}`,
+        );
+      }
     } catch (err: any) {
       // 目标顾问可能不在自建应用可见范围，静默降级
       this.logger.warn(`升级通知发送失败（target=${ctx.target.servicerUserid}）: ${err?.message}`);

@@ -29,6 +29,7 @@ import { CustomerProfileService } from '../modules/customer-profile/services/cus
 import { ContactMemoryService } from '../modules/contact-memory/services/contact-memory.service';
 import { PreferenceQuestionsService } from '../modules/service-desk/services/preference-questions.service';
 import { CouponGrantService } from '../modules/coupon/services/coupon-grant.service';
+import { NotifyService } from '../modules/notify/notify.service';
 import jwt from 'jsonwebtoken';
 import { INestApplication } from '@nestjs/common';
 import { BusinessException } from '../core/exceptions';
@@ -172,6 +173,20 @@ export const getCustomerProfileService = (): CustomerProfileService => {
 let contactMemoryServiceInstance: ContactMemoryService | null = null;
 let preferenceQuestionsServiceInstance: PreferenceQuestionsService | null = null;
 let couponGrantServiceInstance: CouponGrantService | null = null;
+
+// —— 通知中心（NotifyService，main.ts 启动注入）——
+let notifyServiceInstance: NotifyService | null = null;
+
+export const setNotifyService = (service: NotifyService) => {
+  notifyServiceInstance = service;
+};
+
+export const getNotifyService = (): NotifyService => {
+  if (!notifyServiceInstance) {
+    throw new Error('NotifyService 未注册（应在 main.ts 启动时通过 setNotifyService 注入）');
+  }
+  return notifyServiceInstance;
+};
 
 export const setPreferenceQuestionsService = (service: PreferenceQuestionsService) => {
   preferenceQuestionsServiceInstance = service;

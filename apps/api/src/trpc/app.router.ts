@@ -50,6 +50,7 @@ import { contentTaskRouter } from '../modules/content/trpc/content-task.router';
 import { contentStyleTemplateRouter } from '../modules/content/trpc/content-style-template.router';
 import { preferenceQuestionsRouter } from '../modules/service-desk/trpc/preference-questions.router';
 import { serviceScenarioRouter } from '../modules/service-desk/trpc/service-scenario.router';
+import { notifyRouter } from '../modules/notify/trpc/notify.router';
 
 export const appRouter = router({
   auth: authRouter,
@@ -101,6 +102,7 @@ export const appRouter = router({
   preferenceQuestions: preferenceQuestionsRouter,
   serviceScenario: serviceScenarioRouter,
   marketing: marketingRouter,
+  notify: notifyRouter,
 });
 
 export type AppRouter = typeof appRouter;

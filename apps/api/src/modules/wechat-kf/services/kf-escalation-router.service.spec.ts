@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KfEscalationRouterService } from './kf-escalation-router.service';
+import { NotifyService } from '../../notify/notify.service';
+import { WecomAppMessageSender } from '../../notify/wecom-app-message.sender';
 
 /**
  * 升级转接路由语义：
@@ -70,6 +72,16 @@ function createService(
       findMany: vi.fn().mockResolvedValue(opts.skillEmployees ?? []),
       findUnique: vi.fn().mockResolvedValue(opts.defaultEmployee ?? null),
     },
+    notification: {
+      create: vi.fn().mockImplementation(async ({ data }: any) => ({
+        id: 'notif-1',
+        ...data,
+      })),
+      update: vi.fn().mockImplementation(async ({ data }: any) => ({
+        id: 'notif-1',
+        ...data,
+      })),
+    },
   };
   const kfApiService = {
     getKfServicerList: vi
@@ -130,11 +142,17 @@ function createService(
       ),
   };
 
+  const notifyService = new NotifyService(
+    prisma as any,
+    settings as any,
+    new WecomAppMessageSender(settings as any, wecomApiService as any),
+  );
+
   const service = new KfEscalationRouterService(
     prisma as any,
     settings as any,
     kfApiService as any,
-    wecomApiService as any,
+    notifyService as any,
     taskService as any,
     agentResolver as any,
     llmClient as any,
@@ -150,6 +168,7 @@ function createService(
     prisma,
     kfApiService,
     wecomApiService,
+    notifyService,
     taskService,
     agentResolver,
     llmClient,

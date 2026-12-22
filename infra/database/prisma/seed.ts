@@ -649,6 +649,17 @@ async function main() {
       update: {},
       create: { resource: 'marketingRun', action: 'read', description: '查看营销运行记录' },
     }),
+    // Notify 通知推送记录（2026-12-22 通知中心 P0）
+    ...[
+      ['read', '查看通知推送记录'],
+      ['update', '重试通知推送 / 发送测试通知'],
+    ].map(([action, description]) =>
+      prisma.permission.upsert({
+        where: { resource_action: { resource: 'notify', action } },
+        update: {},
+        create: { resource: 'notify', action, description },
+      }),
+    ),
   ]);
 
   console.log(`✅ Created ${permissions.length} permissions`);
