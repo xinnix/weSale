@@ -125,16 +125,18 @@ ON CONFLICT DO NOTHING;
 INSERT INTO permissions (id, resource, action, description)
 VALUES
   ('p_ctr1', 'copilottaskrule', 'read', '查看任务规则登记表'),
-  ('p_ctr2', 'copilottaskrule', 'update', '编辑任务规则（启停/延迟/标题/派单）')
+  ('p_ctr2', 'copilottaskrule', 'update', '编辑任务规则（启停/延迟/标题/派单）'),
+  ('p_ctag_review', 'contacttag', 'review', '批准/拒绝 AI 建议标签')
 ON CONFLICT (resource, action) DO NOTHING;
 
 INSERT INTO role_permissions (id, "roleId", "permissionId", "createdAt")
 SELECT 'rp_' || permissions.id || '_r1', 'r1', permissions.id, NOW() FROM permissions
-WHERE resource = 'copilottaskrule'
+WHERE resource = 'copilottaskrule' OR (resource = 'contacttag' AND action = 'review')
 ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions (id, "roleId", "permissionId", "createdAt")
 SELECT 'rp_' || permissions.id || '_r2', 'r2', permissions.id, NOW() FROM permissions
-WHERE resource = 'copilottaskrule' AND action != 'delete'
+WHERE (resource = 'copilottaskrule' AND action != 'delete')
+   OR (resource = 'contacttag' AND action = 'review')
 ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions (id, "roleId", "permissionId", "createdAt")
 SELECT 'rp_' || permissions.id || '_r3', 'r3', permissions.id, NOW() FROM permissions

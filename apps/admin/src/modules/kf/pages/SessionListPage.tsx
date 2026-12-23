@@ -5,6 +5,7 @@ import { SearchOutlined } from '@ant-design/icons';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getTrpcClient } from '../../../shared/trpc/trpcClient';
+import { PageHeader, useIsEmbedded } from '../../../shared/components';
 import { SessionStateTag, IntentLevelTag, KfServiceStateTag } from '../components/SessionStateTag';
 import type { LooseValue } from '../../../types/api';
 
@@ -37,6 +38,7 @@ const SESSION_STATES = [
 ];
 
 export const SessionListPage = () => {
+  const embedded = useIsEmbedded();
   const [searchParams] = useSearchParams();
   // 支持外部带参跳转（工作台待办等）：/kf/sessions?state=ESCALATED
   const [searchText, setSearchText] = useState('');
@@ -172,48 +174,57 @@ export const SessionListPage = () => {
     },
   ];
 
+  const tableContent = (
+    <>
+      <Space style={{ marginBottom: 16 }}>
+        <Input
+          placeholder="搜索访客昵称"
+          prefix={<SearchOutlined />}
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+          style={{ width: 240 }}
+          allowClear
+        />
+        <Select
+          placeholder="会话状态"
+          value={stateFilter}
+          onChange={setStateFilter}
+          style={{ width: 140 }}
+          allowClear
+          options={SESSION_STATES.map((s) => ({ value: s, label: s }))}
+        />
+      </Space>
+
+      <Table
+        columns={columns}
+        rowKey="id"
+        dataSource={result?.data || []}
+        loading={tableQuery.isLoading}
+        pagination={{
+          current: currentPage,
+          pageSize,
+          total: result?.total || 0,
+          onChange: (page, size) => {
+            setCurrentPage(page);
+            setPageSize(size);
+          },
+          showSizeChanger: true,
+          showTotal: (total) => `共 ${total} 条`,
+        }}
+      />
+    </>
+  );
+
+  if (embedded) {
+    return <div>{tableContent}</div>;
+  }
+
   return (
-    <div style={{ padding: '24px' }}>
+    <div>
+      <PageHeader title="会话管理" subtitle="查看与接管微信客服 AI 接待会话" />
       <List>
-        <Card>
-          <h1 style={{ margin: '0 0 16px 0', fontSize: 24, fontWeight: 'bold' }}>会话管理</h1>
-
-          <Space style={{ marginBottom: 16 }}>
-            <Input
-              placeholder="搜索访客昵称"
-              prefix={<SearchOutlined />}
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              style={{ width: 240 }}
-              allowClear
-            />
-            <Select
-              placeholder="会话状态"
-              value={stateFilter}
-              onChange={setStateFilter}
-              style={{ width: 140 }}
-              allowClear
-              options={SESSION_STATES.map((s) => ({ value: s, label: s }))}
-            />
-          </Space>
-
-          <Table
-            columns={columns}
-            rowKey="id"
-            dataSource={result?.data || []}
-            loading={tableQuery.isLoading}
-            pagination={{
-              current: currentPage,
-              pageSize,
-              total: result?.total || 0,
-              onChange: (page, size) => {
-                setCurrentPage(page);
-                setPageSize(size);
-              },
-              showSizeChanger: true,
-              showTotal: (total) => `共 ${total} 条`,
-            }}
-          />
+        <Card variant="borderless" style={{ boxShadow: '0 1px 2px rgba(26, 22, 40, 0.04)' }}>
+          {tableContent}
         </Card>
       </List>
     </div>

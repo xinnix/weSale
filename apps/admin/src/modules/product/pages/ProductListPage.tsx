@@ -28,7 +28,7 @@ interface ProductRecord {
 }
 
 const columns: ColumnType<ProductRecord>[] = [
-  { title: '产品名称', dataIndex: 'name', key: 'name', width: 200 },
+  { title: '商品名称', dataIndex: 'name', key: 'name', width: 200 },
   { title: '标识', dataIndex: 'slug', key: 'slug', width: 140 },
   {
     title: '价格',
@@ -88,12 +88,12 @@ export function ProductListPage() {
   return (
     <StandardListPage<ProductRecord>
       resource="product"
-      title="产品管理"
+      title="商品管理"
       columns={columns}
       formComponent={ProductForm}
       formWidth={720}
       showDefaultRowActions
-      searchFields={[{ field: 'search', placeholder: '搜索产品名称/标识' }]}
+      searchFields={[{ field: 'search', placeholder: '搜索商品名称/标识' }]}
       filterFields={[
         {
           field: 'status',

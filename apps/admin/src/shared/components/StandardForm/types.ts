@@ -58,6 +58,7 @@ export interface FieldDefinition {
   format?: string; // 日期格式
   valuePropName?: string; // Switch/Checkbox 的 valuePropName
   initialValue?: unknown; // 初始值
+  normalize?: (value: unknown) => unknown; // 写入表单前归一（如清空可空字段 → null）
 
   // 验证规则
   rules?: Rule[]; // 自定义验证规则
@@ -79,6 +80,8 @@ export interface FieldDefinition {
 export interface FormProps {
   form: FormInstance; // Antd Form 实例
   isEdit: boolean; // 编辑模式
+  /** 容器形态：'drawer' 适用于右侧宽抽屉长表单，'modal' 适用于轻量弹窗 */
+  layoutMode?: 'modal' | 'drawer';
 }
 
 /**

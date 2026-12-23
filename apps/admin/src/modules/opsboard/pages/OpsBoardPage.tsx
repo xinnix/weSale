@@ -16,6 +16,7 @@ import {
 } from 'recharts';
 import { getTrpcClient } from '../../../shared/trpc/trpcClient';
 import { useAuth } from '../../../shared/auth';
+import { useIsEmbedded } from '../../../shared/components';
 import type { LooseValue } from '../../../types/api';
 
 const { Text } = Typography;
@@ -108,7 +109,7 @@ function CopilotCard({ report }: { report: CopilotReport | undefined }) {
       bordered={false}
       extra={
         canCopilotReport ? (
-          <a onClick={() => navigate('/copilot')}>
+          <a onClick={() => navigate('/opsboard?tab=copilot')}>
             查看报表 <RightOutlined style={{ fontSize: 11 }} />
           </a>
         ) : undefined
@@ -236,7 +237,7 @@ function LlmUsageCard({ llm, days }: { llm: LlmUsage | undefined; days: number }
             近 {days} 天 · 成本按 token 单价核算
           </Text>
           {canLlmUsage && (
-            <a onClick={() => navigate('/llm-usage')}>
+            <a onClick={() => navigate('/opsboard?tab=usage')}>
               用量明细 <RightOutlined style={{ fontSize: 11 }} />
             </a>
           )}
@@ -288,11 +289,18 @@ function LlmUsageCard({ llm, days }: { llm: LlmUsage | undefined; days: number }
               <YAxis yAxisId="calls" tick={{ fontSize: 12 }} allowDecimals={false} />
               <YAxis yAxisId="cost" orientation="right" tick={{ fontSize: 12 }} />
               <Tooltip />
-              <Bar yAxisId="calls" dataKey="调用量" fill="#1677ff" radius={[3, 3, 0, 0]} />
+              <Bar
+                yAxisId="calls"
+                dataKey="calls"
+                name="调用量"
+                fill="#1677ff"
+                radius={[3, 3, 0, 0]}
+              />
               <Line
                 yAxisId="cost"
                 type="monotone"
-                dataKey="成本"
+                dataKey="cost"
+                name="成本"
                 stroke="#fa8c16"
                 strokeWidth={2}
                 dot={false}
@@ -328,7 +336,7 @@ function RunsCard({ runs }: { runs: OpsBoard['runs'] }) {
       title="执行审计（近 24h）"
       bordered={false}
       extra={
-        <a onClick={() => navigate('/agent-runs')}>
+        <a onClick={() => navigate('/agent-triggers?tab=runs')}>
           查看全部 <RightOutlined style={{ fontSize: 11 }} />
         </a>
       }
@@ -388,6 +396,7 @@ function RunsCard({ runs }: { runs: OpsBoard['runs'] }) {
 // ============ 页面 ============
 
 function OpsBoardPage() {
+  const embedded = useIsEmbedded();
   const [days, setDays] = useState<7 | 14 | 30>(7);
 
   const trpc = getTrpcClient() as LooseValue;
@@ -404,16 +413,18 @@ function OpsBoardPage() {
         style={{
           marginBottom: 20,
           display: 'flex',
-          justifyContent: 'space-between',
+          justifyContent: embedded ? 'flex-end' : 'space-between',
           alignItems: 'flex-end',
         }}
       >
-        <div>
-          <div style={{ fontSize: 20, fontWeight: 600 }}>AI 效率</div>
-          <Text type="secondary" style={{ fontSize: 13 }}>
-            AI 接待效率与成本：采纳率 · 用量 · 执行健康
-          </Text>
-        </div>
+        {!embedded && (
+          <div>
+            <div style={{ fontSize: 20, fontWeight: 600 }}>AI 效率</div>
+            <Text type="secondary" style={{ fontSize: 13 }}>
+              AI 接待效率与成本：采纳率 · 用量 · 执行健康
+            </Text>
+          </div>
+        )}
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <Segmented
             value={days}

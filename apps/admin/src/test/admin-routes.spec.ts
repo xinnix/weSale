@@ -1,50 +1,51 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ADMIN_NAV_PAGES } from '@wesale/shared';
+import { ADMIN_NAV, ADMIN_NAV_PAGES, isNavGroup } from '@wesale/shared';
 
 /**
- * 菜单 ↔ 路由一致性守卫。
+ * 菜单 ↔ 路由 / 重定向 / 图标 / Theme / QueryClient 一致性守卫。
  *
- * App.tsx 的 `PAGE_ELEMENTS` 是手写的（组件 import 无法派生），所以「ADMIN_NAV 加了页面
- * 但忘了写路由」仍会漏。这里用 Vite 的 import.meta.glob 静态扫描 App.tsx 源码，
- * 校验每个菜单页面都有对应路由元素。
- *
- * 与后端 AdminNavConsistencyService（权限表双向校验）互补：
- *   前端这里管「导航 → 路由」，后端管「导航 → 权限」。
+ * App.tsx 的 `PAGE_ELEMENTS`、`LEGACY_REDIRECTS` 与 AdminLayout.tsx 的 `iconMap` 是手写的，
+ * 这里静态扫描源码校验：
+ *   1. 每个菜单页面都有对应路由元素，且 `/settings` 不与嵌套路由重复声明；
+ *   2. IA 收口合并/更名的全部旧路由均保留 `<Navigate to="..." replace />` 重定向；
+ *   3. ADMIN_NAV 引用的所有图标名均已在 AdminLayout `iconMap` 注册，无漏项与冗余；
+ *   4. `App.tsx` 应用了 `adminTheme` 并复用共享 `queryClient` 单例。
  */
 
-// 直接读源码文本做静态断言：不需要真实渲染，也不需要解析 JSX
-// （jsdom 环境下不能用 import.meta.url 拼 file URL，用 process.cwd() 定位项目根）
 const appSource = readFileSync(resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+const adminLayoutSource = readFileSync(
+  resolve(process.cwd(), 'src/shared/layouts/AdminLayout.tsx'),
+  'utf8',
+);
 
 /** 从 PAGE_ELEMENTS 对象字面量里提取 key */
 const pageElementKeys = Array.from(
   appSource.matchAll(/^\s*'(\/[^']+)':\s*<(\w+)\s*\/>,?\s*$/gm),
 ).map((m) => m[1]);
 
-/** 显式路由（子页面 / 非菜单页） */
-const EXPLICIT_ROUTES = [
-  'kf/sessions/:id',
-  'kf/style/new',
-  'kf/style/:id',
-  'orders/:id',
-  'admins/:id',
-  'roles/:id',
-  'settings',
-  'landing-stats',
-  'copilot-analytics',
-  'agent-tools',
-];
+/** 从 LEGACY_REDIRECTS 数组字面量里提取 from → to 映射 */
+const legacyRedirectMap = Object.fromEntries(
+  Array.from(appSource.matchAll(/\{\s*from:\s*'([^']+)',\s*to:\s*'([^']+)'\s*\}/g)).map((m) => [
+    m[1],
+    m[2],
+  ]),
+);
+
+/** 显式挂载的非 PAGE_ELEMENTS 菜单路由 */
+const EXPLICIT_NAV_ROUTES = ['settings'];
 
 describe('ADMIN_NAV ↔ App.tsx 路由', () => {
   it('PAGE_ELEMENTS 能被解析出来（防正则失效导致测试假绿）', () => {
-    expect(pageElementKeys.length).toBeGreaterThan(30);
+    expect(pageElementKeys.length).toBeGreaterThanOrEqual(25);
+    expect(pageElementKeys.length).toBeLessThanOrEqual(31);
   });
 
   it('每个菜单页面都有路由元素', () => {
     const missing = ADMIN_NAV_PAGES.map((p) => p.key).filter(
-      (key) => !pageElementKeys.includes(key) && !EXPLICIT_ROUTES.includes(key.replace(/^\//, '')),
+      (key) =>
+        !pageElementKeys.includes(key) && !EXPLICIT_NAV_ROUTES.includes(key.replace(/^\//, '')),
     );
     expect(missing).toEqual([]);
   });
@@ -55,12 +56,89 @@ describe('ADMIN_NAV ↔ App.tsx 路由', () => {
     expect(orphan).toEqual([]);
   });
 
-  it('路由表由 ADMIN_NAV_PAGES 驱动（不是手写 <Route> 列表）', () => {
-    expect(appSource).toContain('ADMIN_ROUTES.map');
-    expect(appSource).toContain('ADMIN_NAV_PAGES');
+  it('/settings 只由显式嵌套路由块挂载，不出现在 PAGE_ELEMENTS 中（防止重复路由声明）', () => {
+    expect(pageElementKeys).not.toContain('/settings');
+    const settingsRouteMatches = appSource.match(/<Route[\s\S]*?path="settings"/g) ?? [];
+    expect(settingsRouteMatches).toHaveLength(1);
   });
 
-  it('每条菜单路由都包了权限守卫', () => {
+  it('路由表由 ADMIN_NAV_PAGES 驱动且每条路由均包了 RequirePermission 守卫', () => {
+    expect(appSource).toContain('ADMIN_ROUTES.map');
+    expect(appSource).toContain('ADMIN_NAV_PAGES');
     expect(appSource).toContain('<RequirePermission page={page}>');
+  });
+
+  it('全部合并/更名的旧路由均保留精确重定向', () => {
+    const expectedRedirects: Record<string, string> = {
+      copilot: '/opsboard?tab=copilot',
+      'copilot-analytics': '/opsboard?tab=copilot',
+      'llm-usage': '/opsboard?tab=usage',
+      segments: '/customer-tags?tab=segments',
+      'kf/memories': '/customer-memories?tab=memories',
+      'preference-questions': '/customer-memories?tab=preferences',
+      levels: '/points?tab=levels',
+      gifts: '/points?tab=gifts',
+      'coupon-records': '/coupon-templates?tab=records',
+      'marketing-runs': '/marketing-strategies?tab=runs',
+      'article-comments': '/articles?tab=comments',
+      'moment-drafts': '/content-tasks?tab=moments',
+      'content-assets': '/content-tasks?tab=assets',
+      'style-templates': '/content-tasks?tab=templates',
+      'welcome-settings': '/live-codes?tab=welcome',
+      'qr-material': '/live-codes?tab=material',
+      'kf/queue': '/kf/sessions?tab=queue',
+      'copilot-task-rules': '/copilot-tasks?tab=rules',
+      'service-scenarios': '/copilot-tasks?tab=rules&view=scenarios',
+      'agent-tools': '/agent-profiles?tab=tools',
+      'agent-runs': '/agent-triggers?tab=runs',
+      system: '/settings/overview',
+      'llm-configs': '/settings/ai',
+      'wecom/events': '/notify/records?tab=events',
+      'wecom/messages': '/notify/records?tab=messages',
+      'kf/settings': '/settings/kf',
+      wecom: '/settings/wechat',
+    };
+
+    for (const [from, to] of Object.entries(expectedRedirects)) {
+      expect(legacyRedirectMap[from], `缺少旧路由重定向 /${from}`).toBe(to);
+    }
+  });
+
+  it('App.tsx 应用 adminTheme 并复用共享 queryClient 单例', () => {
+    expect(appSource).toContain('theme={adminTheme}');
+    expect(appSource).not.toContain('new QueryClient(');
+    expect(appSource).toMatch(
+      /import\s*\{[^}]*\bqueryClient\b[^}]*\}\s*from\s*'\.\/shared\/dataProvider'/,
+    );
+  });
+});
+
+describe('ADMIN_NAV ↔ AdminLayout iconMap', () => {
+  const mapMatch = adminLayoutSource.match(
+    /const iconMap:\s*Record<string,\s*React\.ReactNode>\s*=\s*\{([\s\S]*?)\};/,
+  );
+  const registeredIcons = new Set(
+    Array.from((mapMatch?.[1] ?? '').matchAll(/^\s*(\w+):/gm)).map((m) => m[1]),
+  );
+  const navIcons = new Set<string>();
+  for (const entry of ADMIN_NAV) {
+    navIcons.add(entry.icon);
+    if (isNavGroup(entry)) {
+      for (const page of entry.pages) navIcons.add(page.icon);
+    }
+  }
+
+  it('iconMap 能被解析出来（防正则失效导致测试假绿）', () => {
+    expect(registeredIcons.size).toBeGreaterThanOrEqual(20);
+  });
+
+  it('ADMIN_NAV 引用的所有图标均已在 AdminLayout iconMap 注册', () => {
+    const missing = [...navIcons].filter((iconName) => !registeredIcons.has(iconName)).sort();
+    expect(missing).toEqual([]);
+  });
+
+  it('iconMap 中无未被引用的冗余图标', () => {
+    const unused = [...registeredIcons].filter((iconName) => !navIcons.has(iconName)).sort();
+    expect(unused).toEqual([]);
   });
 });

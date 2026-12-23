@@ -15,9 +15,13 @@ import { RichTextEditor } from '../RichTextEditor';
  * - 支持 resource 类型的下拉选项
  * - 支持字段依赖监听
  */
-export function StandardForm({ form, isEdit, fields }: StandardFormProps) {
+export function StandardForm({ form, isEdit, fields, layoutMode = 'modal' }: StandardFormProps) {
   return (
-    <Form form={form} layout="vertical">
+    <Form
+      form={form}
+      layout="vertical"
+      style={layoutMode === 'drawer' ? { paddingBottom: 16 } : undefined}
+    >
       {fields.map((field) => (
         <FormFieldItem key={field.key} field={field} form={form} isEdit={isEdit} />
       ))}
@@ -63,6 +67,7 @@ function FormFieldItem({
       valuePropName={field.valuePropName || (field.type === 'switch' ? 'checked' : 'value')}
       rules={buildRules(field)}
       initialValue={field.initialValue}
+      normalize={field.normalize}
     >
       {renderField(field, form)}
     </Form.Item>

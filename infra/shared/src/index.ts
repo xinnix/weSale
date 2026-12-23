@@ -3129,14 +3129,23 @@ export type {
 
 // ─── 管理后台信息架构（菜单 / 路由 / 角色勾选树 单一来源）───────────────────────
 export {
+  ADMIN_MODULE_KEYS,
+  DEFAULT_DISABLED_MODULES,
   ADMIN_NAV,
   ADMIN_NAV_PAGES,
   ADMIN_NAV_PERMISSIONS,
+  getNavPagePermissions,
+  parseEnabledModules,
+  isNavPageModuleEnabled,
   isNavGroup,
   isSuperAdminUser,
+  canAccessNavPage,
   canSeeNavPage,
+  canSeeNavTab,
   resolveNavSelectedKey,
   resolveNavOpenKeys,
+  composeAdminNav,
+  composeGrantGroups,
   GRANT_GROUPS,
   GRANT_PERMISSIONS,
   GRANT_PERMISSION_LABELS,
@@ -3145,13 +3154,20 @@ export {
   SETTING_DOMAIN_KEYS,
 } from './admin-nav.js';
 export type {
+  AdminModuleKey,
   NavPermissionUser,
+  AdminNavTabMeta,
   AdminNavLeaf,
+  NavPage,
   AdminNavGroup,
   AdminNavEntry,
+  AdminNavGroupPatch,
+  AdminNavExtension,
   GrantActionDef,
   GrantResourceDef,
   GrantGroupDef,
+  GrantGroupPatch,
+  GrantGroupExtension,
 } from './admin-nav.js';
 
 // ─── 统一事件流目录（vision §4.3 / backlog V2 #1）───────────────────────────

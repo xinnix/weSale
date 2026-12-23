@@ -13,6 +13,7 @@ import {
 import type { ColumnType } from 'antd/es/table';
 import { StandardListPage } from '../../../shared/components/StandardListPage';
 import { PermissionGuard } from '../../../shared/components/PermissionGuard';
+import { useIsEmbedded } from '../../../shared/components';
 import { getTrpcClient } from '../../../shared/trpc/trpcClient';
 import type { LooseValue } from '../../../types/api';
 
@@ -64,6 +65,7 @@ function errorSummary(v: string | null): string {
  * 顶部「测试发送」给指定企微成员发一条测试卡片（真机验证卡片形态，不落库）。
  */
 export function NotifyRecordListPage() {
+  const embedded = useIsEmbedded();
   const { message } = AntApp.useApp();
   const [reloading, setReloading] = useState(0);
   const [retrying, setRetrying] = useState<string | null>(null);
@@ -231,13 +233,16 @@ export function NotifyRecordListPage() {
               marginBottom: 16,
               display: 'flex',
               justifyContent: 'space-between',
-              alignItems: 'flex-start',
+              alignItems: embedded ? 'center' : 'flex-start',
+              gap: 12,
             }}
           >
             <div>
-              <Typography.Title level={4} style={{ margin: 0 }}>
-                通知推送记录
-              </Typography.Title>
+              {!embedded && (
+                <Typography.Title level={4} style={{ margin: 0 }}>
+                  通知推送记录
+                </Typography.Title>
+              )}
               <Typography.Text type="secondary">
                 员工企微应用消息投递记录；失败/跳过的记录可单条重试，发送失败的记录每 5
                 分钟自动重试（最多 3 次）。
