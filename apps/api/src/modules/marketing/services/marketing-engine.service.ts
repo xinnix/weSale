@@ -2,11 +2,12 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Prisma } from '@wesale/database';
 import type { Event, MarketingStrategy } from '@wesale/database';
-import { MarketingFrequencyCapSchema } from '@wesale/shared';
+import { MarketingFrequencyCapSchema, parseWelcomeCardConfig } from '@wesale/shared';
 import { EVENT_RECEIVED } from '../../event/services/event.service';
 import { PointsService } from '../../points/services/points.service';
 import { SettingsService } from '../../settings/settings.service';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { WELCOME_DEFAULT_CARD_KEY } from '../../wecom/services/welcome-benefit.service';
 import { MarketingStrategyService } from './marketing-strategy.service';
 import { MarketingDecisionService, type DecisionOutcome } from './marketing-decision.service';
 
@@ -70,6 +71,33 @@ export class MarketingEngineService {
 
     // 2. 频控（窗口内非 SKIPPED/FAILED 的 run 计数；拦截只记日志不建行，防高频事件刷审计表）
     if (await this.isFrequencyCapped(strategy, subjectId)) return;
+
+    // 2.5 竞合防线：欢迎语存在券卡路径（全局默认或任一启用活码 cover COUPON 且配了模板）时，
+    // 加好友时机的券触达已由欢迎流程自动承担（含直加兜底），引擎再产建议会让销售确认后双份发券——
+    // 建 SKIPPED run 落审计（策略不动，欢迎券路径撤掉即恢复建议）
+    if (
+      strategy.action === 'SUGGEST_COUPON' &&
+      event.type === 'lifecycle.friend_added' &&
+      (await this.hasEnabledWelcomeDefault())
+    ) {
+      await this.prisma.marketingRun.create({
+        data: {
+          strategyId: strategy.id,
+          eventId: event.id,
+          eventType: event.type,
+          subjectType: strategy.subjectType,
+          subjectId,
+          decisionMode: strategy.decisionMode,
+          status: 'SKIPPED',
+          decision: {
+            shouldGrant: false,
+            reason: '加好友发券已由欢迎福利自动执行',
+            skipReason: '全局默认欢迎福利启用中，引擎建议停发防双份券',
+          },
+        },
+      });
+      return;
+    }
 
     // 3. 建 run（幂等锚点；双投递/多实例竞态由唯一索引兜底）
     let runId: string;
@@ -215,6 +243,24 @@ export class MarketingEngineService {
     this.logger.log(
       `营销建议：策略「${strategy.name}」客户=${subjectId} 待销售确认（run=${runId}）`,
     );
+  }
+
+  /**
+   * 是否存在欢迎券路径（存在则加好友券触达由欢迎流程独家承担）：
+   * - 全局默认 WELCOME_DEFAULT_CARD 解析为 COUPON 且带 couponTemplateId；或
+   * - 存在 ACTIVE 活码其 welcomeCard 解析为 COUPON 且带 couponTemplateId。
+   */
+  private async hasEnabledWelcomeDefault(): Promise<boolean> {
+    const globalCard = parseWelcomeCardConfig(this.settings.get(WELCOME_DEFAULT_CARD_KEY));
+    if (globalCard?.kind === 'COUPON' && globalCard.couponTemplateId) return true;
+    const activeLiveCodes = await this.prisma.liveCode.findMany({
+      where: { status: 'ACTIVE' },
+      select: { welcomeCard: true },
+    });
+    return activeLiveCodes.some((lc) => {
+      const card = parseWelcomeCardConfig(lc.welcomeCard);
+      return card?.kind === 'COUPON' && Boolean(card.couponTemplateId);
+    });
   }
 
   private async isFrequencyCapped(

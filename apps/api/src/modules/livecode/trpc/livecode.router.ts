@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   CreateLiveCodeSchema,
   LiveCodeStatusSchema,
+  SaveWelcomeMessageSchema,
   UpdateLiveCodeSchema,
   WelcomeCardConfigSchema,
 } from '@wesale/shared';
@@ -46,15 +47,6 @@ export const liveCodeRouter = router({
       const [items, total] = await Promise.all([
         ctx.prisma.liveCode.findMany({
           where,
-          include: {
-            welcomeStrategy: {
-              select: {
-                name: true,
-                action: true,
-                couponTemplate: { select: { name: true, product: { select: { name: true } } } },
-              },
-            },
-          },
           skip: (page - 1) * pageSize,
           take: pageSize,
           orderBy: input?.orderBy || [{ createdAt: 'desc' }],
@@ -106,8 +98,20 @@ export const liveCodeRouter = router({
       return getLiveCodeService().setStatus(input.id, input.status, ctx.user?.id);
     }),
 
-  // ─── 全局默认欢迎语（直加无活码归因时的卡型兜底；活码列表同页设置卡）───
+  // ─── 「加好友欢迎语」配置页（活码列表仅展示摘要，配置单一入口）───
 
+  getWelcomeMessage: permissionProcedure('livecode', 'read').query(() =>
+    getLiveCodeService().getWelcomeMessage(),
+  ),
+
+  saveWelcomeMessage: permissionProcedure('livecode', 'update')
+    .input(SaveWelcomeMessageSchema)
+    .mutation(async ({ input }) => {
+      await getLiveCodeService().saveWelcomeMessage({ text: input.text ?? null });
+      return { success: true as const };
+    }),
+
+  /** 默认欢迎礼（未设卡型的活码 / 直加无活码归因时使用的卡型） */
   getWelcomeDefault: permissionProcedure('livecode', 'read').query(() =>
     getLiveCodeService().getWelcomeDefault(),
   ),

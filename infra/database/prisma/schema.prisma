@@ -1282,11 +1282,8 @@ model LiveCode {
   scene              Int            @default(2)
   memberUserids      Json           @default("[]") // 接待成员 userid[]（企微行为：多人随机分配）
   autoTags           Json           @default("[]") // [{name, tagId?}] add_contact_way 自动打标签规则
-  // 欢迎福利：绑定的营销策略（SUGGEST_COUPON；新客扫码添加 → 欢迎语流程同步发券+卡片）。
-  // 被活码绑定的策略不再走引擎事件匹配（防双发）；GRANT_POINTS 不可绑（新客无 User 落点）
-  welcomeStrategyId  String?        @map("welcome_strategy_id")
-  // 欢迎语卡型（shared WelcomeCardConfigSchema：kind NONE/COUPON/PRODUCT + productId?/title?）。
-  // null = 未配置沿用现状（绑了券策略发券卡，否则纯文本）；显式配置（含 NONE）覆盖
+  // 欢迎语卡型（shared WelcomeCardConfigSchema：kind NONE/COUPON/PRODUCT + productId?/couponTemplateId?/title?）。
+  // null = 未配置（跟随全局默认 WELCOME_DEFAULT_CARD）；显式配置（含 NONE）覆盖
   welcomeCard        Json?          @map("welcome_card")
   status             LiveCodeStatus @default(ACTIVE)
   createdById        String?        @map("created_by_id")
@@ -1296,11 +1293,9 @@ model LiveCode {
 
   createdBy Admin? @relation("LiveCodeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy Admin? @relation("LiveCodeUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-  welcomeStrategy MarketingStrategy? @relation("LiveCodeWelcomeStrategy", fields: [welcomeStrategyId], references: [id], onDelete: SetNull)
 
   @@index([status])
   @@index([createdById])
-  @@index([welcomeStrategyId])
   @@map("live_codes")
 }
 
@@ -1755,7 +1750,6 @@ model MarketingStrategy {
   createdBy      Admin?          @relation("MarketingStrategyCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy      Admin?          @relation("MarketingStrategyUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   runs           MarketingRun[]
-  welcomeLiveCodes LiveCode[]    @relation("LiveCodeWelcomeStrategy")
 
   @@index([status, triggerEventType]) // 引擎按事件类型热匹配的主查询
   @@index([deletedAt])

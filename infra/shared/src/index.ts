@@ -1594,27 +1594,35 @@ export const WELCOME_CARD_KIND_META: Record<string, { label: string }> = {
 
 /**
  * 欢迎语卡配置：
- * - kind=PRODUCT 必带 productId（保存时校验存在，发放时校验在售，下架降级纯文本）
+ * - kind=PRODUCT 必带 productId（保存时校验存在，发放时校验 ACTIVE，下架降级纯文本）
+ * - kind=COUPON 必带 couponTemplateId（保存时校验模板存在，发放时校验 ACTIVE/商品在售/上限，不可发放降级纯文本）
  * - title 可选自定义卡片标题；缺省：COUPON=「包裹专享好礼：商品名」/ PRODUCT=商品名
- * - 未配置（活码 welcomeCard=null、全局 setting 缺失）= 沿用现状：绑了券策略 → 券卡，无 → 无卡；
- *   显式配置（含 NONE）才覆盖
+ * - 未配置（活码 welcomeCard=null）= 活码跟随全局默认；全局 setting 缺失 = 纯文本无卡
  */
 export const WelcomeCardConfigSchema = z
   .object({
     kind: WelcomeCardKindSchema,
     productId: z.string().optional(),
+    couponTemplateId: z.string().optional(),
     title: z.string().max(64, '卡片标题 ≤64 字符').optional(),
   })
   .superRefine((v, ctx) => {
     if (v.kind === 'PRODUCT' && !v.productId) {
       ctx.addIssue({ code: 'custom', path: ['productId'], message: '商品卡必须选择商品' });
     }
+    if (v.kind === 'COUPON' && !v.couponTemplateId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['couponTemplateId'],
+        message: '券卡必须选择兑换卡模板',
+      });
+    }
   });
 export type WelcomeCardConfig = z.infer<typeof WelcomeCardConfigSchema>;
 
 /**
  * 宽松解析欢迎语卡配置：活码 welcomeCard（JSON 列值）或 SystemSetting 串（JSON 字符串）→ 配置。
- * 未设置 / 坏 JSON / 校验不过一律返回 null（未配置口径：沿用券策略现状），不抛错。
+ * 未设置 / 坏 JSON / 校验不过一律返回 null（未配置口径：活码跟随全局默认 / 全局默认纯文本无卡），不抛错。
  */
 export function parseWelcomeCardConfig(raw: unknown): WelcomeCardConfig | null {
   if (raw == null || raw === '') return null;
@@ -1629,6 +1637,46 @@ export function parseWelcomeCardConfig(raw: unknown): WelcomeCardConfig | null {
   const result = WelcomeCardConfigSchema.safeParse(value);
   return result.success ? result.data : null;
 }
+
+// ============================================
+// 加好友欢迎语固定文案（welcome_msg 不再调 LLM）
+// SystemSetting key：留空/缺失走 DEFAULT_WELCOME_TEXT；模板支持 {{var}} 占位
+// ============================================
+
+/** SystemSetting key：加好友欢迎语固定文案模板（与 WELCOME_DEFAULT_CARD 同组，由欢迎语页读写） */
+export const WELCOME_MESSAGE_TEXT_KEY = 'WELCOME_MESSAGE_TEXT';
+export const WELCOME_MESSAGE_MAX_LENGTH = 2000;
+/** 未配置固定文案时的内置默认模板（与迁移回填排除值保持一致） */
+export const DEFAULT_WELCOME_TEXT =
+  '您好呀～我是您的专属顾问，很高兴认识你！有任何问题随时找我，小程序里还有新人福利等你领取哦～';
+
+/** 欢迎语模板可用变量（后端渲染 / 管理端提示与预览单源） */
+export const WELCOME_MESSAGE_VARIABLES = [
+  { key: 'nickname', label: '客户称呼', example: '小美' },
+  { key: 'skuNames', label: '已购产品（顿号连接）', example: '修护精华、安瓶面霜' },
+  { key: 'channel', label: '来源渠道（活码名 / 直接添加）', example: '618 包裹卡' },
+  { key: 'isKnown', label: '是否老客户（true/false）', example: 'false' },
+  { key: 'benefitProduct', label: '新客福利商品名（有福利卡时）', example: '润透保湿套组' },
+] as const;
+export type WelcomeMessageVarKey = (typeof WELCOME_MESSAGE_VARIABLES)[number]['key'];
+
+/** {{var}} 占位替换；未知变量替换为空串（欢迎语渲染与管理端预览共用） */
+export function renderWelcomeTemplate(
+  template: string,
+  vars: Partial<Record<WelcomeMessageVarKey, unknown>> | Record<string, unknown>,
+): string {
+  const map = vars as Record<string, unknown>;
+  return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) =>
+    key in map && map[key] != null ? String(map[key]) : '',
+  );
+}
+
+export const SaveWelcomeMessageSchema = z.object({
+  text: z
+    .string()
+    .max(WELCOME_MESSAGE_MAX_LENGTH, `欢迎语文案 ≤${WELCOME_MESSAGE_MAX_LENGTH} 字符`)
+    .nullable(),
+});
 
 /** 自动标签归一：兼容 string[]（Select mode="tags" 原始值）与 [{name, tagId?}] 两种入参 */
 const AutoTagsSchema = z.preprocess(
@@ -1646,9 +1694,7 @@ export const CreateLiveCodeSchema = z.object({
   qrUrl: z.string().optional(),
   memberUserids: z.array(z.string()).optional().default([]),
   autoTags: AutoTagsSchema.optional().default([]),
-  // 欢迎福利：新客扫码添加后自动发放的兑换卡模板 id；null = 无福利
-  welcomeStrategyId: z.string().nullable().optional(),
-  // 欢迎语卡型：null = 未配置（沿用现状：绑了券策略发券卡，否则纯文本）；显式配置（含 NONE）覆盖
+  // 欢迎语卡型：null = 未配置（跟随全局默认 WELCOME_DEFAULT_CARD）；显式配置（含 NONE）覆盖
   welcomeCard: WelcomeCardConfigSchema.nullable().optional(),
 });
 
@@ -1659,7 +1705,6 @@ export const UpdateLiveCodeSchema = z.object({
   qrUrl: z.string().nullable().optional(),
   memberUserids: z.array(z.string()).optional(),
   autoTags: AutoTagsSchema.optional(),
-  welcomeStrategyId: z.string().nullable().optional(),
   welcomeCard: WelcomeCardConfigSchema.nullable().optional(),
 });
 

@@ -254,6 +254,7 @@ describe('LiveCodeService 欢迎语卡型', () => {
   function createWelcomeService(config: Record<string, string> = {}) {
     const ctx = createService(config);
     ctx.prisma.product = { findUnique: vi.fn(async () => ({ id: 'p1' })) };
+    ctx.prisma.couponTemplate = { findUnique: vi.fn(async () => ({ id: 'tpl1' })) };
     ctx.prisma.systemSetting = {
       upsert: vi.fn(async () => ({})),
       deleteMany: vi.fn(async () => ({ count: 1 })),
@@ -305,7 +306,49 @@ describe('LiveCodeService 欢迎语卡型', () => {
     expect(prisma.liveCode.create).not.toHaveBeenCalled();
   });
 
-  it('updateWithWecom：welcomeCard=null → data 展开落 null（清除卡型回沿用现状）', async () => {
+  it('createWithWecom：COUPON 模板存在 → welcomeCard 落库', async () => {
+    const { service, prisma } = createWelcomeService({});
+    prisma.liveCode.create.mockResolvedValue({ id: 'lc1' });
+
+    await service.createWithWecom(
+      {
+        name: '618 包裹卡',
+        memberUserids: ['a'],
+        welcomeCard: { kind: 'COUPON', couponTemplateId: 'tpl1' },
+      },
+      'admin1',
+    );
+
+    expect(prisma.couponTemplate.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'tpl1' } }),
+    );
+    expect(prisma.liveCode.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          welcomeCard: { kind: 'COUPON', couponTemplateId: 'tpl1' },
+        }),
+      }),
+    );
+  });
+
+  it('createWithWecom：COUPON 模板不存在 → 抛 LIVECODE_WELCOME_TEMPLATE_NOT_FOUND', async () => {
+    const { service, prisma } = createWelcomeService({});
+    prisma.couponTemplate.findUnique.mockResolvedValue(null);
+
+    await expect(
+      service.createWithWecom(
+        {
+          name: '618 包裹卡',
+          memberUserids: ['a'],
+          welcomeCard: { kind: 'COUPON', couponTemplateId: 'tpl404' },
+        },
+        'admin1',
+      ),
+    ).rejects.toThrow('欢迎券卡绑定的兑换卡模板不存在');
+    expect(prisma.liveCode.create).not.toHaveBeenCalled();
+  });
+
+  it('updateWithWecom：welcomeCard=null → data 展开落 null（清除卡型回落全局默认）', async () => {
     const { service, prisma } = createWelcomeService({});
     prisma.liveCode.findUnique.mockResolvedValue({
       id: 'lc1',
@@ -329,10 +372,12 @@ describe('LiveCodeService 欢迎语卡型', () => {
     expect(await service.getWelcomeDefault()).toEqual({ card: null });
 
     (configService as any).get.mockImplementation((key: string) =>
-      key === 'WELCOME_DEFAULT_CARD' ? '{"kind":"COUPON","title":"见面礼"}' : undefined,
+      key === 'WELCOME_DEFAULT_CARD'
+        ? '{"kind":"COUPON","couponTemplateId":"tpl1","title":"见面礼"}'
+        : undefined,
     );
     expect(await service.getWelcomeDefault()).toEqual({
-      card: { kind: 'COUPON', title: '见面礼' },
+      card: { kind: 'COUPON', couponTemplateId: 'tpl1', title: '见面礼' },
     });
   });
 
@@ -368,5 +413,68 @@ describe('LiveCodeService 欢迎语卡型', () => {
       service.saveWelcomeDefault({ card: { kind: 'PRODUCT', productId: 'gone' } }),
     ).rejects.toThrow('欢迎商品卡绑定的商品不存在');
     expect(prisma.systemSetting.upsert).not.toHaveBeenCalled();
+  });
+
+  it('saveWelcomeDefault：COUPON 模板不存在 → 抛错不写库', async () => {
+    const { service, prisma } = createWelcomeService({});
+    prisma.couponTemplate.findUnique.mockResolvedValue(null);
+
+    await expect(
+      service.saveWelcomeDefault({ card: { kind: 'COUPON', couponTemplateId: 'tpl404' } }),
+    ).rejects.toThrow('欢迎券卡绑定的兑换卡模板不存在');
+    expect(prisma.systemSetting.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('LiveCodeService 加好友欢迎语固定文案', () => {
+  function createMessageService() {
+    const ctx = createService({});
+    ctx.prisma.systemSetting = {
+      upsert: vi.fn(async () => ({})),
+      deleteMany: vi.fn(async () => ({ count: 1 })),
+    };
+    (ctx.configService as any).reload = vi.fn(async () => {});
+    return ctx;
+  }
+
+  it('getWelcomeMessage：未配置 → text=null 且带默认模板', async () => {
+    const { service } = createMessageService();
+    const res = await service.getWelcomeMessage();
+    expect(res.text).toBeNull();
+    expect(res.defaultText).toContain('专属顾问');
+  });
+
+  it('getWelcomeMessage：已配置 → 返回 trim 后文案', async () => {
+    const { service, configService } = createMessageService();
+    (configService as any).get.mockImplementation((key: string) =>
+      key === 'WELCOME_MESSAGE_TEXT' ? '  你好 {{nickname}}  ' : undefined,
+    );
+    const res = await service.getWelcomeMessage();
+    expect(res.text).toBe('你好 {{nickname}}');
+  });
+
+  it('saveWelcomeMessage：写 SystemSetting 并 reload；空串/null 清除恢复默认', async () => {
+    const { service, prisma, configService } = createMessageService();
+
+    await service.saveWelcomeMessage({ text: '  新文案 {{nickname}}  ' });
+    expect(prisma.systemSetting.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { key: 'WELCOME_MESSAGE_TEXT' },
+        update: { value: '新文案 {{nickname}}', group: 'channel' },
+        create: expect.objectContaining({
+          key: 'WELCOME_MESSAGE_TEXT',
+          value: '新文案 {{nickname}}',
+          isSecret: false,
+          group: 'channel',
+        }),
+      }),
+    );
+    expect((configService as any).reload).toHaveBeenCalled();
+
+    await service.saveWelcomeMessage({ text: '   ' });
+    expect(prisma.systemSetting.deleteMany).toHaveBeenCalledWith({
+      where: { key: 'WELCOME_MESSAGE_TEXT' },
+    });
+    expect((configService as any).reload).toHaveBeenCalledTimes(2);
   });
 });

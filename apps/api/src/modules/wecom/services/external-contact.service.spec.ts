@@ -178,6 +178,52 @@ describe('ExternalContactService 归属销售自动化', () => {
     );
   });
 
+  it('加好友携带 WelcomeCode：sendWelcome 传入 ownerWecomUserid（直加兜底来源审计）', async () => {
+    ctx.employee.findUnique.mockResolvedValue({ id: 'emp1', isActive: true });
+
+    await ctx.service.handleChangeEvent({ corpId: 'corp_demo' }, addEvent({ WelcomeCode: 'WC1' }));
+
+    expect(ctx.welcomeMessage.sendWelcome).toHaveBeenCalledWith(
+      expect.objectContaining({
+        corpId: 'corp_demo',
+        externalUserId: 'woExt1',
+        welcomeCode: 'WC1',
+        ownerWecomUserid: 'empWecom1',
+      }),
+    );
+  });
+
+  it('del_external_contact：清欢迎语状态（重加可再发文字），保留终身券幂等痕迹', async () => {
+    ctx.contact.findFirst.mockResolvedValue({
+      id: 'c1',
+      metadata: {
+        liveCodeId: 'lc1',
+        welcomeSentAt: '2026-01-01T00:00:00Z',
+        welcomeAttemptAt: '2026-01-01T00:00:00Z',
+        welcomeStatus: 'SENT',
+        welcomeError: 'old',
+        welcomeCouponToken: 'tok1',
+        welcomeCouponId: 'cpn1',
+        welcomeBenefitStatus: 'ISSUED',
+      },
+    });
+
+    await ctx.service.handleChangeEvent(
+      { corpId: 'corp_demo' },
+      { ChangeType: 'del_external_contact', ExternalUserID: 'woExt1' },
+    );
+
+    const meta = ctx.contact.update.mock.calls[0][0].data.metadata;
+    expect(meta.welcomeSentAt).toBeUndefined();
+    expect(meta.welcomeAttemptAt).toBeUndefined();
+    expect(meta.welcomeStatus).toBeUndefined();
+    expect(meta.welcomeError).toBeUndefined();
+    expect(meta.welcomeCouponToken).toBe('tok1');
+    expect(meta.welcomeCouponId).toBe('cpn1');
+    expect(meta.welcomeBenefitStatus).toBe('ISSUED');
+    expect(meta.liveCodeId).toBe('lc1');
+  });
+
   it('del_external_contact 未匹配档案：仅打点，不改数据', async () => {
     ctx.contact.findFirst.mockResolvedValue(null);
 
