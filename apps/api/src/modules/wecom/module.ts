@@ -37,6 +37,7 @@ import { WechatKfModule } from '../wechat-kf/module';
     WecomApiService,
     WecomCryptoService,
     WecomConfigService,
+    WecomEventService,
     ExternalContactService,
     OneidMergeService,
     ContactWayService,
