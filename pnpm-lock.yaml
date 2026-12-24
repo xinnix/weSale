@@ -638,6 +638,9 @@ importers:
       '@prisma/client-runtime-utils':
         specifier: ^7.3.0
         version: 7.3.0
+      '@wesale/shared':
+        specifier: workspace:*
+        version: link:../shared
       bcryptjs:
         specifier: ^2.4.3
         version: 2.4.3
