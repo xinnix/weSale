@@ -244,6 +244,15 @@ export class WecomApiService {
   }
 
   /**
+   * 获取部门列表（初始化引导探针用，可指定根部门 id）
+   * GET /cgi-bin/department/list?access_token=TOKEN&id=ID
+   */
+  async listDepartments(accessToken: string, departmentId?: number): Promise<any> {
+    const idPart = departmentId !== undefined ? `&id=${departmentId}` : '';
+    return this.get(`${WECOM_API_BASE}/department/list?access_token=${accessToken}${idPart}`);
+  }
+
+  /**
    * 获取部门成员基础列表（通讯录，需应用可见范围包含目标部门）
    * GET /cgi-bin/user/simplelist?department_id=ID&fetch_child=1
    */

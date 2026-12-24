@@ -26,7 +26,7 @@ describe('ADMIN_NAV 结构（通用底座 IA 收口）', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('1 顶级工作台 + 7 业务域，菜单项收口至 26~31 项', () => {
+  it('1 顶级工作台 + 7 业务域，菜单项收口至 26~32 项', () => {
     const topLeaves = ADMIN_NAV.filter((e) => !isNavGroup(e));
     const groups = ADMIN_NAV.filter(isNavGroup);
     expect(topLeaves.map((e) => e.key)).toEqual(['/dashboard']);
@@ -40,7 +40,27 @@ describe('ADMIN_NAV 结构（通用底座 IA 收口）', () => {
       'system',
     ]);
     expect(ADMIN_NAV_PAGES.length).toBeGreaterThanOrEqual(26);
-    expect(ADMIN_NAV_PAGES.length).toBeLessThanOrEqual(31);
+    expect(ADMIN_NAV_PAGES.length).toBeLessThanOrEqual(32);
+  });
+
+  it('初始化引导 /setup 注册在「系统设置」组首位', () => {
+    const system = ADMIN_NAV.find((e) => isNavGroup(e) && e.key === 'system');
+    expect(system && isNavGroup(system)).toBe(true);
+    if (system && isNavGroup(system)) {
+      expect(system.pages[0]?.key).toBe('/setup');
+      expect(system.pages[0]?.label).toBe('初始化引导');
+    }
+    const setupPage = ADMIN_NAV_PAGES.find((p) => p.key === '/setup');
+    expect(setupPage?.permission).toEqual([
+      'system:read',
+      'setting:base:read',
+      'setting:channel:read',
+      'setting:ai:read',
+      'setting:kf:read',
+      'setting:rules:read',
+      'llmconfig:read',
+      'employee:read',
+    ]);
   });
 
   it('组 key 与页面 key 不重名（避免 Menu 选中态串台）', () => {

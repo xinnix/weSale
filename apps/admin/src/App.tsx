@@ -10,7 +10,8 @@ import { LoginPage, SessionExpiredPage, NotFoundPage } from './modules/auth';
 import { AdminLayout } from './shared/layouts';
 import { RequirePermission } from './shared/auth';
 import { adminTheme } from './shared/theme/adminTheme';
-import { ADMIN_NAV_PAGES } from '@wesale/shared';
+import { ADMIN_NAV_COMPOSED, ADMIN_NAV_PAGES_COMPOSED } from './shared/config/adminConfig';
+import { SetupPage } from './modules/setup';
 import { AdminListPage, AdminDetailPage } from './modules/admin';
 import { RoleListPage, RoleDetailPage } from './modules/role';
 import { NotifyLogsHubPage } from './modules/notify';
@@ -67,6 +68,7 @@ import { useMessageInitializer } from './shared/hooks/useMessageInitializer';
 // ============================================
 const PAGE_ELEMENTS: Record<string, React.ReactElement> = {
   '/dashboard': <DashboardPage />,
+  '/setup': <SetupPage />,
   '/insight': <InsightBoardPage />,
   '/opsboard': <OpsBoardHubPage />,
   '/agent-chat': <AgentChatPage />,
@@ -136,14 +138,16 @@ const LEGACY_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
 ];
 
 /** 路径 → ADMIN_NAV 页面定义（用于路由守卫的权限判定） */
-const NAV_PAGE = Object.fromEntries(ADMIN_NAV_PAGES.map((p) => [p.key, p]));
+const NAV_PAGE = Object.fromEntries(ADMIN_NAV_PAGES_COMPOSED.map((p) => [p.key, p]));
 
 /** ADMIN_NAV 驱动的路由（顺序即菜单顺序） */
-const ADMIN_ROUTES = ADMIN_NAV_PAGES.filter((page) => PAGE_ELEMENTS[page.key]).map((page) => ({
-  path: page.key,
-  page,
-  element: PAGE_ELEMENTS[page.key],
-}));
+const ADMIN_ROUTES = ADMIN_NAV_PAGES_COMPOSED.filter((page) => PAGE_ELEMENTS[page.key]).map(
+  (page) => ({
+    path: page.key,
+    page,
+    element: PAGE_ELEMENTS[page.key],
+  }),
+);
 
 function App() {
   const [isReady] = useState(true);
@@ -232,7 +236,7 @@ function AppContent() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/unauthorized" element={<SessionExpiredPage />} />
-          <Route path="/" element={<AdminLayout />}>
+          <Route path="/" element={<AdminLayout nav={ADMIN_NAV_COMPOSED} />}>
             <Route index element={<Navigate to="/dashboard" replace />} />
             {ADMIN_ROUTES.map(({ path, page, element }) => (
               <Route

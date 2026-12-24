@@ -1,4 +1,4 @@
-import { Layout, Menu, Dropdown, Avatar, Button, Breadcrumb } from 'antd';
+import { Alert, Layout, Menu, Dropdown, Avatar, Button, Breadcrumb } from 'antd';
 import type { MenuProps } from 'antd';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -37,7 +37,6 @@ import {
 } from '@ant-design/icons';
 import { useState, useMemo, useEffect } from 'react';
 import {
-  ADMIN_NAV,
   DEFAULT_DISABLED_MODULES,
   canSeeNavPage,
   isNavGroup,
@@ -54,6 +53,7 @@ import { ChangePasswordModal } from '../components/ChangePasswordModal';
 import { LogoMark } from '../components/LogoMark';
 import { CommandPalette } from '../components/CommandPalette';
 import { ADMIN_BRAND_COLORS } from '../theme/adminTheme';
+import { ADMIN_NAV_COMPOSED } from '../config/adminConfig';
 import type { LooseValue } from '../../types/api';
 
 const { Header, Sider, Content } = Layout;
@@ -120,8 +120,9 @@ function resolveSubPageLabel(pathname: string, search: string, page: AdminNavLea
 /** 查找路径命中的导航节点及其所属业务域分组 */
 function findNavContext(
   selectedKey: string,
+  entries: readonly AdminNavEntry[],
 ): { group: AdminNavGroup | null; page: AdminNavLeaf } | null {
-  for (const entry of ADMIN_NAV) {
+  for (const entry of entries) {
     if (!isNavGroup(entry)) {
       if (entry.key === selectedKey) return { group: null, page: entry };
       continue;
@@ -135,6 +136,8 @@ function findNavContext(
 export interface AdminLayoutProps {
   /** 可选覆盖（单测注入用）；默认从 VITE_ENABLED_MODULES / VITE_DISABLED_MODULES 解析 */
   enabledModules?: ReadonlySet<string>;
+  /** 可选覆盖：注入组合后的导航树（默认 ADMIN_NAV_COMPOSED，底座等价 ADMIN_NAV） */
+  nav?: readonly AdminNavEntry[];
 }
 
 /**
@@ -143,9 +146,16 @@ export interface AdminLayoutProps {
  * - 深紫灰侧栏（#1A1628）+ 品牌紫选中态（#6E4BC4）+ 浅灰内容画布（#F5F6FA）；
  * - 顶栏提供动态面包屑与 ⌘K / Ctrl+K 命令面板快速跳转。
  */
-export function AdminLayout({ enabledModules: propEnabledModules }: AdminLayoutProps = {}) {
+export function AdminLayout({
+  enabledModules: propEnabledModules,
+  nav = ADMIN_NAV_COMPOSED,
+}: AdminLayoutProps = {}) {
   const navigate = useNavigate();
   const location = useLocation();
+  const navPages = useMemo(
+    () => nav.flatMap((entry) => (isNavGroup(entry) ? entry.pages : [entry])),
+    [nav],
+  );
   const { user, logout } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [profileModalVisible, setProfileModalVisible] = useState(false);
@@ -184,7 +194,7 @@ export function AdminLayout({ enabledModules: propEnabledModules }: AdminLayoutP
       label: (page as LooseValue).label,
     });
 
-    return ADMIN_NAV.flatMap((entry): NonNullable<MenuProps['items']> => {
+    return nav.flatMap((entry): NonNullable<MenuProps['items']> => {
       if (!isNavGroup(entry)) {
         return canSeeNavPage(entry, user, enabledModules) ? [buildLeaf(entry)] : [];
       }
@@ -227,17 +237,20 @@ export function AdminLayout({ enabledModules: propEnabledModules }: AdminLayoutP
         },
       ];
     });
-  }, [user, enabledModules]);
+  }, [nav, user, enabledModules]);
 
-  const menuKeys = useMemo(
-    () => ADMIN_NAV.flatMap((e) => (isNavGroup(e) ? e.pages.map((p) => p.key) : [e.key])),
-    [],
+  const menuKeys = useMemo(() => navPages.map((p) => p.key), [navPages]);
+
+  const resolvedSelectedKey = useMemo(
+    () => resolveNavSelectedKey(location.pathname, navPages),
+    [location.pathname, navPages],
   );
 
-  const resolvedSelectedKey = resolveNavSelectedKey(location.pathname);
-
   // 受控展开态：路由切换时无副作用自动合并展开当前路由所属的一级菜单分组，同时尊重用户手动折叠
-  const routeOpenKeys = useMemo(() => resolveNavOpenKeys(location.pathname), [location.pathname]);
+  const routeOpenKeys = useMemo(
+    () => resolveNavOpenKeys(location.pathname, [...nav]),
+    [location.pathname, nav],
+  );
   const [manualOpenState, setManualOpenState] = useState<{
     pathname: string;
     keys: string[];
@@ -252,7 +265,7 @@ export function AdminLayout({ enabledModules: propEnabledModules }: AdminLayoutP
 
   // 顶栏动态面包屑
   const breadcrumbItems = useMemo(() => {
-    const ctx = findNavContext(resolvedSelectedKey);
+    const ctx = findNavContext(resolvedSelectedKey, nav);
     if (!ctx) return [];
     const items: Array<{ title: React.ReactNode }> = [];
     if (ctx.group) {
@@ -280,7 +293,7 @@ export function AdminLayout({ enabledModules: propEnabledModules }: AdminLayoutP
       });
     }
     return items;
-  }, [resolvedSelectedKey, location.pathname, location.search, navigate]);
+  }, [resolvedSelectedKey, nav, location.pathname, location.search, navigate]);
 
   const userMenuItems = [
     {
@@ -312,6 +325,8 @@ export function AdminLayout({ enabledModules: propEnabledModules }: AdminLayoutP
   ];
 
   const siderWidth = collapsed ? 76 : 224;
+  const showSetupReturnBar =
+    new URLSearchParams(location.search).get('from') === 'setup' && location.pathname !== '/setup';
 
   return (
     <Layout style={{ minHeight: '100vh', background: ADMIN_BRAND_COLORS.layoutBg }}>
@@ -479,6 +494,20 @@ export function AdminLayout({ enabledModules: propEnabledModules }: AdminLayoutP
             background: ADMIN_BRAND_COLORS.layoutBg,
           }}
         >
+          {showSetupReturnBar && (
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginBottom: 12 }}
+              message="正在从初始化引导跳转处理"
+              description="完成本页操作后，可返回初始化引导查看最新进度。"
+              action={
+                <Button size="small" type="primary" onClick={() => navigate('/setup')}>
+                  返回初始化引导
+                </Button>
+              }
+            />
+          )}
           <Outlet />
         </Content>
       </Layout>
@@ -487,6 +516,7 @@ export function AdminLayout({ enabledModules: propEnabledModules }: AdminLayoutP
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         enabledModules={enabledModules}
+        navEntries={nav}
       />
 
       <ProfileModal

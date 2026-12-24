@@ -38,8 +38,8 @@ const EXPLICIT_NAV_ROUTES = ['settings'];
 
 describe('ADMIN_NAV ↔ App.tsx 路由', () => {
   it('PAGE_ELEMENTS 能被解析出来（防正则失效导致测试假绿）', () => {
-    expect(pageElementKeys.length).toBeGreaterThanOrEqual(25);
-    expect(pageElementKeys.length).toBeLessThanOrEqual(31);
+    expect(pageElementKeys.length).toBeGreaterThanOrEqual(26);
+    expect(pageElementKeys.length).toBeLessThanOrEqual(32);
   });
 
   it('每个菜单页面都有路由元素', () => {
@@ -56,6 +56,12 @@ describe('ADMIN_NAV ↔ App.tsx 路由', () => {
     expect(orphan).toEqual([]);
   });
 
+  it('初始化引导 /setup 注册在 PAGE_ELEMENTS 且路由表使用组合后的 ADMIN_NAV_PAGES', () => {
+    expect(pageElementKeys).toContain('/setup');
+    expect(appSource).toContain('ADMIN_NAV_PAGES_COMPOSED');
+    expect(appSource).toContain('ADMIN_NAV_COMPOSED');
+  });
+
   it('/settings 只由显式嵌套路由块挂载，不出现在 PAGE_ELEMENTS 中（防止重复路由声明）', () => {
     expect(pageElementKeys).not.toContain('/settings');
     const settingsRouteMatches = appSource.match(/<Route[\s\S]*?path="settings"/g) ?? [];
@@ -64,7 +70,7 @@ describe('ADMIN_NAV ↔ App.tsx 路由', () => {
 
   it('路由表由 ADMIN_NAV_PAGES 驱动且每条路由均包了 RequirePermission 守卫', () => {
     expect(appSource).toContain('ADMIN_ROUTES.map');
-    expect(appSource).toContain('ADMIN_NAV_PAGES');
+    expect(appSource).toContain('ADMIN_NAV_PAGES_COMPOSED');
     expect(appSource).toContain('<RequirePermission page={page}>');
   });
 

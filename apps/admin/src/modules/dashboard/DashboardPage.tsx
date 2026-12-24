@@ -7,6 +7,7 @@ import { useAuth } from '../../shared/auth';
 import { OrderStatusTag } from '../product/components/OrderStatusTag';
 import { TodoCard } from './TodoCard';
 import type { LooseValue } from '../../types/api';
+import { SetupProgressBanner } from '../setup';
 
 const { Text } = Typography;
 
@@ -285,6 +286,8 @@ function DashboardPage() {
           刷新
         </Button>
       </div>
+
+      <SetupProgressBanner />
 
       {canInsight && <InsightPulseCard />}
 

@@ -4,6 +4,7 @@ import { EnterOutlined, SearchOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { ADMIN_BRAND_COLORS } from '../theme/adminTheme';
+import type { AdminNavEntry } from '@wesale/shared';
 import {
   buildCommandPaletteEntries,
   filterCommandPaletteEntries,
@@ -14,13 +15,15 @@ export interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
   enabledModules?: ReadonlySet<string>;
+  /** 可选覆盖：注入组合后的导航树（缺省使用 shared ADMIN_NAV） */
+  navEntries?: readonly AdminNavEntry[];
 }
 
 /**
  * ⌘K / Ctrl+K 快速跳转命令面板：
  * 按中文菜单名、子 Tab 名、路径关键词模糊搜索当前用户可见的全部页面与子 Tab，回车直达。
  */
-export function CommandPalette({ open, onClose, enabledModules }: CommandPaletteProps) {
+export function CommandPalette({ open, onClose, enabledModules, navEntries }: CommandPaletteProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const inputRef = useRef<InputRef>(null);
@@ -28,8 +31,8 @@ export function CommandPalette({ open, onClose, enabledModules }: CommandPalette
   const [activeIndex, setActiveIndex] = useState(0);
 
   const allEntries = useMemo(
-    () => buildCommandPaletteEntries(user, enabledModules),
-    [user, enabledModules],
+    () => buildCommandPaletteEntries(user, enabledModules, navEntries),
+    [user, enabledModules, navEntries],
   );
 
   const filtered = useMemo(

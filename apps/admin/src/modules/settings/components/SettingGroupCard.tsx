@@ -12,6 +12,7 @@ import {
   Select,
   Space,
   Switch,
+  Tag,
   Typography,
 } from 'antd';
 import { LinkOutlined, ReloadOutlined, SaveOutlined } from '@ant-design/icons';
@@ -29,10 +30,17 @@ interface SettingGroupCardProps {
   sections?: SettingSection[];
   /** 可选：字段之后、保存按钮之前的附加内容（如回调 URL 复制块） */
   extraContent?: ReactNode;
+  /** 只读模式（如初始化引导页无更新权限或步骤锁定时）：禁止编辑与保存 */
+  readOnly?: boolean;
 }
 
 /** 单个配置分组的卡片：字段渲染 + 分组级保存。数据与编辑状态来自 SettingsLayout 上下文 */
-export const SettingGroupCard = ({ group, sections, extraContent }: SettingGroupCardProps) => {
+export const SettingGroupCard = ({
+  group,
+  sections,
+  extraContent,
+  readOnly = false,
+}: SettingGroupCardProps) => {
   const { edits, setEdit, saveGroup, savingGroup, reload, clearSetting, publicOrigin } =
     useSettings();
   const { message } = AntApp.useApp();
@@ -143,6 +151,7 @@ export const SettingGroupCard = ({ group, sections, extraContent }: SettingGroup
       value: displayValue(f),
       onChange: (e) => setEdit(f.key, e.target.value),
       placeholder: f.isSecret ? secretPlaceholder(f) : (f.placeholder ?? ''),
+      disabled: readOnly,
     };
     if (f.options?.length) {
       return (
@@ -152,6 +161,7 @@ export const SettingGroupCard = ({ group, sections, extraContent }: SettingGroup
           options={f.options}
           placeholder={f.placeholder ?? '请选择'}
           allowClear
+          disabled={readOnly}
         />
       );
     }
@@ -167,7 +177,11 @@ export const SettingGroupCard = ({ group, sections, extraContent }: SettingGroup
       const untouched = edits[f.key] === undefined && !f.isSet;
       return (
         <Space size={8}>
-          <Switch checked={checked} onChange={(v) => setEdit(f.key, v ? 'true' : 'false')} />
+          <Switch
+            checked={checked}
+            disabled={readOnly}
+            onChange={(v) => setEdit(f.key, v ? 'true' : 'false')}
+          />
           <Typography.Text type={untouched ? 'secondary' : undefined} style={{ fontSize: 12 }}>
             {untouched
               ? `未设置（默认${checked ? '开启' : '关闭'}）`
@@ -184,6 +198,7 @@ export const SettingGroupCard = ({ group, sections, extraContent }: SettingGroup
           stringMode
           style={{ width: '100%' }}
           value={displayValue(f)}
+          disabled={readOnly}
           onChange={(v) => setEdit(f.key, v ?? '')}
           placeholder={f.placeholder ?? (f.defaultValue ? `默认 ${f.defaultValue}` : '请输入数值')}
         />
@@ -205,7 +220,7 @@ export const SettingGroupCard = ({ group, sections, extraContent }: SettingGroup
           <Space size={4} align="baseline">
             <Typography.Text strong={f.isSecret}>{f.label}</Typography.Text>
             {renderSourceBadge(f)}
-            {f.inherit && f.selfSet === true && (
+            {!readOnly && f.inherit && f.selfSet === true && (
               <Popconfirm
                 title={`恢复继承「${f.inherit.fromLabel}」？`}
                 description="删除本项已配置的值，改用继承目标的生效值（原值不可恢复）。"
@@ -230,7 +245,7 @@ export const SettingGroupCard = ({ group, sections, extraContent }: SettingGroup
                   ? '——修改本项仅影响未绑定场景；也可一键拉平后到「AI 与自动化 → Agent 配置」页做个别覆盖'
                   : '，修改本项对全部对话场景即时生效'}
               </Typography.Text>
-              {canBatchBind && f.sceneBinding.bound > 0 && (
+              {!readOnly && canBatchBind && f.sceneBinding.bound > 0 && (
                 <Popconfirm
                   title="全量跟随默认？"
                   description={`将清除 ${f.sceneBinding.bound} 个场景的单独绑定，统一跟随「对话默认接入」。可逆：之后可在 Agent 配置页逐场景重新绑定。`}
@@ -288,6 +303,11 @@ export const SettingGroupCard = ({ group, sections, extraContent }: SettingGroup
               >
                 已配置 {configured}/{total}
               </Typography.Text>
+              {readOnly && (
+                <Tag style={{ marginLeft: 8, marginInlineEnd: 0 }} color="default">
+                  只读
+                </Tag>
+              )}
             </span>
           }
         />
@@ -341,34 +361,36 @@ export const SettingGroupCard = ({ group, sections, extraContent }: SettingGroup
 
       {extraContent ?? <CallbackUrlBox group={group.key} apiOrigin={publicOrigin} />}
 
-      <div style={{ marginTop: 16, textAlign: 'right' }}>
-        <Popconfirm
-          title={`确认保存「${group.label}」？`}
-          description={
-            <div style={{ maxWidth: 320 }}>
-              <div>
-                本次将修改 {changedFields.length} 项，保存后即时生效；敏感项留空不会被修改。
+      {!readOnly && (
+        <div style={{ marginTop: 16, textAlign: 'right' }}>
+          <Popconfirm
+            title={`确认保存「${group.label}」？`}
+            description={
+              <div style={{ maxWidth: 320 }}>
+                <div>
+                  本次将修改 {changedFields.length} 项，保存后即时生效；敏感项留空不会被修改。
+                </div>
+                <div style={{ marginTop: 6, fontSize: 12, color: '#666' }}>
+                  {changedFields.map((f) => (
+                    <div key={f.key}>· {f.label}</div>
+                  ))}
+                </div>
               </div>
-              <div style={{ marginTop: 6, fontSize: 12, color: '#666' }}>
-                {changedFields.map((f) => (
-                  <div key={f.key}>· {f.label}</div>
-                ))}
-              </div>
-            </div>
-          }
-          onConfirm={() => saveGroup(group.key)}
-          disabled={!dirty}
-        >
-          <Button
-            type="primary"
-            icon={<SaveOutlined />}
-            loading={savingGroup === group.key}
+            }
+            onConfirm={() => saveGroup(group.key)}
             disabled={!dirty}
           >
-            保存{dirty ? '（有改动）' : ''}
-          </Button>
-        </Popconfirm>
-      </div>
+            <Button
+              type="primary"
+              icon={<SaveOutlined />}
+              loading={savingGroup === group.key}
+              disabled={!dirty}
+            >
+              保存{dirty ? '（有改动）' : ''}
+            </Button>
+          </Popconfirm>
+        </div>
+      )}
     </Card>
   );
 };
