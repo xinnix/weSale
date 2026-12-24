@@ -88,6 +88,47 @@ describe('AdminLayout 壳层升级', () => {
     expect(screen.getByText('AI 参数与模型接入')).toBeInTheDocument();
   });
 
+  it('支持注入组合后的 nav 覆盖菜单；带 from=setup 时显示返回初始化引导条', () => {
+    renderWithProviders(
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <AdminLayout
+              enabledModules={parseEnabledModules()}
+              nav={[
+                { key: '/dashboard', label: '工作台', icon: 'DashboardOutlined', permission: null },
+                {
+                  key: 'custom',
+                  label: '行业扩展',
+                  icon: 'RocketOutlined',
+                  pages: [
+                    {
+                      key: '/custom-page',
+                      label: '行业专属页',
+                      icon: 'RocketOutlined',
+                      permission: null,
+                    },
+                  ],
+                },
+              ]}
+            />
+          }
+        >
+          <Route path="custom-page" element={<div>行业页内容</div>} />
+        </Route>
+      </Routes>,
+      { route: '/custom-page?from=setup' },
+    );
+
+    expect(screen.getAllByText('行业扩展').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('行业专属页').length).toBeGreaterThan(0);
+    expect(screen.getByText('正在从初始化引导跳转处理')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '返回初始化引导' })).toBeInTheDocument();
+    // 注入的 nav 生效后不再出现未注入的默认菜单项
+    expect(screen.queryByText('经营分析')).not.toBeInTheDocument();
+  });
+
   it('按 ⌘K 打开快速跳转命令面板', () => {
     renderWithProviders(
       <Routes>

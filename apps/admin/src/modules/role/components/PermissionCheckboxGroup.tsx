@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Checkbox, Space, Spin, Alert, Collapse, Tag, Typography } from 'antd';
-import { GRANT_GROUPS, type GrantGroupDef, type GrantResourceDef } from '@wesale/shared';
+import type { GrantGroupDef, GrantResourceDef } from '@wesale/shared';
+import { ADMIN_GRANT_GROUPS_COMPOSED } from '../../../shared/config/adminConfig';
 import { getTrpcClient } from '../../../shared/trpc/trpcClient';
 import type { LooseValue } from '../../../types/api';
 
@@ -9,6 +10,8 @@ const trpcClient = getTrpcClient();
 interface PermissionCheckboxGroupProps {
   selectedIds: string[];
   onChange: (ids: string[]) => void;
+  /** 可选覆盖：注入组合后的权限分组（默认 ADMIN_GRANT_GROUPS_COMPOSED，底座等价 GRANT_GROUPS） */
+  grantGroups?: readonly GrantGroupDef[];
 }
 
 interface Permission {
@@ -33,6 +36,7 @@ interface Permission {
 export const PermissionCheckboxGroup = ({
   selectedIds,
   onChange,
+  grantGroups = ADMIN_GRANT_GROUPS_COMPOSED,
 }: PermissionCheckboxGroupProps) => {
   const [dbPermissions, setDbPermissions] = useState<Permission[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,7 +68,7 @@ export const PermissionCheckboxGroup = ({
   /** DB 里存在但 GRANT_GROUPS 未登记的权限（迁移期兜底展示，避免老角色「丢权」不自知） */
   const unlisted = useMemo(() => {
     const listed = new Set(
-      GRANT_GROUPS.flatMap((g) =>
+      grantGroups.flatMap((g) =>
         g.resources.flatMap((r) => r.actions.map((a) => `${r.resource}:${a.action}`)),
       ),
     );
@@ -72,7 +76,7 @@ export const PermissionCheckboxGroup = ({
       .map((p) => `${p.resource}:${p.action}`)
       .filter((key) => !listed.has(key))
       .sort();
-  }, [dbPermissions]);
+  }, [dbPermissions, grantGroups]);
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
@@ -170,7 +174,7 @@ export const PermissionCheckboxGroup = ({
     );
   };
 
-  const collapseItems = GRANT_GROUPS.map((group) => {
+  const collapseItems = grantGroups.map((group) => {
     const state = groupState(group);
     const checkedCount = state.ids.filter((id) => selectedSet.has(id)).length;
 
@@ -203,7 +207,7 @@ export const PermissionCheckboxGroup = ({
         style={{ marginBottom: 12 }}
         message="勾选「资源」即授予该资源的全部动作；需要更细粒度（如只让发货、不能退款）请展开勾单个动作。"
       />
-      <Collapse defaultActiveKey={GRANT_GROUPS.map((g) => g.key)} items={collapseItems} ghost />
+      <Collapse defaultActiveKey={grantGroups.map((g) => g.key)} items={collapseItems} ghost />
 
       {unlisted.length > 0 && (
         <Alert

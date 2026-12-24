@@ -1,13 +1,30 @@
-import { SETTING_GROUPS } from '@wesale/shared';
+import { TRPCError } from '@trpc/server';
+import {
+  SETTING_GROUPS,
+  SetupConfirmStepInputSchema,
+  SetupRunProbeInputSchema,
+  applySetupConfirmAction,
+} from '@wesale/shared';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { isLocalLlmEndpoint, llmEndpointHost } from '../../../shared/utils/llm-endpoint';
 import {
   permissionProcedure,
+  protectedProcedure,
   getSettingsService,
   getRedisService,
   getWechatService,
+  getWecomApiService,
   router,
 } from '../../../trpc/trpc';
+import { readSetupState, writeSetupState } from '../setup-state.util';
+import {
+  evaluateSetupStatus,
+  getMergedSetupEvaluators,
+  loadSetupSnapshot,
+} from '../setup-status.util';
+import { getSetupWizard } from '../setup-extensions';
+import { getCachedSetupProbes, getMergedSetupProbeHandlers, runSetupProbes } from '../setup-probes';
+import type { SetupProbeDeps } from '../setup.types';
 
 /** 接入指向本机回环地址时的运维警示（仅 API 与模型同机部署时可达，跨机必 fetch failed） */
 const localHint = (apiUrl: string) =>
@@ -65,7 +82,127 @@ export const systemRouter = router({
       checks,
     };
   }),
+
+  // ─── 系统初始化引导（Setup Wizard）────────────────────────────────
+  // 业务完成态 100% 实时派生（读 SystemSetting / 关键表行数 / 就绪态），不落库；
+  // 仅 UX 确认/跳过态存 SystemSetting 单条 JSON key（SETUP_WIZARD_STATE），零新表零迁移。
+
+  /**
+   * 被动引导状态：毫秒级、绝不外呼外部服务。
+   * 探针缓存命中仅作诊断展示（probe_failed 覆盖），不主动刷新。
+   */
+  setupStatus: protectedProcedure.query(async ({ ctx }) => {
+    assertSetupAccess(ctx.user);
+    const settings = getSettingsService();
+    const state = readSetupState(settings);
+    const val = (key: string) => (settings.get(key) ?? '').trim();
+    const snapshot = await loadSetupSnapshot({
+      prisma: ctx.prisma,
+      val,
+      pingRedis: () => getRedisService().ping(),
+    });
+    const settingsVersion = settings.getVersion();
+    const probes = getCachedSetupProbes(settingsVersion);
+    return evaluateSetupStatus({
+      snapshot,
+      val,
+      state,
+      probes,
+      settingsVersion,
+      wizard: getSetupWizard(),
+      evaluators: getMergedSetupEvaluators(),
+      user: ctx.user,
+    });
+  }),
+
+  /**
+   * 主动外呼探针：仅在用户显式点击时执行（小程序 token、企微 gettoken+部门数、
+   * 支付私钥解析、LLM 模型列表与最小对话）；结果带短缓存。
+   */
+  runSetupProbe: protectedProcedure
+    .input(SetupRunProbeInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      assertSetupAccess(ctx.user);
+      const wizard = getSetupWizard();
+      const def = wizard.getStep(input.stepKey);
+      if (!def) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: `未知初始化步骤: ${input.stepKey}` });
+      }
+      const definedProbes = def.probes ?? [];
+      if (definedProbes.length === 0) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: `步骤 ${def.key} 没有可执行的探针` });
+      }
+      if (input.probeKey && !definedProbes.includes(input.probeKey)) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: `探针 ${input.probeKey} 不属于步骤 ${def.key}`,
+        });
+      }
+      const settings = getSettingsService();
+      const deps: SetupProbeDeps = {
+        prisma: ctx.prisma,
+        settings,
+        wechat: getWechatService() as unknown as SetupProbeDeps['wechat'],
+        wecomApi: getWecomApiService() as unknown as SetupProbeDeps['wecomApi'],
+      };
+      const results = await runSetupProbes({
+        stepDef: def,
+        probeKeys: input.probeKey ? [input.probeKey] : undefined,
+        deps,
+        handlers: getMergedSetupProbeHandlers(),
+        wizard,
+      });
+      return {
+        stepKey: def.key,
+        settingsVersion: settings.getVersion(),
+        results,
+      };
+    }),
+
+  /** 写入引导 UX 态：人工确认 / 跳过 / 取消跳过 / 标记全部完成 */
+  confirmSetupStep: protectedProcedure
+    .input(SetupConfirmStepInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      assertSetupAccess(ctx.user);
+      const settings = getSettingsService();
+      const state = readSetupState(settings);
+      if (input.action !== 'complete') {
+        const def = getSetupWizard().getStep(input.stepKey ?? '');
+        if (!def) {
+          throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: `未知初始化步骤: ${input.stepKey ?? ''}`,
+          });
+        }
+        if (input.action === 'confirm_manual' && !def.manual) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: `步骤 ${def.key} 不是人工确认步骤` });
+        }
+        if (input.action === 'skip' && !def.skippable) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: `步骤 ${def.key} 不可跳过` });
+        }
+      }
+      const next = applySetupConfirmAction(state, input.action, {
+        stepKey: input.stepKey,
+        userId: ctx.user?.id ?? null,
+      });
+      await writeSetupState(ctx.prisma, settings, next);
+      return { success: true as const, state: next };
+    }),
 });
+
+function assertSetupAccess(user: unknown): void {
+  if (
+    getSetupWizard().canAccess(
+      user as Parameters<ReturnType<typeof getSetupWizard>['canAccess']>[0],
+    )
+  ) {
+    return;
+  }
+  throw new TRPCError({
+    code: 'FORBIDDEN',
+    message: '缺少初始化引导访问权限（需超级管理员或系统/配置相关只读权限）',
+  });
+}
 
 async function checkDatabase(prisma: PrismaService) {
   try {

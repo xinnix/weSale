@@ -22,6 +22,8 @@
  *   - API 启动期用数据库 permissions 表做双向校验（见 AdminNavConsistencyService）。
  */
 
+import { SETUP_ACCESS_PERMISSIONS } from './setup-wizard.js';
+
 /** 底座内置的可选模块开关枚举（如故 weSale 默认全开，可按实例裁剪） */
 export const ADMIN_MODULE_KEYS = [
   'pos',
@@ -451,6 +453,13 @@ export const ADMIN_NAV: AdminNavEntry[] = [
     label: '系统设置',
     icon: 'SettingOutlined',
     pages: [
+      {
+        key: '/setup',
+        label: '初始化引导',
+        icon: 'RocketOutlined',
+        // 任一初始化相关只读权限或超管即可进入；步骤/阶段/字段按权限裁剪
+        permission: [...SETUP_ACCESS_PERMISSIONS],
+      },
       {
         key: '/settings',
         label: '平台参数',
