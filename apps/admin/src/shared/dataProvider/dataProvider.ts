@@ -4,12 +4,13 @@ import { App } from 'antd';
 import { getTrpcClient } from '../trpc/trpcClient';
 import type { LooseValue } from '../../types/api';
 
-// Create QueryClient for React Query
+// Create singleton QueryClient shared by App, Refine and mutationCallbacks
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false,
       retry: 1,
+      staleTime: 5 * 60 * 1000, // 5 minutes
     },
   },
 });

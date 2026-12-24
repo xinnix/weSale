@@ -25,6 +25,7 @@ import {
   YAxis,
 } from 'recharts';
 import { getTrpcClient } from '../../../shared/trpc/trpcClient';
+import { useIsEmbedded } from '../../../shared/components';
 import type { LooseValue } from '../../../types/api';
 
 const { Title, Text, Paragraph } = Typography;
@@ -74,6 +75,7 @@ interface SendEventRecord {
  * - 卡片（产品/兑换卡）只有发送路径，cardSent 只看量不展示比率（动作口径下恒 100%，属口径陷阱）。
  */
 export function CopilotAnalyticsPage() {
+  const embedded = useIsEmbedded();
   const [days, setDays] = useState<RangeDay>(30);
   const trpc = getTrpcClient() as LooseValue;
 
@@ -106,10 +108,12 @@ export function CopilotAnalyticsPage() {
   const activeMembers = report.data?.byMember?.length ?? 0;
 
   return (
-    <div style={{ padding: 24 }}>
-      <Title level={4} style={{ margin: 0, marginBottom: 8 }}>
-        采纳率报表
-      </Title>
+    <div style={{ padding: embedded ? 0 : 24 }}>
+      {!embedded && (
+        <Title level={4} style={{ margin: 0, marginBottom: 8 }}>
+          采纳率报表
+        </Title>
+      )}
       <Text type="secondary">
         口径说明：话术采纳率（北极星）=（AI 话术 + 任务跟进的发送）/ 两者动作总数，目标 ≥40%；
         精确采纳率（观察口径，未切北极星）= 话术发送 / 话术生成数（2026-11-02

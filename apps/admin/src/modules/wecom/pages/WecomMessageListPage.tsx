@@ -1,8 +1,8 @@
 import { useTable } from '@refinedev/core';
-import { List } from '@refinedev/antd';
-import { Table, Card, Row, Col, Tag, Input, Modal } from 'antd';
+import { Table, Card, Tag, Input, Modal } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { useState } from 'react';
+import { PageHeader, useIsEmbedded } from '../../../shared/components';
 import type { LooseValue } from '../../../types/api';
 
 interface WecomMessage {
@@ -18,6 +18,7 @@ interface WecomMessage {
 }
 
 export const WecomMessageListPage = () => {
+  const embedded = useIsEmbedded();
   const [searchText, setSearchText] = useState('');
   const [contentModal, setContentModal] = useState<{ open: boolean; content: string }>({
     open: false,
@@ -109,64 +110,66 @@ export const WecomMessageListPage = () => {
     },
   ];
 
+  const mainContent = (
+    <>
+      <Input
+        placeholder="搜索发送者或内容"
+        prefix={<SearchOutlined />}
+        value={searchText}
+        onChange={(e) => setSearchText(e.target.value)}
+        style={{ width: 300, marginBottom: 16 }}
+        allowClear
+      />
+
+      <Table
+        columns={columns}
+        rowKey="id"
+        dataSource={result?.data || []}
+        loading={tableQuery.isLoading}
+        pagination={{
+          current: currentPage,
+          pageSize,
+          total: result?.total || 0,
+          onChange: (page, size) => {
+            setCurrentPage(page);
+            setPageSize(size);
+          },
+          showSizeChanger: true,
+          showTotal: (total) => `共 ${total} 条`,
+        }}
+      />
+
+      <Modal
+        title="消息详情"
+        open={contentModal.open}
+        onCancel={() => setContentModal({ open: false, content: '' })}
+        footer={null}
+        width={600}
+      >
+        <pre
+          style={{
+            whiteSpace: 'pre-wrap',
+            wordBreak: 'break-all',
+            maxHeight: 400,
+            overflow: 'auto',
+          }}
+        >
+          {contentModal.content}
+        </pre>
+      </Modal>
+    </>
+  );
+
+  if (embedded) {
+    return <div>{mainContent}</div>;
+  }
+
   return (
-    <div style={{ padding: '24px' }}>
-      <List>
-        <Card>
-          <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
-            <Col>
-              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 'bold' }}>消息记录</h1>
-              <div style={{ fontSize: 14, color: '#999', marginTop: 8 }}>企业微信收发消息日志</div>
-            </Col>
-          </Row>
-
-          <Input
-            placeholder="搜索发送者或内容"
-            prefix={<SearchOutlined />}
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            style={{ width: 300, marginBottom: 16 }}
-            allowClear
-          />
-
-          <Table
-            columns={columns}
-            rowKey="id"
-            dataSource={result?.data || []}
-            loading={tableQuery.isLoading}
-            pagination={{
-              current: currentPage,
-              pageSize,
-              total: result?.total || 0,
-              onChange: (page, size) => {
-                setCurrentPage(page);
-                setPageSize(size);
-              },
-              showSizeChanger: true,
-              showTotal: (total) => `共 ${total} 条`,
-            }}
-          />
-
-          <Modal
-            title="消息详情"
-            open={contentModal.open}
-            onCancel={() => setContentModal({ open: false, content: '' })}
-            footer={null}
-            width={600}
-          >
-            <pre
-              style={{
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-all',
-                maxHeight: 400,
-                overflow: 'auto',
-              }}
-            >
-              {contentModal.content}
-            </pre>
-          </Modal>
-        </Card>
-      </List>
+    <div>
+      <PageHeader title="消息记录" subtitle="企业微信收发消息日志" />
+      <Card variant="borderless" style={{ boxShadow: '0 1px 2px rgba(26, 22, 40, 0.04)' }}>
+        {mainContent}
+      </Card>
     </div>
   );
 };

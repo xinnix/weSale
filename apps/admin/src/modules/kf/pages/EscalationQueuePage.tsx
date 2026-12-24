@@ -3,6 +3,7 @@ import { List } from '@refinedev/antd';
 import { Card, Table, Tag, Typography } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { getTrpcClient } from '../../../shared/trpc/trpcClient';
+import { useIsEmbedded } from '../../../shared/components';
 import { KfServiceStateTag } from '../components/SessionStateTag';
 import type { LooseValue } from '../../../types/api';
 
@@ -38,6 +39,7 @@ const formatWaiting = (minutes: number | null): string => {
  */
 export const EscalationQueuePage = () => {
   const navigate = useNavigate();
+  const embedded = useIsEmbedded();
   const trpc = getTrpcClient() as LooseValue;
 
   const query = useQuery({
@@ -120,10 +122,15 @@ export const EscalationQueuePage = () => {
   ];
 
   return (
-    <div style={{ padding: '24px' }}>
+    <div style={{ padding: embedded ? 0 : 24 }}>
       <List>
-        <Card>
-          <h1 style={{ margin: '0 0 16px 0', fontSize: 24, fontWeight: 'bold' }}>待接入队列</h1>
+        <Card
+          variant={embedded ? 'borderless' : 'outlined'}
+          styles={embedded ? { body: { padding: 0 } } : undefined}
+        >
+          {!embedded && (
+            <h1 style={{ margin: '0 0 16px 0', fontSize: 20, fontWeight: 600 }}>待接入队列</h1>
+          )}
           <Typography.Text type="secondary">
             {threshold === null
               ? '回收已关闭（KF_HUMAN_IDLE_RECLAIM_MINUTES 未配置或 <=0），不会自动回收排队会话'

@@ -70,7 +70,13 @@ export interface StandardListPageProps<T = Record<string, unknown>> {
 
   // 可选配置
   formComponent?: React.ComponentType<FormProps>; // 创建/编辑表单组件
-  formWidth?: number; // Modal 宽度（默认600）
+  /** 表单容器形态：长表单（≥6 字段）推荐 'drawer'（右侧宽抽屉 640–720px），轻量表单保持 'modal' */
+  formLayoutMode?: 'modal' | 'drawer';
+  formWidth?: number; // Modal/Drawer 宽度（modal 默认 600，drawer 默认 640）
+  /** 页头副标题（standalone 模式） */
+  headerSubtitle?: ReactNode;
+  /** 页头徽标（standalone 在页头标题旁展示，embedded 在顶部操作行左侧展示） */
+  headerBadge?: ReactNode;
 
   // 搜索/筛选配置
   searchFields?: SearchFieldConfig[]; // 搜索字段配置
@@ -98,8 +104,17 @@ export interface StandardListPageProps<T = Record<string, unknown>> {
   /** 在 renderRowActions 之外保留内置的「编辑/删除」按钮（默认关闭，保持旧行为） */
   showDefaultRowActions?: boolean;
 
+  /** 按行隐藏内置「删除」按钮（如系统保留数据不可删除） */
+  hideDeleteRow?: (record: T) => boolean;
+
   /** 深链：URL ?param=value 命中行同名字段时自动打开该行编辑 Modal（如 scene=kf_intent 直达调优），打开后清参数防重开 */
   autoOpenEditParam?: string;
+
+  /** 作为 Tab 子页嵌入时开启：去掉外层 Card 与重复大标题，仅保留紧凑操作条 */
+  embedded?: boolean;
+
+  /** 是否启用左侧行多选复选框与批量删除（默认 false，避免无批量操作/只读列表出现无用 checkbox） */
+  enableBatchDelete?: boolean;
 }
 
 /**
@@ -108,4 +123,5 @@ export interface StandardListPageProps<T = Record<string, unknown>> {
 export interface FormProps {
   form: FormInstance; // Antd Form 实例
   isEdit: boolean; // 编辑模式
+  layoutMode?: 'modal' | 'drawer'; // 容器形态
 }
