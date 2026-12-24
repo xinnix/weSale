@@ -12,15 +12,13 @@ export class MarketingStrategyService extends BaseService<'marketingStrategy'> {
     super(prisma, 'marketingStrategy');
   }
 
-  /** 引擎热查询：某事件类型命中的全部启用策略。
-   * 被活码绑定的策略（welcomeLiveCodes 非空）由欢迎流程同步执行（F8 欢迎福利），引擎跳过防双发。 */
+  /** 引擎热查询：某事件类型命中的全部启用策略（纯事件驱动；欢迎福利已脱离策略体系） */
   listEnabledByEventType(eventType: string) {
     return this.prisma.marketingStrategy.findMany({
       where: {
         status: 'ENABLED',
         deletedAt: null,
         triggerEventType: eventType,
-        welcomeLiveCodes: { none: {} },
       },
       orderBy: { createdAt: 'asc' },
     });

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { MarketingEngineService } from './marketing-engine.service';
+import { WELCOME_DEFAULT_CARD_KEY } from '../../wecom/services/welcome-benefit.service';
 
 const EVENT = { id: 'evt1', type: 'lifecycle.friend_added', contactId: 'c1', userId: null } as any;
 
@@ -15,6 +16,7 @@ const COUPON_STRATEGY = {
 
 function buildDeps(overrides: Record<string, any> = {}) {
   const prisma = {
+    liveCode: { findMany: vi.fn().mockResolvedValue(overrides.welcomeLiveCodes ?? []) },
     marketingRun: {
       count: vi.fn().mockResolvedValue(0),
       create: vi.fn().mockResolvedValue({ id: 'r1' }),
@@ -23,7 +25,12 @@ function buildDeps(overrides: Record<string, any> = {}) {
     couponTemplate: { findFirst: vi.fn().mockResolvedValue({ id: 'tpl1' }) },
     contact: { findFirst: vi.fn().mockResolvedValue(null) },
   };
-  const settings = { get: vi.fn(() => 'true') };
+  const settings = {
+    get: vi.fn((key: string) => {
+      if (key === WELCOME_DEFAULT_CARD_KEY) return overrides.welcomeDefaultCard ?? null;
+      return 'true';
+    }),
+  };
   const pointsService = {};
   const strategyService = {
     listEnabledByEventType: vi.fn().mockResolvedValue(overrides.strategies ?? [COUPON_STRATEGY]),
@@ -43,6 +50,59 @@ function buildSvc(deps: ReturnType<typeof buildDeps>) {
     deps.decisionService as any,
   );
 }
+
+describe('MarketingEngineService 加好友 × 券策略竞合防线', () => {
+  const GLOBAL_COUPON = JSON.stringify({ kind: 'COUPON', couponTemplateId: 'tpl1' });
+
+  it('全局默认券卡启用 → friend_added 券建议落 SKIPPED（防双份券），不进决策', async () => {
+    const deps = buildDeps({ welcomeDefaultCard: GLOBAL_COUPON });
+    await buildSvc(deps).onEventReceived(EVENT);
+    expect(deps.decisionService.decide).not.toHaveBeenCalled();
+    expect(deps.prisma.marketingRun.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          strategyId: 's1',
+          status: 'SKIPPED',
+          decision: expect.objectContaining({
+            skipReason: '全局默认欢迎福利启用中，引擎建议停发防双份券',
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('启用活码覆盖券卡 → friend_added 券建议同样落 SKIPPED', async () => {
+    const deps = buildDeps({
+      welcomeDefaultCard: null,
+      welcomeLiveCodes: [{ welcomeCard: { kind: 'COUPON', couponTemplateId: 'tpl1' } }],
+    });
+    await buildSvc(deps).onEventReceived(EVENT);
+    expect(deps.decisionService.decide).not.toHaveBeenCalled();
+    expect(deps.prisma.marketingRun.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'SKIPPED' }),
+      }),
+    );
+  });
+
+  it('全局默认与活码均无券卡路径 → 正常建 run 进决策（建议行照常产出）', async () => {
+    const deps = buildDeps({ welcomeDefaultCard: null });
+    await buildSvc(deps).onEventReceived(EVENT);
+    expect(deps.decisionService.decide).toHaveBeenCalledTimes(1);
+    expect(deps.prisma.marketingRun.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'SUGGESTED' }),
+      }),
+    );
+  });
+
+  it('非加好友事件不受竞合防线影响（同一券策略在其他事件照常决策）', async () => {
+    const deps = buildDeps({ welcomeDefaultCard: GLOBAL_COUPON });
+    await buildSvc(deps).onEventReceived({ ...EVENT, type: 'trade.order_paid' } as any);
+    expect(deps.prisma.liveCode.findMany).not.toHaveBeenCalled();
+    expect(deps.decisionService.decide).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('MarketingEngineService 主体解析', () => {
   let deps: ReturnType<typeof buildDeps>;

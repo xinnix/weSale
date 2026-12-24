@@ -213,6 +213,12 @@ export const ADMIN_NAV: AdminNavEntry[] = [
         permission: 'livecode:read',
       },
       {
+        key: '/welcome-settings',
+        label: '加好友欢迎语',
+        icon: 'MessageOutlined',
+        permission: 'livecode:read',
+      },
+      {
         key: '/qr-material',
         label: '小程序物料',
         icon: 'TagOutlined',

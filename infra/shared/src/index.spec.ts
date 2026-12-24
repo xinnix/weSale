@@ -194,14 +194,6 @@ describe('LiveCode Schemas', () => {
       expect(result.autoTags).toEqual([{ name: '来自门店', tagId: 'etTAG1' }]);
     });
 
-    it('accepts welcomeStrategyId (nullable)', () => {
-      expect(
-        CreateLiveCodeSchema.parse({ name: '618 包裹卡', welcomeStrategyId: 'tpl1' })
-          .welcomeStrategyId,
-      ).toBe('tpl1');
-      expect(UpdateLiveCodeSchema.parse({ welcomeStrategyId: null }).welcomeStrategyId).toBeNull();
-    });
-
     it('rejects name over 50 chars', () => {
       expect(() => CreateLiveCodeSchema.parse({ name: 'x'.repeat(51) })).toThrow();
     });
@@ -215,16 +207,19 @@ describe('LiveCode Schemas', () => {
   });
 
   describe('WelcomeCardConfigSchema / parseWelcomeCardConfig', () => {
-    it('三种卡型均合法（NONE/COUPON/PRODUCT）', () => {
+    it('三种卡型均合法（NONE/COUPON/PRODUCT，COUPON 需带 couponTemplateId）', () => {
       expect(WelcomeCardConfigSchema.safeParse({ kind: 'NONE' }).success).toBe(true);
-      expect(WelcomeCardConfigSchema.safeParse({ kind: 'COUPON' }).success).toBe(true);
+      expect(
+        WelcomeCardConfigSchema.safeParse({ kind: 'COUPON', couponTemplateId: 'tpl1' }).success,
+      ).toBe(true);
       expect(WelcomeCardConfigSchema.safeParse({ kind: 'PRODUCT', productId: 'p1' }).success).toBe(
         true,
       );
     });
 
-    it('PRODUCT 缺 productId 拒绝；未知卡型拒绝', () => {
+    it('PRODUCT 缺 productId 拒绝；COUPON 缺 couponTemplateId 拒绝；未知卡型拒绝', () => {
       expect(WelcomeCardConfigSchema.safeParse({ kind: 'PRODUCT' }).success).toBe(false);
+      expect(WelcomeCardConfigSchema.safeParse({ kind: 'COUPON' }).success).toBe(false);
       expect(WelcomeCardConfigSchema.safeParse({ kind: 'SKIN' }).success).toBe(false);
     });
 
@@ -236,7 +231,10 @@ describe('LiveCode Schemas', () => {
     });
 
     it('parseWelcomeCardConfig：JSON 串解析 / JSON 列值直传 / null 与坏值一律 null', () => {
-      expect(parseWelcomeCardConfig('{"kind":"COUPON"}')).toEqual({ kind: 'COUPON' });
+      expect(parseWelcomeCardConfig('{"kind":"COUPON","couponTemplateId":"tpl1"}')).toEqual({
+        kind: 'COUPON',
+        couponTemplateId: 'tpl1',
+      });
       expect(parseWelcomeCardConfig({ kind: 'PRODUCT', productId: 'p1' })).toEqual({
         kind: 'PRODUCT',
         productId: 'p1',
@@ -244,8 +242,9 @@ describe('LiveCode Schemas', () => {
       expect(parseWelcomeCardConfig(null)).toBeNull();
       expect(parseWelcomeCardConfig('')).toBeNull();
       expect(parseWelcomeCardConfig('not-json')).toBeNull();
-      // 坏值（未知卡型）按未配置处理，不抛错
+      // 坏值（未知卡型 / COUPON 缺券模板）按未配置处理，不抛错
       expect(parseWelcomeCardConfig({ kind: 'WAT' })).toBeNull();
+      expect(parseWelcomeCardConfig({ kind: 'COUPON' })).toBeNull();
     });
 
     it('welcomeCard 字段进 Create/Update Schema（nullable）', () => {
@@ -253,6 +252,12 @@ describe('LiveCode Schemas', () => {
         CreateLiveCodeSchema.parse({ name: '618 包裹卡', welcomeCard: { kind: 'NONE' } })
           .welcomeCard,
       ).toEqual({ kind: 'NONE' });
+      expect(
+        CreateLiveCodeSchema.parse({
+          name: '618 包裹卡',
+          welcomeCard: { kind: 'COUPON', couponTemplateId: 'tpl1' },
+        }).welcomeCard,
+      ).toEqual({ kind: 'COUPON', couponTemplateId: 'tpl1' });
       expect(UpdateLiveCodeSchema.parse({ welcomeCard: null }).welcomeCard).toBeNull();
     });
   });

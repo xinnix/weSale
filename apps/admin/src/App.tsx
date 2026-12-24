@@ -53,6 +53,7 @@ import { EmployeeListPage } from './modules/employee';
 import { CustomerTagsPage } from './modules/customer/tags';
 import { MemberPointsPage } from './modules/customer/points';
 import { LiveCodeListPage } from './modules/growth/live-code';
+import { WelcomeSettingsPage } from './modules/growth/welcome-settings';
 import { QrMaterialPage } from './modules/growth/pages/QrMaterialPage';
 import { MomentDraftListPage } from './modules/moment';
 import { CopilotReportPage } from './modules/copilot';
@@ -111,6 +112,7 @@ const PAGE_ELEMENTS: Record<string, React.ReactElement> = {
   '/articles': <ArticleListPage />,
   '/article-comments': <ArticleCommentListPage />,
   '/live-codes': <LiveCodeListPage />,
+  '/welcome-settings': <WelcomeSettingsPage />,
   '/qr-material': <QrMaterialPage />,
   '/kf/sessions': <SessionListPage />,
   '/kf/queue': <EscalationQueuePage />,

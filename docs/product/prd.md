@@ -315,16 +315,16 @@ vision.md 定义了终态蓝图与防走偏红线。下表将 vision 核心概�
 - 生成：`externalcontact/add_contact_way` → config_id 与二维码入库，admin 可下载投放；码面不变、改配置即换接待成员（活码本质）
 - 归因：添加成功回调 `change_external_contact`（state）→ 按 state 匹配活码 → Contact 记录渠道来源（与 F2 同一回调入口，按 state 语义分流）
 - 自动打标签：按活码标签规则调用 `externalcontact/mark_tags`（企微原生标签，销售聊天界面可见；标签缺失经 `add_corp_tag` 兜底创建）+ 写入 `Contact.tags`（自有画像 SSOT）
-- 欢迎福利（2026-11-16 落地）：活码绑定**营销策略**（F13，福利配置单源——策略决定发什么：当前支持兑换卡；积分因新客无 User 落点暂不可绑）。**新客**（未绑定小程序 User）扫码添加 → 欢迎语流程按策略**同步**发券（at-most-once，welcome_msg 场景未启用则不发），欢迎语 LLM 文案自然提及福利并附小程序卡片直达 `pages/coupon/redeem` 兑换页；老客跳过。被活码绑定的策略不再走引擎事件匹配（`listEnabledByEventType` 排除，防双发），解绑后回归引擎池。SKIPPED 原因与 token 写 `Contact.metadata`（welcomeBenefitStatus / welcomeCouponToken）；封面用商品主图（不可公网加载回落默认封面），素材上传失败降级纯文本
+- 欢迎福利（2026-11-16 落地；2026-12-23 口径修订：脱离营销策略，收口为独立「加好友欢迎语」配置入口）：卡型配置单源为 `WelcomeCardConfig`（`kind` NONE/COUPON/PRODUCT；COUPON 必带 `couponTemplateId`，PRODUCT 必带 `productId`），落点为活码 `LiveCode.welcomeCard` 与系统设置 `WELCOME_DEFAULT_CARD`；营销策略回归纯事件驱动。配置入口统一在 admin「加好友欢迎语」页（`/welcome-settings`）：固定文案编辑（SystemSetting `WELCOME_MESSAGE_TEXT`，留空用默认模板，支持变量渲染，不再调用 LLM）、默认欢迎礼、按活码覆盖。解析两分支——**活码显式覆盖优先**（扫码添加）；活码未配置（null）或**无活码归因**（扫销售对外名片/搜索等直加）走**默认欢迎礼**（全局默认），未配置即纯文本无卡。券卡直接按 `couponTemplateId` 读 `CouponTemplate` 发放（校验模板启用、绑定商品在售、发放上限），不再引用营销策略；**券仅新客发放**（OneID 已归并 = 老客跳过），且同一 Contact 终身只发一张（metadata 痕迹 + DB 兜底 + 同进程并发去重）。welcome_code 缺失（如删好友重加）则欢迎语自然不发；固定文案 + 小程序卡片直达 `pages/coupon/redeem` 兑换页（卡片标题「包裹专享好礼：商品名」）。引擎对加好友券策略另有竞合防线——存在欢迎券路径（全局默认或启用活码覆盖为 COUPON）时 friend_added 建议落 SKIPPED（防销售确认后双份券）。SKIPPED 原因与 token 写 `Contact.metadata`（welcomeBenefitStatus / welcomeCouponToken / welcomeCouponTemplateId）；发放来源审计 `Coupon.issuedByMemberUserid`（`livecode:{state}` / `welcome_default:{企微userid}`）；封面用商品主图（不可公网加载回落默认封面），素材上传失败降级纯文本；总耗时预算看门狗（15s，预留 3s 发送）+ 福利卡超时降级纯文字，fetch 均带超时信号
 - 数据看板：按活码统计添加人数与渠道分布
 
 **约束**：
 
 - state ≤30 字节（企微限制），活码以短码映射 DB 记录
 - 企微原生码无「扫码未添加」数据——扫码量统计需中间 H5 落地页，V1 不做（见开放问题 #10）
-- 欢迎语为系统自动发送（LLM 生成 + 降级兜底，`welcome_msg` 场景配置）；欢迎福利发放挂同一流程闸门
+- 欢迎语为系统自动发送（固定文案模板 + 变量替换，不调用 LLM，配置见「加好友欢迎语」页）；欢迎福利发放挂同一流程闸门（幂等仅 `welcomeStatus=SENT` 视为已发，失败允许重试；删好友清欢迎语状态但保留欢迎券终身幂等痕迹）
 
-**验收**：物料扫码添加成功 → Contact 带渠道来源与标签 → 侧边栏画像可见；绑福利活码新客添加 → 券发放（token 入 metadata）+ 欢迎语带卡片、老客添加不发；admin 可生成/停用活码，停用后扫码无法添加；同活码多客户各自归因正确。
+**验收**：物料扫码添加成功 → Contact 带渠道来源与标签 → 侧边栏画像可见；配置欢迎礼后新客添加发券并随固定文案带卡片、老客添加不发；admin 可生成/停用活码，停用后扫码无法添加；同活码多客户各自归因正确。
 
 ---
 

@@ -1,13 +1,13 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { App as AntApp, Image, Modal, Popconfirm, Space, Tag, Typography } from 'antd';
 import { QrcodeOutlined } from '@ant-design/icons';
 import type { ColumnType } from 'antd/es/table';
 import { useInvalidate, useList } from '@refinedev/core';
+import { WELCOME_CARD_KIND_META } from '@wesale/shared';
 import { StandardListPage } from '../../../shared/components/StandardListPage';
 import { getTrpcClient } from '../../../shared/trpc/trpcClient';
 import { LiveCodeForm } from './components/LiveCodeForm';
-import { WelcomeDefaultCardSetting } from './components/WelcomeDefaultCardSetting';
-import { WelcomeCardKindCell } from './components/WelcomeCardKindCell';
 
 interface LiveCodeRecord {
   id: string;
@@ -17,22 +17,23 @@ interface LiveCodeRecord {
   qrUrl?: string | null;
   memberUserids: string[];
   autoTags: { name: string; tagId?: string }[];
-  welcomeStrategyId?: string | null;
   welcomeCard?: {
     kind: string;
-    productId?: string | null;
-    title?: string | null;
-  } | null;
-  welcomeStrategy?: {
-    name: string;
-    action: string;
-    couponTemplate?: { name: string; product?: { name: string } } | null;
+    productId?: string;
+    couponTemplateId?: string;
+    title?: string;
   } | null;
   status: 'ACTIVE' | 'DISABLED';
   addedCount?: number;
   updatedAt: string;
   [key: string]: unknown;
 }
+
+/** 欢迎卡型标签色（NONE/跟随默认 → default） */
+const WELCOME_KIND_COLORS: Record<string, string> = {
+  COUPON: 'gold',
+  PRODUCT: 'blue',
+};
 
 const STATUS_OPTIONS = [
   { label: '启用', value: 'ACTIVE' },
@@ -110,11 +111,14 @@ export function LiveCodeListPage() {
       title: '欢迎卡型',
       dataIndex: 'welcomeCard',
       key: 'welcomeCard',
-      width: 150,
+      width: 140,
       ellipsis: true,
-      render: (card, record) => (
-        <WelcomeCardKindCell card={card} strategy={record.welcomeStrategy} />
-      ),
+      render: (_, record: LiveCodeRecord) => {
+        const kind = record.welcomeCard?.kind;
+        if (!kind) return <Tag>跟随默认</Tag>;
+        const label = WELCOME_CARD_KIND_META[kind]?.label ?? kind;
+        return <Tag color={WELCOME_KIND_COLORS[kind] ?? 'default'}>{`自定义：${label}`}</Tag>;
+      },
     },
     {
       title: '添加人数',
@@ -150,7 +154,10 @@ export function LiveCodeListPage() {
 
   return (
     <>
-      <WelcomeDefaultCardSetting />
+      <Typography.Paragraph type="secondary" style={{ margin: '16px 24px 0' }}>
+        活码欢迎语卡型在 <Link to="/welcome-settings">加好友欢迎语</Link>{' '}
+        页按活码配置；未配置则跟随默认欢迎礼。
+      </Typography.Paragraph>
       <StandardListPage<LiveCodeRecord>
         resource="liveCode"
         title="企微活码"

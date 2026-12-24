@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { MarketingStrategyService } from './marketing-strategy.service';
 
 describe('MarketingStrategyService.listEnabledByEventType', () => {
-  it('只查 ENABLED 且排除被活码绑定的策略（F8 欢迎福利由欢迎流程执行，防双发）', async () => {
+  it('只查 ENABLED 且未删除的策略（纯事件驱动，不再按活码绑定过滤）', async () => {
     const findMany = vi.fn().mockResolvedValue([]);
     const svc = new MarketingStrategyService({
       marketingStrategy: { findMany },
@@ -10,12 +10,11 @@ describe('MarketingStrategyService.listEnabledByEventType', () => {
     await svc.listEnabledByEventType('lifecycle.friend_added');
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({
+        where: {
           status: 'ENABLED',
           deletedAt: null,
           triggerEventType: 'lifecycle.friend_added',
-          welcomeLiveCodes: { none: {} },
-        }),
+        },
       }),
     );
   });
