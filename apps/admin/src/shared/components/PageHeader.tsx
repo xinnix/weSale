@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Space, Typography } from 'antd';
+import { Space, Typography, theme } from 'antd';
 
 export interface PageHeaderProps {
   title: ReactNode;
@@ -14,6 +14,7 @@ export interface PageHeaderProps {
  * 20px 半粗标题 + 可选徽标/Tag + 副标题 + 右侧操作区，配合浅灰画布使用。
  */
 export function PageHeader({ title, subtitle, badge, extra, style }: PageHeaderProps) {
+  const { token } = theme.useToken();
   return (
     <div
       style={{
@@ -34,7 +35,7 @@ export function PageHeader({ title, subtitle, badge, extra, style }: PageHeaderP
               fontSize: 20,
               fontWeight: 600,
               lineHeight: '28px',
-              color: '#1F1B2E',
+              color: token.colorTextHeading,
             }}
           >
             {title}

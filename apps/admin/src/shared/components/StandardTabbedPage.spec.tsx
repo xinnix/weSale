@@ -100,4 +100,41 @@ describe('StandardTabbedPage', () => {
 
     expect(screen.getByText('当前账号暂无可用子页面权限')).toBeInTheDocument();
   });
+
+  it('支持自定义 queryParam 与 string[] 权限任一命中', () => {
+    mockUserRef.current = {
+      permissions: ['report:read'],
+      roles: [],
+    };
+
+    renderWithProviders(
+      <>
+        <StandardTabbedPage
+          title="报表中心"
+          queryParam="view"
+          tabs={[
+            {
+              key: 'sales',
+              label: '销售报表',
+              permission: ['order:read', 'report:read'],
+              children: <div>销售内容</div>,
+            },
+            {
+              key: 'finance',
+              label: '财务报表',
+              permission: 'finance:read',
+              children: <div>财务内容</div>,
+            },
+          ]}
+        />
+        <LocationProbe />
+      </>,
+      { route: '/reports?view=finance' },
+    );
+
+    expect(screen.getByRole('tab', { name: '销售报表' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: '财务报表' })).not.toBeInTheDocument();
+    expect(screen.getByText('销售内容')).toBeInTheDocument();
+    expect(screen.getByTestId('location-search')).toHaveTextContent('?view=sales');
+  });
 });

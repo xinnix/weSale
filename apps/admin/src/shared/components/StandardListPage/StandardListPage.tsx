@@ -528,7 +528,7 @@ export function StandardListPage<T extends Record<string, unknown> = Record<stri
                 open={isModalVisible}
                 onClose={() => setIsModalVisible(false)}
                 width={resolvedFormWidth}
-                destroyOnClose
+                destroyOnHidden
                 extra={
                   <Space>
                     <Button onClick={() => setIsModalVisible(false)}>取消</Button>
@@ -552,7 +552,7 @@ export function StandardListPage<T extends Record<string, unknown> = Record<stri
               okText="确定"
               cancelText="取消"
               width={resolvedFormWidth}
-              destroyOnClose
+              destroyOnHidden
             >
               {formBody}
             </Modal>

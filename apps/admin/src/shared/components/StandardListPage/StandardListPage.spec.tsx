@@ -1,9 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { Tag } from 'antd';
 import { renderWithProviders } from '../../../test/render';
 import { EmbeddedContext } from '../EmbeddedContext';
 import { StandardListPage } from './StandardListPage';
+
+const mocks = vi.hoisted(() => ({
+  setFilters: vi.fn(),
+  setCurrentPage: vi.fn(),
+}));
 
 vi.mock('@refinedev/core', () => ({
   useTable: () => ({
@@ -19,10 +24,10 @@ vi.mock('@refinedev/core', () => ({
       refetch: vi.fn(),
     },
     currentPage: 1,
-    setCurrentPage: vi.fn(),
+    setCurrentPage: mocks.setCurrentPage,
     pageSize: 10,
     setPageSize: vi.fn(),
-    setFilters: vi.fn(),
+    setFilters: mocks.setFilters,
   }),
   useCreate: () => ({ mutate: vi.fn() }),
   useUpdate: () => ({ mutate: vi.fn() }),
@@ -91,5 +96,126 @@ describe('StandardListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /新\s*建/ }));
     expect(screen.getByText('新建门店管理')).toBeInTheDocument();
     expect(screen.getByText('抽屉表单内容-drawer')).toBeInTheDocument();
+  });
+
+  it('drawer 模式未传 formWidth 时默认宽 640，显式传入 formWidth 时优先', () => {
+    const DummyForm = () => <div>抽屉表单</div>;
+    const { unmount } = renderWithProviders(
+      <StandardListPage
+        resource="store"
+        title="门店管理"
+        columns={COLUMNS}
+        formComponent={DummyForm}
+        formLayoutMode="drawer"
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /新\s*建/ }));
+    const wrapper = document.querySelector('.ant-drawer-content-wrapper') as HTMLElement;
+    expect(wrapper.style.width).toBe('640px');
+    unmount();
+
+    renderWithProviders(
+      <StandardListPage
+        resource="store"
+        title="门店管理"
+        columns={COLUMNS}
+        formComponent={DummyForm}
+        formLayoutMode="drawer"
+        formWidth={720}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /新\s*建/ }));
+    const overrideWrapper = document.querySelector('.ant-drawer-content-wrapper') as HTMLElement;
+    expect(overrideWrapper.style.width).toBe('720px');
+  });
+
+  it('默认使用 Modal 承载表单，并通过 PageHeader 渲染 headerSubtitle 与 headerBadge', () => {
+    const DummyForm = ({ layoutMode }: { layoutMode?: string }) => <div>表单内容-{layoutMode}</div>;
+    renderWithProviders(
+      <StandardListPage
+        resource="product"
+        title="商品管理"
+        headerSubtitle="统一维护商品资料"
+        headerBadge={<Tag>自营</Tag>}
+        columns={COLUMNS}
+        formComponent={DummyForm}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: '商品管理' })).toBeInTheDocument();
+    expect(screen.getByText('统一维护商品资料')).toBeInTheDocument();
+    expect(screen.getByText('自营')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /新\s*建/ }));
+    expect(screen.getByText('新建商品管理')).toBeInTheDocument();
+    expect(screen.getByText('表单内容-modal')).toBeInTheDocument();
+    expect(document.querySelector('.ant-modal')).toBeInTheDocument();
+    expect(document.querySelector('.ant-drawer')).not.toBeInTheDocument();
+  });
+
+  it('嵌入模式下 headerBadge 展示在紧凑操作行左侧，且不渲染重复大标题', () => {
+    renderWithProviders(
+      <EmbeddedContext.Provider value={true}>
+        <StandardListPage
+          resource="log"
+          title="嵌入子列表"
+          headerBadge={<Tag>来源：中台</Tag>}
+          columns={COLUMNS}
+        />
+      </EmbeddedContext.Provider>,
+    );
+
+    expect(screen.queryByRole('heading', { name: '嵌入子列表' })).not.toBeInTheDocument();
+    expect(screen.getByText('来源：中台')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /新\s*建/ })).toBeInTheDocument();
+  });
+
+  it('筛选栏支持重置：清空搜索、filterValues 回到 defaultFilters 且页码回 1', async () => {
+    renderWithProviders(
+      <StandardListPage
+        resource="order"
+        title="订单管理"
+        columns={COLUMNS}
+        searchFields={[{ field: 'keyword', placeholder: '搜索订单号' }]}
+        filterFields={[
+          {
+            field: 'status',
+            type: 'select',
+            placeholder: '筛选状态',
+            options: [{ value: 'PAID', label: '已支付' }],
+          },
+        ]}
+        defaultFilters={{ status: 'PAID' }}
+      />,
+    );
+
+    // 仅命中默认筛选时视为无活跃筛选，不展示重置按钮
+    expect(screen.queryByRole('button', { name: /重\s*置/ })).not.toBeInTheDocument();
+    mocks.setFilters.mockClear();
+    mocks.setCurrentPage.mockClear();
+
+    const input = screen.getByPlaceholderText('搜索订单号');
+    fireEvent.change(input, { target: { value: 'A001' } });
+    expect(input).toHaveValue('A001');
+
+    // 等待防抖搜索生效：filters 叠加搜索字段与默认筛选
+    await waitFor(() => {
+      expect(mocks.setFilters).toHaveBeenLastCalledWith([
+        { field: 'keyword', operator: 'contains', value: 'A001' },
+        { field: 'status', operator: 'eq', value: 'PAID' },
+      ]);
+    });
+
+    const resetButton = await screen.findByRole('button', { name: /重\s*置/ });
+    fireEvent.click(resetButton);
+
+    expect(input).toHaveValue('');
+    expect(screen.queryByRole('button', { name: /重\s*置/ })).not.toBeInTheDocument();
+    expect(mocks.setCurrentPage).toHaveBeenCalledWith(1);
+    await waitFor(() => {
+      expect(mocks.setFilters).toHaveBeenLastCalledWith([
+        { field: 'status', operator: 'eq', value: 'PAID' },
+      ]);
+    });
   });
 });
