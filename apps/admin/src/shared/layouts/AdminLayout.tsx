@@ -447,7 +447,7 @@ export function AdminLayout({
                 paddingInline: 12,
               }}
             >
-              <span>快速跳转</span>
+              <span>搜索页面…</span>
               <kbd
                 style={{
                   fontSize: 11,
