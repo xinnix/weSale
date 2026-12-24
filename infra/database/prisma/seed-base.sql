@@ -141,6 +141,28 @@ SELECT 'rp_' || permissions.id || '_r3', 'r3', permissions.id, NOW() FROM permis
 WHERE resource = 'copilottaskrule' AND action = 'read'
 ON CONFLICT DO NOTHING;
 
+-- ============================================
+-- 6.2 通知推送记录（Notify，2026-12-22 通知中心 P0）
+-- ============================================
+INSERT INTO permissions (id, resource, action, description)
+VALUES
+  ('p_notify1', 'notify', 'read', '查看通知推送记录'),
+  ('p_notify2', 'notify', 'update', '重试通知推送 / 发送测试通知')
+ON CONFLICT (resource, action) DO NOTHING;
+
+INSERT INTO role_permissions (id, "roleId", "permissionId", "createdAt")
+SELECT 'rp_' || permissions.id || '_r1', 'r1', permissions.id, NOW() FROM permissions
+WHERE resource = 'notify'
+ON CONFLICT DO NOTHING;
+INSERT INTO role_permissions (id, "roleId", "permissionId", "createdAt")
+SELECT 'rp_' || permissions.id || '_r2', 'r2', permissions.id, NOW() FROM permissions
+WHERE resource = 'notify' AND action != 'delete'
+ON CONFLICT DO NOTHING;
+INSERT INTO role_permissions (id, "roleId", "permissionId", "createdAt")
+SELECT 'rp_' || permissions.id || '_r3', 'r3', permissions.id, NOW() FROM permissions
+WHERE resource = 'notify' AND action = 'read'
+ON CONFLICT DO NOTHING;
+
 INSERT INTO service_scenarios (id, key, name, trigger_kind, event_type, offset_days, window_days,
                                enabled, title_template, body_template, internal_note, created_at, updated_at)
 VALUES

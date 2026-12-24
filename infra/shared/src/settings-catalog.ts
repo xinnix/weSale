@@ -993,6 +993,38 @@ export const SETTING_GROUPS: SettingGroupDef[] = [
     ],
   },
   {
+    key: 'notify',
+    domain: 'rules',
+    kind: 'business',
+    label: '员工通知推送',
+    description:
+      '通知中心员工企微应用消息推送开关与投递格式（仅影响站外推送，不影响业务数据；客服升级通知开关与模板沿用「微信客服 → 接待策略」组）',
+    fields: [
+      {
+        key: 'NOTIFY_CONTENT_TASK_ASSIGNED_ENABLED',
+        label: '内容任务派发通知',
+        type: 'boolean',
+        defaultValue: 'true',
+        isSecret: false,
+        optional: true,
+        help: '开启后公域物料派发给负责发布人时推送一条企微应用消息（跳侧边栏物料页）；关闭则不推送也不落通知记录',
+      },
+      {
+        key: 'NOTIFY_WECOM_URL_CARD_MODE',
+        label: '企微 URL 卡片格式',
+        type: 'text',
+        isSecret: false,
+        defaultValue: 'textcard',
+        options: [
+          { label: 'textcard（同现行升级通知，支持按钮文案）', value: 'textcard' },
+          { label: 'template_card（text_notice 跳转 URL）', value: 'template_card' },
+        ],
+        optional: true,
+        help: '企微应用消息跳 H5 URL 时的卡片形态：textcard 沿用现行 KF 升级通知同款（带按钮文案，真机已验证）；template_card 为 text_notice + card_action type=1 URL。留空默认 textcard，真机验证后可切换',
+      },
+    ],
+  },
+  {
     key: 'points',
     domain: 'rules',
     kind: 'business',

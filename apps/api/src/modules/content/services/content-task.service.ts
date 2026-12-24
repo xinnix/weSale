@@ -35,7 +35,8 @@ import {
 import { KnowledgeService } from '../../knowledge/services/knowledge.service';
 import { MomentDraftService } from '../../moment/services/moment-draft.service';
 import { SettingsService } from '../../settings/settings.service';
-import { WecomApiService } from '../../wecom/services/wecom-api.service';
+import { getNotifyRule } from '../../notify/notify-template';
+import { NotifyService } from '../../notify/notify.service';
 import { XHS_CARDS_EXAMPLE, XHS_CARDS_GUIDE } from './xhs-cards-guide';
 
 /** 状态机：生成 ≠ 下发（READY → DISTRIBUTING 仅运营手动触发，content:publish 单独授权） */
@@ -142,7 +143,7 @@ export class ContentTaskService {
     private readonly settings: SettingsService,
     private readonly compliance: KfComplianceService,
     private readonly momentDraftService: MomentDraftService,
-    private readonly wecomApi: WecomApiService,
+    private readonly notifyService: NotifyService,
   ) {}
 
   // ============================================
@@ -672,37 +673,42 @@ ${instruction ? `\n## 修复要求（运营指定）\n${instruction}` : '\n## �
       });
     }
 
-    if (employee.wecomUserid) {
-      await this.notifyAssignee(id, task, employee.wecomUserid).catch((err) => {
-        this.logger.warn(`派发通知发送失败(${id}): ${String(err?.message ?? err).slice(0, 200)}`);
-      });
-    }
+    await this.notifyAssignee(id, task, employee.id, employee.wecomUserid);
     this.logger.log(`公域物料已派发: ${id} → assignee=${assigneeId}（销售手动发布）`);
     return this.findTask(id);
   }
 
-  /** 企微应用消息通知责任发布人（自建应用未配置时静默跳过，同 kf-escalation 先例） */
+  /**
+   * 通知中心派发「内容任务已分配」给责任发布人（dedupeKey=STAFF.CONTENT_TASK_ASSIGNED:<taskId>）。
+   * 直调 NotifyService.dispatch（派发点即唯一发生处，幂等键来自任务 id）：企微未配置/发送失败
+   * 由通知中心落 SKIPPED/FAILED，不阻断派发主链路；开关与文案见 NOTIFY_RULES + 平台参数。
+   */
   private async notifyAssignee(
     id: string,
     task: { title: string; output: unknown },
-    touser: string,
+    employeeId: string,
+    wecomUserid: string | null,
   ) {
-    const corpId = this.settings.get('WX_WORK_CORP_ID') ?? '';
-    const secret = this.settings.get('WX_WORK_SECRET') ?? '';
-    if (!corpId || !secret) return;
+    const rule = getNotifyRule('STAFF.CONTENT_TASK_ASSIGNED')!;
     const serverUrl = resolveServerUrl(this.settings);
     const output = (task.output ?? null) as { titleOptions?: string[] } | null;
     const mainTitle = output?.titleOptions?.[0]?.trim() || task.title;
-    // text 消息上限 2048 字节：链接被截断就打不开，超长时砍主推标题行
-    let text = `📋 小红书物料已派给你\n《${mainTitle}》\n图片按序保存、文案一键复制：\n${serverUrl}/sidebar/#/materials/${id}`;
-    if (Buffer.byteLength(text, 'utf8') > 2000) {
-      text = `📋 小红书物料已派给你\n图片按序保存、文案一键复制：\n${serverUrl}/sidebar/#/materials/${id}`;
-    }
-    await this.wecomApi.sendMessage(await this.wecomApi.getAccessToken(corpId, secret), {
-      touser,
-      msgtype: 'text',
-      agentid: Number(this.settings.get('WX_WORK_AGENT_ID') ?? '0'),
-      text: { content: text },
+    const card = rule.buildCard({
+      vars: { taskId: id, mainTitle, serverUrl },
+      settings: this.settings,
+    });
+    await this.notifyService.dispatch({
+      bizType: rule.bizType,
+      recipientType: rule.recipientType,
+      recipientId: employeeId,
+      wecomUserid,
+      title: card.title,
+      body: card.body,
+      linkAppid: card.link?.type === 'MINIAPP' ? card.link.appid : null,
+      linkPage: card.link ? (card.link.type === 'URL' ? card.link.url : card.link.page) : null,
+      payload: { taskId: id, ...(card.btnText ? { btnText: card.btnText } : {}) },
+      dedupeKey: `${rule.bizType}:${id}`,
+      skipReason: wecomUserid ? null : 'SKIPPED_NO_WECOM_USERID',
     });
   }
 

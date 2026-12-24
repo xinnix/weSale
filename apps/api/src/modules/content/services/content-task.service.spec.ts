@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentStyleTextConfig } from '@wesale/shared';
 import { ContentTaskService, assertTransition, buildStyleSection } from './content-task.service';
+import { NotifyService } from '../../notify/notify.service';
+import { WecomAppMessageSender } from '../../notify/wecom-app-message.sender';
 
 /**
  * ContentTask 单测（F10 P2 验收）：
@@ -66,6 +68,10 @@ function createService(
     },
     product: { findUnique: vi.fn().mockResolvedValue(null) },
     employee: { findUnique: vi.fn().mockResolvedValue(null) },
+    notification: {
+      create: vi.fn().mockImplementation(async ({ data }: any) => ({ id: 'notif-1', ...data })),
+      update: vi.fn().mockImplementation(async ({ data }: any) => ({ id: 'notif-1', ...data })),
+    },
   };
   const agentResolver = {
     resolve: vi.fn().mockResolvedValue({
@@ -101,6 +107,12 @@ function createService(
     sendMessage: vi.fn().mockResolvedValue({ errcode: 0 }),
   };
 
+  const notifyService = new NotifyService(
+    prisma as any,
+    settings as any,
+    new WecomAppMessageSender(settings as any, wecomApi as any),
+  );
+
   const service = new ContentTaskService(
     prisma as any,
     agentResolver as any,
@@ -110,7 +122,7 @@ function createService(
     settings as any,
     compliance as any,
     momentDraftService as any,
-    wecomApi as any,
+    notifyService as any,
   );
   return {
     service,
@@ -121,6 +133,7 @@ function createService(
     momentDraftService,
     settings,
     wecomApi,
+    notifyService,
   };
 }
 
@@ -849,7 +862,7 @@ describe('ContentTaskService.attachGeneratedAssets / dispatch', () => {
     });
   });
 
-  it('dispatch：READY → EXPORTED + assigneeId + 应用消息通知', async () => {
+  it('dispatch：READY → EXPORTED + assigneeId + 通知中心派发卡片（dedupeKey=任务 id）', async () => {
     ctx = createService({
       task: { channel: 'XIAOHONGSHU', contentType: 'CAROUSEL', status: 'READY' },
       settings: { WX_WORK_CORP_ID: 'corp', WX_WORK_SECRET: 's', WX_WORK_AGENT_ID: '1000002' },
@@ -859,9 +872,58 @@ describe('ContentTaskService.attachGeneratedAssets / dispatch', () => {
     const claim = ctx.prisma.contentTask.updateMany.mock.calls[0][0];
     expect(claim.data.status).toBe('EXPORTED');
     expect(claim.data.assigneeId).toBe('e1');
+    expect(ctx.prisma.notification.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          bizType: 'STAFF.CONTENT_TASK_ASSIGNED',
+          recipientId: 'e1',
+          wecomUserid: 'zhang',
+          dedupeKey: 'STAFF.CONTENT_TASK_ASSIGNED:t1',
+          title: '小红书物料已派给你',
+          linkPage: expect.stringContaining('/sidebar/#/materials/t1'),
+        }),
+      }),
+    );
     expect(ctx.wecomApi.sendMessage).toHaveBeenCalledTimes(1);
     const msg = ctx.wecomApi.sendMessage.mock.calls[0][1];
     expect(msg.touser).toBe('zhang');
-    expect(msg.text.content).toContain('/sidebar/#/materials/t1');
+    expect(msg.msgtype).toBe('textcard');
+    expect(msg.textcard.url).toContain('/sidebar/#/materials/t1');
+    expect(msg.textcard.btntxt).toBe('查看物料');
+  });
+
+  it('dispatch：企微未配置 → 通知落 SKIPPED，不阻断派发主链路', async () => {
+    ctx = createService({
+      task: { channel: 'XIAOHONGSHU', contentType: 'CAROUSEL', status: 'READY' },
+    });
+    ctx.prisma.employee.findUnique.mockResolvedValue({ id: 'e1', wecomUserid: 'zhang' });
+    await ctx.service.dispatch('t1', 'e1', 'admin1');
+    expect(ctx.prisma.notification.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ bizType: 'STAFF.CONTENT_TASK_ASSIGNED' }),
+      }),
+    );
+    expect(ctx.wecomApi.sendMessage).not.toHaveBeenCalled();
+    const update = ctx.prisma.notification.update.mock.calls[0][0];
+    expect(update.data.status).toBe('SKIPPED');
+    expect(update.data.error).toBe('SKIPPED_WECOM_NOT_CONFIGURED');
+  });
+
+  it('dispatch：负责成员缺 wecomUserid → 通知直接落 SKIPPED', async () => {
+    ctx = createService({
+      task: { channel: 'XIAOHONGSHU', contentType: 'CAROUSEL', status: 'READY' },
+      settings: { WX_WORK_CORP_ID: 'corp', WX_WORK_SECRET: 's', WX_WORK_AGENT_ID: '1000002' },
+    });
+    ctx.prisma.employee.findUnique.mockResolvedValue({ id: 'e1', wecomUserid: null });
+    await ctx.service.dispatch('t1', 'e1', 'admin1');
+    expect(ctx.prisma.notification.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: 'SKIPPED',
+          error: 'SKIPPED_NO_WECOM_USERID',
+        }),
+      }),
+    );
+    expect(ctx.wecomApi.sendMessage).not.toHaveBeenCalled();
   });
 });

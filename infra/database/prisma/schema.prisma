@@ -2398,3 +2398,44 @@ enum ArticleCommentStatus {
 enum ArticleCommentIdentityType {
   USER // 顾客（小程序会话）
 }
+
+// ============================================
+// 通知中心（Notification）—— 员工/顾客外发通知的发件箱与投递记录（2026-12-22 通知中心 P0，反哺自 meiliclub）
+// 一次通知一行：dedupeKey 唯一索引保证事件重放/重试幂等；status 记录投递终态，
+// FAILED 行由 NotifyService.retryFailed 定时重试（retryCount < 3）。
+// 首期渠道 = WECOM_APP（企微自建应用消息）。
+// linkAppid 非空 = template_card card_action type=2（跳小程序 appid + linkPage pagepath）；
+// linkAppid 为空且 linkPage 非空 = type=1 URL 动作（wesale 员工落地为 h5 侧边栏）。
+// ============================================
+enum NotificationStatus {
+  PENDING
+  SENT
+  SKIPPED
+  FAILED
+  READ
+}
+
+model Notification {
+  id            String             @id @default(cuid())
+  bizType       String             @map("biz_type") // 业务通知类型，如 STAFF.CONTENT_TASK_ASSIGNED
+  channel       String // WECOM_APP | WX_SUBSCRIBE | KF_MINI
+  recipientType String             @map("recipient_type") // STAFF | USER
+  recipientId   String             @map("recipient_id") // staff 侧 employeeId / 顾客侧 userId
+  wecomUserid   String?            @map("wecom_userid") // 发送时企微成员 userid 快照
+  title         String
+  body          String             @db.Text
+  linkAppid     String?            @map("link_appid") // type=2 小程序 appid
+  linkPage      String?            @map("link_page") // type=2 pagepath 或 type=1 URL
+  payload       Json?
+  status        NotificationStatus @default(PENDING)
+  retryCount    Int                @default(0) @map("retry_count")
+  dedupeKey     String             @unique @map("dedupe_key") // 幂等键：<bizType>:<事件/实体 id>
+  error         String?            @db.Text
+  sentAt        DateTime?          @map("sent_at")
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+
+  @@index([recipientType, recipientId, createdAt])
+  @@index([status, createdAt])
+  @@map("notifications")
+}

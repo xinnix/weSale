@@ -46,6 +46,7 @@ import { CampaignModule } from './modules/campaign/campaign.module';
 import { MarketingModule } from './modules/marketing/module';
 import { AibotModule } from './modules/aibot/module';
 import { ServiceDeskModule } from './modules/service-desk/module';
+import { NotifyModule } from './modules/notify/module';
 // 全局拦截器
 import { TransformInterceptor } from './core/interceptors/transform.interceptor';
 // 启动期 admin 导航 ↔ 权限表一致性校验
@@ -118,6 +119,7 @@ import { EventModule } from './modules/event/module';
     MarketingModule,
     AibotModule,
     ServiceDeskModule,
+    NotifyModule, // 通知中心 P0（员工企微应用消息推送）
   ],
   providers: [
     Reflector,
