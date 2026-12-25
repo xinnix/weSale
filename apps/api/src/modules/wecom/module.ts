@@ -14,9 +14,10 @@ import { RedisService } from '../../shared/services/redis.service';
 import { LlmClientService } from '../../shared/services/llm-client.service';
 import { AgentResolverService } from '../../shared/services/agent-resolver.service';
 import { WechatKfModule } from '../wechat-kf/module';
+import { AcquisitionLinkModule } from '../acquisitionlink/module';
 
 @Module({
-  imports: [forwardRef(() => WechatKfModule)],
+  imports: [forwardRef(() => WechatKfModule), forwardRef(() => AcquisitionLinkModule)],
   controllers: [WecomController],
   providers: [
     WecomApiService,

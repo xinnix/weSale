@@ -23,6 +23,9 @@ export type ContactMemoryStatus = z.infer<typeof ContactMemoryStatusEnum>;
 export const LiveCodeStatusEnum = z.enum(['ACTIVE', 'DISABLED']);
 export type LiveCodeStatus = z.infer<typeof LiveCodeStatusEnum>;
 
+export const AcquisitionLinkStatusEnum = z.enum(['ACTIVE', 'DELETED']);
+export type AcquisitionLinkStatus = z.infer<typeof AcquisitionLinkStatusEnum>;
+
 export const AdvisorSubjectTypeEnum = z.enum(['USER', 'ANON']);
 export type AdvisorSubjectType = z.infer<typeof AdvisorSubjectTypeEnum>;
 

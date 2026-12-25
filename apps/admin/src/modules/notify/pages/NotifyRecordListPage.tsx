@@ -47,6 +47,8 @@ const STATUS_META: Record<NotificationRecord['status'], { color: string; label: 
 const BIZ_TYPE_OPTIONS = [
   { value: 'STAFF.CONTENT_TASK_ASSIGNED', label: '内容任务派发通知' },
   { value: 'STAFF.KF_ESCALATION', label: '客服升级通知' },
+  { value: 'ACQUISITION.QUOTA_ALERT', label: '获客助手额度告警' },
+  { value: 'ACQUISITION.LINK_ALERT', label: '获客链接告警' },
 ];
 
 function fmtTime(v: string | null): string {

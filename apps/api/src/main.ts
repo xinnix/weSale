@@ -37,6 +37,7 @@ import {
   setGiftService,
   setEmployeeService,
   setLiveCodeService,
+  setAcquisitionLinkService,
   setMomentDraftService,
   setMomentLlmService,
   setMomentPublishService,
@@ -62,6 +63,7 @@ import { PreferenceQuestionsService } from './modules/service-desk/services/pref
 import { CouponGrantService } from './modules/coupon/services/coupon-grant.service';
 import { NotifyService } from './modules/notify/notify.service';
 import { LiveCodeService } from './modules/livecode/services/livecode.service';
+import { AcquisitionLinkService } from './modules/acquisitionlink/services/acquisition-link.service';
 import { MomentDraftService } from './modules/moment/services/moment-draft.service';
 import { MomentLlmService } from './modules/moment/services/moment-llm.service';
 import { MomentPublishService } from './modules/moment/services/moment-publish.service';
@@ -199,6 +201,7 @@ async function bootstrap() {
   setEmployeeService(app.get(EmployeeService));
   setAdvisorAssignService(app.get(AdvisorAssignService));
   setLiveCodeService(app.get(LiveCodeService));
+  setAcquisitionLinkService(app.get(AcquisitionLinkService));
   setMomentDraftService(app.get(MomentDraftService));
   setMomentLlmService(app.get(MomentLlmService));
   setMomentPublishService(app.get(MomentPublishService));

@@ -313,9 +313,23 @@ describe('ADMIN_NAV ↔ GRANT_GROUPS 对齐', () => {
     expect(GRANT_PERMISSIONS).toContain('notify:update');
   });
 
-  it('获客码与物料聚合 3 Tab（企微活码/加好友欢迎语/小程序物料），消息与通知日志聚合 3 Tab', () => {
+  it('获客码与物料聚合 4 Tab（企微活码/加好友欢迎语/小程序物料/获客链接），消息与通知日志聚合 3 Tab', () => {
     const liveCodes = ADMIN_NAV_PAGES.find((p) => p.key === '/live-codes');
-    expect(liveCodes?.tabs?.map((t) => t.key)).toEqual(['wecom', 'welcome', 'material']);
+    expect(liveCodes?.tabs?.map((t) => t.key)).toEqual([
+      'wecom',
+      'welcome',
+      'material',
+      'acquisition',
+    ]);
+    const acquisitionTab = liveCodes?.tabs?.find((t) => t.key === 'acquisition');
+    expect(
+      canSeeNavTab(acquisitionTab!, liveCodes!, { permissions: ['acquisitionlink:read'] }),
+    ).toBe(true);
+    expect(canSeeNavTab(acquisitionTab!, liveCodes!, { permissions: ['livecode:read'] })).toBe(
+      false,
+    );
+    expect(canSeeNavPage(liveCodes!, { permissions: ['acquisitionlink:read'] })).toBe(true);
+    expect(canSeeNavPage(liveCodes!, { permissions: ['order:read'] })).toBe(false);
 
     const notifyLogs = ADMIN_NAV_PAGES.find((p) => p.key === '/notify/records');
     expect(notifyLogs?.tabs?.map((t) => t.key)).toEqual(['notify', 'events', 'messages']);

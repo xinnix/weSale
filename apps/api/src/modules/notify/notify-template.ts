@@ -11,8 +11,12 @@ import type { SettingsService } from '../settings/settings.service';
 // ============================================
 
 export type NotifyChannel = 'WECOM_APP';
-export type NotifyRecipientType = 'STAFF' | 'USER';
-export type NotifyBizType = 'STAFF.CONTENT_TASK_ASSIGNED' | 'STAFF.KF_ESCALATION';
+export type NotifyRecipientType = 'STAFF' | 'USER' | 'ADMIN';
+export type NotifyBizType =
+  | 'STAFF.CONTENT_TASK_ASSIGNED'
+  | 'STAFF.KF_ESCALATION'
+  | 'ACQUISITION.QUOTA_ALERT'
+  | 'ACQUISITION.LINK_ALERT';
 
 /**
  * 卡片跳转动作（通用化，对齐企微 template_card card_action）：
@@ -148,6 +152,33 @@ export const NOTIFY_RULES: Record<NotifyBizType, NotifyRuleDef> = {
       if (summary) lines.push(`诉求摘要：${summary}`);
       lines.push('请在企微侧边栏「跟进」查看完整交接上下文');
       return { title: lines[0], body: lines.slice(1).join('\n') };
+    },
+  },
+
+  // 获客助手告警（反哺自 meiliclub #127）：无侧边栏/小程序落地页，无 link → sender 发纯文本
+  'ACQUISITION.QUOTA_ALERT': {
+    bizType: 'ACQUISITION.QUOTA_ALERT',
+    channel: 'WECOM_APP',
+    recipientType: 'ADMIN',
+    enabledSettingKey: 'NOTIFY_ACQUISITION_QUOTA_ENABLED',
+    buildCard({ vars }) {
+      return {
+        title: asString(vars.title) || '获客助手额度告警',
+        body: asString(vars.body),
+      };
+    },
+  },
+
+  'ACQUISITION.LINK_ALERT': {
+    bizType: 'ACQUISITION.LINK_ALERT',
+    channel: 'WECOM_APP',
+    recipientType: 'ADMIN',
+    enabledSettingKey: 'NOTIFY_ACQUISITION_LINK_ENABLED',
+    buildCard({ vars }) {
+      return {
+        title: asString(vars.title) || '获客链接告警',
+        body: asString(vars.body),
+      };
     },
   },
 };

@@ -25,10 +25,14 @@ function createService() {
   const liveCode = {
     findUnique: vi.fn(async () => null),
   };
+  const acquisitionLink = {
+    findUnique: vi.fn(async () => null),
+  };
   const prisma: any = {
     contact,
     employee,
     liveCode,
+    acquisitionLink,
     $transaction: vi.fn(async (fn: any) => fn(prisma)),
   };
   const settings: any = { get: vi.fn(() => 'secret_demo') };
@@ -53,6 +57,7 @@ function createService() {
     contact,
     employee,
     liveCode,
+    acquisitionLink,
     eventService,
     wecomApi,
     welcomeMessage,
@@ -270,5 +275,127 @@ describe('ExternalContactService 归属销售自动化', () => {
     const data = ctx.contact.create.mock.calls[0][0].data;
     expect(data.ownerEmployeeId).toBe('emp1');
     expect(data.utmSource).toBe('shop01');
+  });
+
+  it('活码 state 命中：不查获客链接，utmSource 写活码 state', async () => {
+    ctx.liveCode.findUnique.mockResolvedValue({
+      id: 'lc1',
+      name: '门店活码',
+      state: 'shop01',
+      status: 'ACTIVE',
+      autoTags: [],
+    });
+
+    await ctx.service.handleChangeEvent({ corpId: 'corp_demo' }, addEvent({ State: 'shop01' }));
+
+    expect(ctx.acquisitionLink.findUnique).not.toHaveBeenCalled();
+    const data = ctx.contact.create.mock.calls[0][0].data;
+    expect(data.utmSource).toBe('shop01');
+    expect(data.metadata).toEqual({ liveCodeId: 'lc1' });
+  });
+
+  it('ca_ 获客链接 state（ACTIVE）：写 utmSource=短码 + metadata.acquisitionLinkId/Name + 事件 payload', async () => {
+    ctx.liveCode.findUnique.mockResolvedValue(null);
+    ctx.acquisitionLink.findUnique.mockResolvedValue({
+      id: 'al1',
+      linkId: 'lnk_1',
+      linkName: '双十二投放',
+      customerChannel: 'ca_ab12cd',
+      status: 'ACTIVE',
+    });
+
+    await ctx.service.handleChangeEvent({ corpId: 'corp_demo' }, addEvent({ State: 'ca_ab12cd' }));
+
+    expect(ctx.acquisitionLink.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { customerChannel: 'ca_ab12cd' } }),
+    );
+    const data = ctx.contact.create.mock.calls[0][0].data;
+    expect(data.utmSource).toBe('ca_ab12cd');
+    expect(data.metadata).toMatchObject({
+      acquisitionLinkId: 'al1',
+      acquisitionLinkName: '双十二投放',
+    });
+    expect(ctx.eventService.emit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'lifecycle.friend_added',
+        payload: expect.objectContaining({
+          acquisitionLinkId: 'al1',
+          acquisitionLinkName: '双十二投放',
+        }),
+      }),
+    );
+  });
+
+  it('ca_ 获客链接 state 命中已有 Contact：合并 metadata 并更新 utmSource', async () => {
+    ctx.liveCode.findUnique.mockResolvedValue(null);
+    ctx.acquisitionLink.findUnique.mockResolvedValue({
+      id: 'al1',
+      linkId: 'lnk_1',
+      linkName: '双十二投放',
+      customerChannel: 'ca_ab12cd',
+      status: 'ACTIVE',
+    });
+    ctx.contact.findUnique.mockResolvedValue({
+      id: 'c1',
+      ownerEmployeeId: null,
+      utmSource: 'old_source',
+      metadata: { lostExternalAt: '2026-10-01T00:00:00.000Z' },
+      tags: null,
+    });
+
+    await ctx.service.handleChangeEvent({ corpId: 'corp_demo' }, addEvent({ State: 'ca_ab12cd' }));
+
+    const data = ctx.contact.update.mock.calls[0][0].data;
+    expect(data.utmSource).toBe('ca_ab12cd');
+    expect(data.metadata).toMatchObject({
+      acquisitionLinkId: 'al1',
+      acquisitionLinkName: '双十二投放',
+      lostExternalAt: null,
+    });
+    expect(typeof data.metadata.acquiredAt).toBe('string');
+  });
+
+  it('未知 state（非活码/非 ca_）：不查获客链接，保持无归因', async () => {
+    ctx.liveCode.findUnique.mockResolvedValue(null);
+
+    await ctx.service.handleChangeEvent({ corpId: 'corp_demo' }, addEvent({ State: 'other_x' }));
+
+    expect(ctx.acquisitionLink.findUnique).not.toHaveBeenCalled();
+    const data = ctx.contact.create.mock.calls[0][0].data;
+    expect(data.utmSource).toBeUndefined();
+    expect(data.metadata).toBeUndefined();
+  });
+
+  it('ca_ state 命中 DELETED 链接：不归因（视为未知）', async () => {
+    ctx.liveCode.findUnique.mockResolvedValue(null);
+    ctx.acquisitionLink.findUnique.mockResolvedValue({
+      id: 'al1',
+      linkId: 'lnk_1',
+      linkName: '已删链接',
+      customerChannel: 'ca_dead01',
+      status: 'DELETED',
+    });
+
+    await ctx.service.handleChangeEvent({ corpId: 'corp_demo' }, addEvent({ State: 'ca_dead01' }));
+
+    const data = ctx.contact.create.mock.calls[0][0].data;
+    expect(data.utmSource).toBeUndefined();
+    expect(data.metadata).toBeUndefined();
+  });
+
+  it('活码优先于 ca_ 获客链接：liveCode 命中时不再查获客链接', async () => {
+    ctx.liveCode.findUnique.mockResolvedValue({
+      id: 'lc_ca',
+      name: '活码占位',
+      state: 'ca_ab12cd',
+      status: 'ACTIVE',
+      autoTags: [],
+    });
+
+    await ctx.service.handleChangeEvent({ corpId: 'corp_demo' }, addEvent({ State: 'ca_ab12cd' }));
+
+    expect(ctx.acquisitionLink.findUnique).not.toHaveBeenCalled();
+    const data = ctx.contact.create.mock.calls[0][0].data;
+    expect(data.metadata).toEqual({ liveCodeId: 'lc_ca' });
   });
 });
