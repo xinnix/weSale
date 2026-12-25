@@ -100,7 +100,7 @@ export class MallAssistantService {
     });
   }
 
-  // ─── 语音输入（长按说话 → 后端 ASR 转写） ────────────────────
+  // ─── 语音输入（按住说话 → 后端 ASR 转写） ────────────────────
 
   /** 转写音频限制：与 qwen3-asr 服务端上限一致（10MB）；格式白名单对应 input_audio 支持集 */
   static readonly VOICE_MAX_BYTES = 10 * 1024 * 1024;
@@ -228,6 +228,8 @@ export class MallAssistantService {
     }
 
     const history = await this.loadHistory(session.id);
+    // 语音入口可用性：前端据此决定是否渲染语音模式入口（未配置 ASR 时入口不出现，避免点了才报错）
+    const asrAvailable = (await this.asrConfig.resolve()) !== null;
     return {
       sessionId: session.id,
       context: contextRef ? this.contextProvider.display(contextRef) : null,
@@ -236,6 +238,7 @@ export class MallAssistantService {
           ? this.contextProvider.quickQuestions(contextRef)
           : DEFAULT_QUICK_QUESTIONS,
       history,
+      asrAvailable,
     };
   }
 

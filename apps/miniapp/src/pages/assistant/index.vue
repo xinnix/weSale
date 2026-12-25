@@ -4,11 +4,12 @@ import type {
   AssistantReference,
   AssistantSuggestedAction,
 } from '@/api/assistant'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { nextTick, ref } from 'vue'
 import { assistantApi } from '@/api/assistant'
 import { formatPrice } from '@/api/mall'
-import { createAssistantVoice } from '@/composables/useAssistantVoice'
+import { formatElapsed, MAX_RECORD_SECONDS } from '@/composables/useAssistantVoice'
+import { createAssistantVoiceMode } from '@/composables/useAssistantVoiceMode'
 import { useCustomerService } from '@/composables/useCustomerService'
 
 definePage({
@@ -33,32 +34,35 @@ const input = ref('')
 const typing = ref(false)
 const scrollInto = ref('')
 const quickQuestions = ref<string[]>([])
+const asrAvailable = ref(false)
 const { open: openHumanService } = useCustomerService()
 
-// 长按输入框说话（仅微信小程序渲染入口，H5 隐藏）：转写文字回填输入框，可编辑再发送。
-// 按住中提示走 VoiceHoldOverlay 中央浮层（微信原生范式）；手势在 input 与外层 wrapper 双绑，
-// 部分平台原生组件触摸事件不冒泡，handler 幂等去重。
-const voice = createAssistantVoice(
-  (text) => {
-    input.value = text
-  },
-  { canHold: () => !typing.value },
-)
-const { recording, transcribing, cancelPending, startHold, moveHold, endHold } = voice
+// 语音输入（仅微信小程序渲染入口，H5 隐藏）：话筒图标切到语音模式 → 按住大按钮说话、松手转写 →
+// 转写结果在输入栏上方卡片可编辑，发送走现有 send，也可取消。与回复中（typing）互斥。
+const {
+  voiceMode,
+  voiceText,
+  recording,
+  transcribing,
+  elapsed,
+  cancelPending,
+  toggleVoiceMode,
+  pressVoiceStart,
+  pressVoiceMove,
+  pressVoiceEnd,
+  cancelRecording,
+  cancelResult,
+  sendResult,
+  exitVoiceMode,
+} = createAssistantVoiceMode({
+  isAvailable: () => asrAvailable.value,
+  isTyping: () => typing.value,
+  send,
+})
 
-// focus 受控：点击打字时同步 true，长按起录前置 false 收键盘（focus true→false 驱动 blur）
-const inputFocus = ref(false)
-function onInputFocus() {
-  inputFocus.value = true
-}
-/** 长按输入框起录：先收键盘再起录 */
-function beginVoice(e: { touches: { clientY: number }[] }) {
-  inputFocus.value = false
-  startHold(e)
-}
-function onMicHintTap() {
-  uni.showToast({ title: '长按输入框即可语音输入', icon: 'none' })
-}
+onUnload(() => {
+  exitVoiceMode()
+})
 
 let seq = 0
 function scrollToBottom() {
@@ -100,6 +104,7 @@ async function initSession() {
     sessionId.value = res.data.sessionId
     context.value = res.data.context
     quickQuestions.value = res.data.quickQuestions
+    asrAvailable.value = res.data.asrAvailable === true
     // 历史回放（TTL 内的重进会话）
     for (const h of res.data.history) {
       seq += 1
@@ -206,7 +211,15 @@ function resetChat() {
 </script>
 
 <template>
-  <view class="page-root">
+  <view
+    class="page-root"
+    @touchmove="pressVoiceMove"
+    @touchend="pressVoiceEnd"
+    @touchcancel="pressVoiceEnd"
+    @mousemove="pressVoiceMove"
+    @mouseup="pressVoiceEnd"
+    @mouseleave="pressVoiceEnd"
+  >
     <!-- 与全 App 统一的品牌头导航（状态栏高度/返回/品牌区由 AppNavBar 处理） -->
     <AppNavBar />
     <text class="mc-page-title">小如</text>
@@ -295,43 +308,105 @@ function resetChat() {
       </view>
     </scroll-view>
 
-    <!-- 输入 dock：快捷问 chips 一行 + 输入行（fixed：left/right 定位而非 w-full，规避 content-box 撑宽） -->
-    <VoiceHoldOverlay :recording="recording" :cancel="cancelPending" />
+    <!-- 输入 dock：快捷问 chips 一行 + 识别结果卡片 + 输入行（fixed：left/right 定位而非 w-full，规避 content-box 撑宽） -->
     <view class="input-bar">
-      <scroll-view v-if="quickQuestions.length && !typing" class="chips" scroll-x>
+      <scroll-view
+        v-if="quickQuestions.length && !typing && !recording && !transcribing"
+        class="chips"
+        scroll-x
+      >
         <view v-for="(q, i) in quickQuestions" :key="i" class="chip" @tap="send(q)">
           {{ q }}
         </view>
       </scroll-view>
+      <!-- 语音识别结果：输入栏上方，可直接编辑后发送或取消 -->
+      <view v-if="voiceMode && voiceText" class="voice-result">
+        <view class="voice-result-head">
+          <text class="voice-result-label">语音识别结果 · 可编辑</text>
+        </view>
+        <textarea
+          v-model="voiceText"
+          class="voice-result-input"
+          placeholder-class="input-placeholder"
+          :maxlength="500"
+          auto-height
+          :disabled="typing"
+        />
+        <view class="voice-result-actions">
+          <view class="voice-result-btn" @tap="cancelResult">
+            <text>取消</text>
+          </view>
+          <view
+            class="voice-result-btn primary"
+            :class="{ off: typing || !voiceText.trim() }"
+            @tap="sendResult"
+          >
+            <text>发送</text>
+          </view>
+        </view>
+      </view>
       <view class="input-row">
         <!-- #ifdef MP-WEIXIN -->
-        <view class="mic-btn" @tap="onMicHintTap">
-          <UiIcon name="mic" :size="36" color="#8a8a92" />
-        </view>
+        <!-- 话筒图标：文字模式进入语音模式；语音模式显示键盘图标切回 -->
         <view
-          class="input-wrap"
-          @longpress="beginVoice"
-          @touchmove="moveHold"
-          @touchend="endHold"
-          @touchcancel="endHold"
+          v-if="asrAvailable"
+          class="mic-btn"
+          :class="{ active: voiceMode }"
+          @tap="toggleVoiceMode"
         >
-          <input
-            v-model="input"
-            class="input"
-            placeholder-class="input-placeholder"
-            type="text"
-            placeholder="问问商品、订单、积分…"
-            confirm-type="send"
-            :disabled="typing || transcribing"
-            :focus="inputFocus"
-            @focus="onInputFocus"
-            @confirm="() => send()"
-            @longpress="beginVoice"
-            @touchmove="moveHold"
-            @touchend="endHold"
-            @touchcancel="endHold"
+          <UiIcon
+            :name="voiceMode ? 'keyboard' : 'mic'"
+            :size="36"
+            :color="voiceMode ? '#1c1c22' : '#8a8a92'"
           />
         </view>
+        <!-- 语音模式：输入框位置替换为醒目大按钮（按住说话，松手结束；上滑取消） -->
+        <template v-if="asrAvailable && voiceMode">
+          <view
+            class="voice-btn"
+            :class="{ recording, canceling: cancelPending, busy: transcribing || typing }"
+            @touchstart="pressVoiceStart"
+            @mousedown="pressVoiceStart"
+          >
+            <template v-if="recording">
+              <view class="voice-rec-dot" />
+              <text class="voice-btn-main">{{ cancelPending ? '松开 取消' : '松开 结束' }}</text>
+              <text class="voice-btn-sub"
+                >{{ formatElapsed(elapsed) }} / 最长 {{ MAX_RECORD_SECONDS }} 秒</text
+              >
+            </template>
+            <template v-else-if="transcribing">
+              <text class="voice-btn-main">识别中…</text>
+            </template>
+            <template v-else-if="typing">
+              <text class="voice-btn-main">小如回复中…</text>
+            </template>
+            <template v-else>
+              <UiIcon name="mic" :size="32" color="#ffffff" />
+              <text class="voice-btn-main">按住 说话</text>
+              <text class="voice-btn-sub">最长 {{ MAX_RECORD_SECONDS }} 秒</text>
+            </template>
+          </view>
+          <view
+            v-if="recording"
+            class="voice-cancel"
+            @touchend.stop="cancelRecording"
+            @mouseup.stop="cancelRecording"
+          >
+            <text>取消</text>
+          </view>
+        </template>
+        <input
+          v-else
+          v-model="input"
+          class="input"
+          placeholder-class="input-placeholder"
+          type="text"
+          placeholder="问问商品、订单、积分…"
+          confirm-type="send"
+          :disabled="typing || transcribing"
+          @confirm="() => send()"
+        />
         <!-- #endif -->
         <!-- #ifndef MP-WEIXIN -->
         <input
@@ -345,7 +420,12 @@ function resetChat() {
           @confirm="() => send()"
         />
         <!-- #endif -->
-        <button class="send-btn" :disabled="typing || !input.trim()" @tap="() => send()">
+        <button
+          v-if="!voiceMode"
+          class="send-btn"
+          :disabled="typing || !input.trim()"
+          @tap="() => send()"
+        >
           发送
         </button>
       </view>
@@ -632,7 +712,7 @@ function resetChat() {
   background: #e6e3ec;
   color: #ffffff;
 }
-/* 长按输入框说话：mic 提示图标（点击出提示）+ input 包裹层（longpress 起录） */
+/* 话筒切换语音模式按钮 */
 .mic-btn {
   width: 72rpx;
   height: 72rpx;
@@ -643,18 +723,137 @@ function resetChat() {
   border-radius: 36rpx;
   flex-shrink: 0;
 }
-.input-wrap {
+.mic-btn.active {
+  background: #efe8f7;
+}
+/* 语音模式大按钮（按住说话，松手结束） */
+.voice-btn {
   flex: 1;
   min-width: 0;
-  position: relative;
+  height: 72rpx;
+  padding: 0 24rpx;
+  border-radius: 36rpx;
+  background: #1c1c22;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  box-sizing: border-box;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease,
+    opacity 0.2s ease;
 }
-/* 语音可用态拦截层：盖住 input 承接手势（longpress 起录/快速抬起点按聚焦），input 不接收触摸 */
-.input-intercept {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  z-index: 2;
+.voice-btn:active {
+  transform: scale(0.98);
+}
+.voice-btn.recording {
+  background: #e5484d;
+}
+.voice-btn.canceling {
+  background: #b3261e;
+}
+.voice-btn.busy {
+  opacity: 0.72;
+}
+.voice-btn-main {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #fff;
+  line-height: 1;
+}
+.voice-btn-sub {
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.78);
+  line-height: 1;
+}
+.voice-rec-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: #fff;
+  flex-shrink: 0;
+  animation: voicePulse 1s ease-in-out infinite;
+}
+@keyframes voicePulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+.voice-cancel {
+  flex-shrink: 0;
+  height: 72rpx;
+  padding: 0 22rpx;
+  border-radius: 36rpx;
+  border: 1rpx solid rgba(210, 194, 232, 0.6);
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  color: #5c5c64;
+  box-sizing: border-box;
+}
+.voice-cancel:active {
+  opacity: 0.7;
+}
+/* 识别结果卡片（输入栏上方，可编辑） */
+.voice-result {
+  padding: 16rpx 20rpx;
+  border-radius: 24rpx;
+  background: #fff;
+  border: 1rpx solid rgba(210, 194, 232, 0.5);
+  box-sizing: border-box;
+}
+.voice-result-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8rpx;
+}
+.voice-result-label {
+  font-size: 22rpx;
+  color: #57368e;
+}
+.voice-result-input {
+  width: 100%;
+  min-height: 64rpx;
+  font-size: 28rpx;
+  line-height: 1.5;
+  color: #2a2a2e;
+  box-sizing: border-box;
+}
+.voice-result-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14rpx;
+  margin-top: 10rpx;
+}
+.voice-result-btn {
+  padding: 8rpx 26rpx;
+  border-radius: 999rpx;
+  font-size: 24rpx;
+  color: #2a2a2e;
+  background: rgba(239, 232, 247, 0.7);
+  border: 1rpx solid rgba(210, 194, 232, 0.6);
+  box-sizing: border-box;
+}
+.voice-result-btn.primary {
+  background: #1c1c22;
+  color: #fff;
+  border-color: #1c1c22;
+}
+.voice-result-btn.primary.off {
+  background: #e6e3ec;
+  border-color: #e6e3ec;
+  color: #fff;
+}
+.voice-result-btn:active {
+  opacity: 0.8;
 }
 </style>
