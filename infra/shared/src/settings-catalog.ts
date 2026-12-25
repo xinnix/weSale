@@ -26,6 +26,8 @@ export interface SettingFieldDef {
   optional?: boolean;
   /** 仅展示，由 PUBLIC_API_URL 派生（如支付回调 URL），无需手填 */
   derivedOnly?: boolean;
+  /** 保存后需重启 API 才生效（如 AIBOT_* 长连接配置），UI 据此显著提示 */
+  requiresRestart?: boolean;
   /**
    * 未设置时的生效默认值（boolean/number 字段展示用）。
    * 仅驱动前端展示（Switch 默认态、InputNumber placeholder），后端 get() 逻辑不受影响——
@@ -1318,6 +1320,7 @@ export const SETTING_GROUPS: SettingGroupDef[] = [
         defaultValue: 'false',
         isSecret: false,
         optional: true,
+        requiresRestart: true,
         help: '填 true 启动；留空或 false 不建立连接（机器人无响应）。改后需重启 API 生效',
       },
       {
@@ -1325,14 +1328,16 @@ export const SETTING_GROUPS: SettingGroupDef[] = [
         label: '机器人 BotID',
         type: 'text',
         isSecret: false,
-        help: '企微管理后台 → 智能机器人 → 创建后「API 模式」页获取。⚠️ 建议用企业超级管理员创建，否则回调 from.userid 为加密 open_userid，需额外转换',
+        requiresRestart: true,
+        help: '企微管理后台 → 智能机器人 → 创建后「API 模式」页获取。⚠️ 建议用企业超级管理员创建，否则回调 from.userid 为加密 open_userid，需额外转换。改后需重启 API 生效',
       },
       {
         key: 'WX_WORK_AIBOT_SECRET',
         label: '长连接 Secret',
         type: 'secret',
         isSecret: true,
-        help: '开启「API 模式 → 长连接」后获取。注意：与回调地址模式的 Token/EncodingAESKey 不是同一个东西',
+        requiresRestart: true,
+        help: '开启「API 模式 → 长连接」后获取。注意：与回调地址模式的 Token/EncodingAESKey 不是同一个东西。改后需重启 API 生效',
       },
       {
         key: 'AIBOT_DAILY_REPORT_CHATID',
@@ -1447,6 +1452,8 @@ export interface SettingFieldView {
   defaultValue?: string;
   /** 枚举取值（前端渲染为下拉） */
   options?: { label: string; value: string }[];
+  /** 保存后需重启 API 才生效（前端渲染「需重启 API」提示） */
+  requiresRestart?: boolean;
   help?: string;
   placeholder?: string;
   /**

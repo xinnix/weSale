@@ -109,7 +109,7 @@ export const SettingsLayout = () => {
       <div>
         <PageHeader
           title="平台参数"
-          subtitle="平台参数保存在数据库中，修改保存后即时生效，无需重启服务；敏感项留空表示不修改"
+          subtitle="平台参数保存在数据库中，修改保存后即时生效；标注「需重启 API」的项（如经营洞察机器人 AIBOT_*）保存后须重启 API 才生效；敏感项留空表示不修改"
         />
         <Card
           variant="borderless"

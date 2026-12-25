@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import {
   getSetupStepDef,
   getSetupStageDef,
@@ -193,19 +194,26 @@ export interface PayPrivateKeyCheck {
 }
 
 export function checkWechatPayPrivateKey(pem: string, filePath: string): PayPrivateKeyCheck {
-  if (!pem && !filePath) {
+  const trimmedPem = (pem ?? '').trim();
+  const trimmedPath = (filePath ?? '').trim();
+  if (!trimmedPem && !trimmedPath) {
     return { configured: false, ok: false, message: '未配置商户私钥（PEM 内容或文件路径）' };
   }
-  let material: string | Buffer = pem;
-  if (!pem && filePath) {
+  let material: string | Buffer;
+  if (trimmedPem.includes('PRIVATE KEY')) {
+    material = normalizePemMaterial(trimmedPem, 'PRIVATE KEY');
+  } else if (trimmedPath) {
+    // 与 WechatPayService 一致：PEM 内容不含私钥头时回落文件路径
     try {
-      material = fs.readFileSync(filePath);
+      material = normalizePemMaterial(fs.readFileSync(path.resolve(trimmedPath)), 'PRIVATE KEY');
     } catch {
-      return { configured: true, ok: false, message: `私钥文件不可读：${filePath}` };
+      return { configured: true, ok: false, message: `私钥文件不可读：${trimmedPath}` };
     }
+  } else {
+    // 无路径可回落：交给 canParsePrivateKey 给出可读原因
+    material = normalizePemMaterial(trimmedPem, 'PRIVATE KEY');
   }
-  const normalized = normalizePemMaterial(material, 'PRIVATE KEY');
-  const checked = canParsePrivateKey(normalized);
+  const checked = canParsePrivateKey(material);
   return {
     configured: true,
     ok: checked.ok,

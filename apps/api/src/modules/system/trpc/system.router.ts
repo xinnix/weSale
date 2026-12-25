@@ -18,6 +18,7 @@ import {
 } from '../../../trpc/trpc';
 import { readSetupState, writeSetupState } from '../setup-state.util';
 import {
+  checkWechatPayPrivateKey,
   evaluateSetupStatus,
   getMergedSetupEvaluators,
   loadSetupSnapshot,
@@ -225,7 +226,7 @@ async function checkRedis() {
   }
 }
 
-async function buildConstraintChecks(prisma: PrismaService, val: (key: string) => string) {
+export async function buildConstraintChecks(prisma: PrismaService, val: (key: string) => string) {
   const checks: Array<{ key: string; label: string; ok: boolean; message: string }> = [];
 
   // 支付 AppID 必须等于小程序 AppID（JSAPI 下单绑定约束，商家部署最常踩的坑）
@@ -243,14 +244,26 @@ async function buildConstraintChecks(prisma: PrismaService, val: (key: string) =
         : 'JSAPI 支付要求两者一致；不一致时小程序下单会失败',
   });
 
-  // 支付商户私钥：PEM 内容或文件路径二选一
-  const hasPrivateKey = !!(val('WX_PAY_PRIVATE_KEY_PEM') || val('WX_PAY_PRIVATE_KEY_PATH'));
+  // 支付商户私钥：PEM 内容或文件路径二选一（语义与支付服务一致：PEM 优先、路径回落读取）
+  const privateKeyCheck = checkWechatPayPrivateKey(
+    val('WX_PAY_PRIVATE_KEY_PEM'),
+    val('WX_PAY_PRIVATE_KEY_PATH'),
+  );
   checks.push({
     key: 'wepay_private_key',
     label: '支付商户私钥已配置',
-    ok: hasPrivateKey,
-    message: hasPrivateKey ? '已配置' : '需配置商户私钥（apiclient_key.pem 内容或路径）',
+    ok: privateKeyCheck.configured,
+    message: privateKeyCheck.configured ? '已配置' : privateKeyCheck.message,
   });
+  // 私钥解析校验（canParsePrivateKey）：仅在已填写私钥来源时暴露，便于运维直接看到 PEM 能否解析
+  if (privateKeyCheck.configured) {
+    checks.push({
+      key: 'wepay_private_key_parse',
+      label: '支付商户私钥 PEM 可解析',
+      ok: privateKeyCheck.ok,
+      message: privateKeyCheck.message,
+    });
+  }
 
   // 支付公钥/平台证书：新版微信支付必需
   const hasPublicKey = !!(

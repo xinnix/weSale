@@ -16,10 +16,15 @@ import { WecomApiService } from './modules/wecom/services/wecom-api.service';
 import { OneidMergeService } from './modules/wecom/services/oneid-merge.service';
 import { EventService } from './modules/event/services/event.service';
 import { SettingsService } from './modules/settings/settings.service';
+import { SettingsModule } from './modules/settings/settings.module';
 import { PointsService } from './modules/points/services/points.service';
 import { MembershipService } from './modules/points/services/membership.service';
 import { GiftService } from './modules/points/services/gift.service';
 import { appRouter } from './trpc/app.router';
+import {
+  DEFAULT_CARD_COVER_REL_PATH,
+  ensureDefaultCardCover,
+} from './shared/utils/ensure-default-card-cover';
 import {
   createContext,
   setPrismaService,
@@ -136,6 +141,15 @@ async function bootstrap() {
   // 配置静态文件服务（用于访问上传的文件）——与 FileStorageService 写入侧同源：
   // UPLOAD_PATH env 优先，未设时相对 CWD 的 ./uploads（写入侧默认一致；旧 __dirname 推导在 dev/容器下错位致静态 404）
   const uploadPath = process.env.UPLOAD_PATH || path.resolve(process.cwd(), 'uploads');
+  // 欢迎卡片默认封面兜底：源图在 apps/api/assets/，静态托管目录为 uploads/images/
+  const coverResult = ensureDefaultCardCover(uploadPath, path.resolve(__dirname, '../assets'));
+  if (coverResult === 'copied') {
+    console.log(
+      `[startup] 已复制默认卡片封面到 ${path.resolve(uploadPath, DEFAULT_CARD_COVER_REL_PATH)}`,
+    );
+  } else if (coverResult === 'source-missing') {
+    console.warn('[startup] 未找到 assets/default-card-cover.png，欢迎卡片默认封面可能 404');
+  }
   app.use(express.static(uploadPath));
 
   // 侧边栏 H5 静态托管（同域：<domain>/sidebar/，供企微聊天工具栏加载）
@@ -190,9 +204,12 @@ async function bootstrap() {
   setWecomApiService(app.get(WecomApiService));
   setOneidMergeService(app.get(OneidMergeService));
   setEventService(app.get(EventService));
-  setSettingsService(app.get(SettingsService));
+  // SettingsService 唯一实例来自 @Global SettingsModule（禁止其他模块重复 provide）。
+  // 显式从 SettingsModule 取（strict: true），不再依赖 app.get() 取「最后注册 provider」的隐式顺序。
+  const settingsService = app.select(SettingsModule).get(SettingsService, { strict: true });
+  setSettingsService(settingsService);
   // 图片 URL 拼装/剥离的基地址解析（prisma 扩展等无法注入 SettingsService 的场景）
-  setServerUrlResolver(() => app.get(SettingsService).get('SERVER_URL'));
+  setServerUrlResolver(() => settingsService.get('SERVER_URL'));
   setPointsService(app.get(PointsService));
   setMembershipService(app.get(MembershipService));
   setGiftService(app.get(GiftService));
@@ -218,7 +235,7 @@ async function bootstrap() {
 
   // 平台参数兜底重载：onModuleInit 的 reload 可能因 Prisma 连接时序静默失败（生产实测 isLoaded=false），启动监听前强制重载一次
   try {
-    await app.get(SettingsService).reload();
+    await settingsService.reload();
     console.log('[settings-boot] reloaded OK');
   } catch (e) {
     console.error(String(e));
