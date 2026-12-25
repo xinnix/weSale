@@ -551,6 +551,13 @@ enum ArticleStatus {
   OFFLINE // 已下线
 }
 
+// 资讯展示类型：普通=资讯列表条目；头图=首页顶部头图轮播；弹窗=打开首页弹窗展示
+enum ArticleDisplayType {
+  NORMAL // 普通（存量默认）
+  BANNER // 头图
+  POPUP // 弹窗
+}
+
 // 销售任务类型（通用任务引擎：系统事件生成 + admin 手建，派单归属销售）
 enum CopilotTaskType {
   REPURCHASE // 复购跟进（空瓶期唤醒）
@@ -1084,6 +1091,7 @@ model Article {
   category    String? // 展示分类（自由文本，领域中性）
   isPinned    Boolean       @default(false) @map("is_pinned") // 置顶：首页精选内容首位大卡
   status      ArticleStatus @default(DRAFT)
+  displayType ArticleDisplayType @default(NORMAL) @map("display_type") // 展示类型（普通/头图/弹窗）
   sort        Int           @default(0) // 数值小在前
   publishedAt DateTime?     @map("published_at") // 首次发布时间，编辑不刷新
   viewCount   Int           @default(0) @map("view_count")
@@ -1101,6 +1109,7 @@ model Article {
 
   @@index([status])
   @@index([isPinned])
+  @@index([displayType])
   @@index([publishedAt])
   @@index([deletedAt])
   @@map("articles")

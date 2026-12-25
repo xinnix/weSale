@@ -533,12 +533,16 @@ export const UpdateProductSchema = z.object({
 
 export const ArticleStatusSchema = z.enum(['DRAFT', 'PUBLISHED', 'OFFLINE']);
 
+// 展示类型（schema.prisma ArticleDisplayType 同名）：普通=资讯列表；头图=首页顶部头图位；弹窗=打开首页弹窗
+export const ArticleDisplayTypeSchema = z.enum(['NORMAL', 'BANNER', 'POPUP']);
+
 export const CreateArticleSchema = z.object({
   title: z.string().min(1, '标题不能为空').max(100, '标题最多100个字符'),
   summary: z.string().optional(),
   coverImage: z.string().optional(),
   content: z.string().min(1, '内容不能为空'),
   category: z.string().optional(),
+  displayType: ArticleDisplayTypeSchema.optional().default('NORMAL'), // 缺省 NORMAL：存量调用零感知
   isPinned: z.boolean().optional().default(false),
   status: ArticleStatusSchema.optional().default('DRAFT'),
   sort: z.number().int().optional().default(0),
@@ -550,6 +554,7 @@ export const UpdateArticleSchema = z.object({
   coverImage: z.string().nullable().optional(),
   content: z.string().min(1).optional(),
   category: z.string().nullable().optional(),
+  displayType: ArticleDisplayTypeSchema.optional(),
   isPinned: z.boolean().optional(),
   status: ArticleStatusSchema.optional(),
   sort: z.number().int().optional(),
@@ -1742,6 +1747,7 @@ export type CreatePosOrderInput = z.infer<typeof CreatePosOrderSchema>;
 
 // 资讯内容类型导出
 export type ArticleStatus = z.infer<typeof ArticleStatusSchema>;
+export type ArticleDisplayType = z.infer<typeof ArticleDisplayTypeSchema>;
 export type CreateArticleInput = z.infer<typeof CreateArticleSchema>;
 export type UpdateArticleInput = z.infer<typeof UpdateArticleSchema>;
 export type CreateArticleCommentInput = z.infer<typeof CreateArticleCommentSchema>;
