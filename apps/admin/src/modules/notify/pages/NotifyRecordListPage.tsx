@@ -29,6 +29,8 @@ interface NotificationRecord {
   linkAppid: string | null;
   linkPage: string | null;
   status: 'PENDING' | 'SENT' | 'SKIPPED' | 'FAILED' | 'READ';
+  /** 卡片被拒后降级纯文本已发送（error 带 FALLBACK_TEXT 前缀），重试可重发卡片 */
+  degradedToText?: boolean;
   retryCount: number;
   error: string | null;
   sentAt: string | null;
@@ -82,8 +84,10 @@ export function NotifyRecordListPage() {
         id: record.id,
       })) as NotificationRecord;
       const meta = STATUS_META[res.status];
-      if (res.status === 'SENT') {
+      if (res.status === 'SENT' && !res.degradedToText) {
         void message.success('已重新发送成功');
+      } else if (res.status === 'SENT') {
+        void message.warning(`已重新发送，但仍降级为纯文本${res.error ? `（${res.error}）` : ''}`);
       } else {
         void message.warning(
           `重试结果：${meta?.label ?? res.status}${res.error ? `（${res.error}）` : ''}`,
@@ -176,7 +180,9 @@ export function NotifyRecordListPage() {
       width: 100,
       render: (v: NotificationRecord['status'], record) => (
         <div>
-          <Tag color={STATUS_META[v]?.color}>{STATUS_META[v]?.label ?? v}</Tag>
+          <Tag color={record.degradedToText ? 'warning' : STATUS_META[v]?.color}>
+            {record.degradedToText ? '已发送（降级文本）' : (STATUS_META[v]?.label ?? v)}
+          </Tag>
           {record.retryCount > 0 && (
             <div style={{ fontSize: 11, color: '#999' }}>重试 {record.retryCount} 次</div>
           )}
@@ -246,7 +252,7 @@ export function NotifyRecordListPage() {
                 </Typography.Title>
               )}
               <Typography.Text type="secondary">
-                员工企微应用消息投递记录；失败/跳过的记录可单条重试，发送失败的记录每 5
+                员工企微应用消息投递记录；失败/跳过/降级文本的记录可单条重试，发送失败的记录每 5
                 分钟自动重试（最多 3 次）。
               </Typography.Text>
             </div>
@@ -256,7 +262,9 @@ export function NotifyRecordListPage() {
           </div>
         )}
         renderRowActions={(record) =>
-          record.status === 'FAILED' || record.status === 'SKIPPED' ? (
+          record.status === 'FAILED' ||
+          record.status === 'SKIPPED' ||
+          (record.status === 'SENT' && record.degradedToText) ? (
             <PermissionGuard permission="notify:update">
               <Popconfirm title="确定重新发送这条通知？" onConfirm={() => void retry(record)}>
                 <Button type="link" size="small" loading={retrying === record.id}>
