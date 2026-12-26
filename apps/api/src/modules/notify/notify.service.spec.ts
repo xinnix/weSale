@@ -111,6 +111,23 @@ describe('NotifyService.dispatch', () => {
     );
   });
 
+  it('降级纯文本已发送（SENT + FALLBACK_TEXT）→ error 保留降级标记便于管理端识别', async () => {
+    const { service, notification } = buildService({
+      sendResult: { status: 'SENT', error: 'FALLBACK_TEXT: 卡片被拒(errcode=90207) ...' },
+    });
+    const res = await service.dispatch(baseDispatch);
+    expect(res?.status).toBe('SENT');
+    expect(notification.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: 'SENT',
+          error: 'FALLBACK_TEXT: 卡片被拒(errcode=90207) ...',
+          sentAt: expect.any(Date),
+        }),
+      }),
+    );
+  });
+
   it('落库异常（非 P2002）也被吞掉 → warn + null', async () => {
     const { service, notification, sender } = buildService();
     notification.create.mockRejectedValueOnce(new Error('db down'));
@@ -266,6 +283,82 @@ describe('NotifyService.retryFailed', () => {
 });
 
 describe('NotifyService.retryOne', () => {
+  const degradedRow = {
+    id: 'n3',
+    bizType: 'STAFF.CONTENT_TASK_ASSIGNED',
+    channel: 'WECOM_APP',
+    recipientType: 'STAFF',
+    recipientId: 'emp_1',
+    wecomUserid: 'zhangxl',
+    title: '小红书物料已派给你',
+    body: '《新品上新》\n图片按序保存、文案一键复制',
+    linkAppid: 'wx_club',
+    linkPage: 'pages/customer/detail?id=u1',
+    payload: { btnText: '查看物料' },
+    status: 'SENT',
+    retryCount: 0,
+    error: 'FALLBACK_TEXT: 卡片被拒(errcode=90207) invalid miniprogram appid',
+    sentAt: new Date(),
+  };
+
+  it('降级纯文本的 SENT 允许重试并重发卡片，成功后清空降级标记', async () => {
+    const { service, notification, sender } = buildService({
+      existingRow: degradedRow,
+      sendResult: { status: 'SENT' },
+    });
+    const res = await service.retryOne('n3');
+    expect(sender.sendCard).toHaveBeenCalledWith('zhangxl', {
+      title: degradedRow.title,
+      body: degradedRow.body,
+      linkAppid: degradedRow.linkAppid,
+      linkPage: degradedRow.linkPage,
+      btnText: '查看物料',
+    });
+    expect(res.error).toBeNull();
+    expect(notification.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'SENT', error: null }),
+      }),
+    );
+  });
+
+  it('降级纯文本重试仍被拒 → 保持 SENT 且更新降级标记', async () => {
+    const { service, notification } = buildService({
+      existingRow: degradedRow,
+      sendResult: { status: 'SENT', error: 'FALLBACK_TEXT: 卡片被拒(errcode=90207) again' },
+    });
+    const res = await service.retryOne('n3');
+    expect(res.status).toBe('SENT');
+    expect(notification.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: 'SENT',
+          error: 'FALLBACK_TEXT: 卡片被拒(errcode=90207) again',
+        }),
+      }),
+    );
+  });
+
+  it('正常 SENT 为终态，重试直接返回不重发', async () => {
+    const { service, sender, notification } = buildService({
+      existingRow: { ...degradedRow, error: null },
+    });
+    const res = await service.retryOne('n3');
+    expect(res.id).toBe('n3');
+    expect(sender.sendCard).not.toHaveBeenCalled();
+    expect(notification.update).not.toHaveBeenCalled();
+  });
+
+  it('READ 为终态，即使带降级标记也不重发', async () => {
+    const { service, sender, notification } = buildService({
+      existingRow: { ...degradedRow, status: 'READ' },
+    });
+    const res = await service.retryOne('n3');
+    expect(res.status).toBe('READ');
+    expect(sender.sendCard).not.toHaveBeenCalled();
+    expect(notification.update).not.toHaveBeenCalled();
+  });
+
   it.each(['SENT', 'READ'])('终态 %s 不重发，直接返回原行', async (status) => {
     const terminalRow = {
       id: 'n_done',

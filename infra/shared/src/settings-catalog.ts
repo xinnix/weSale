@@ -1020,7 +1020,7 @@ export const SETTING_GROUPS: SettingGroupDef[] = [
           { label: 'template_card（text_notice 跳转 URL）', value: 'template_card' },
         ],
         optional: true,
-        help: '企微应用消息跳 H5 URL 时的卡片形态：textcard 沿用现行 KF 升级通知同款（带按钮文案，真机已验证）；template_card 为 text_notice + card_action type=1 URL。留空默认 textcard，真机验证后可切换',
+        help: '企微应用消息跳 H5 URL 时的卡片形态：textcard 沿用现行 KF 升级通知同款（带按钮文案，真机已验证）；template_card 为 text_notice + card_action type=1 URL。留空默认 textcard，真机验证后可切换。template_card（含小程序卡）被企微拒绝（90206/90207/40058）时会自动降级纯文本发送，并在通知推送记录标「已发送（降级文本）」，修复卡片/小程序关联后点重试可重发卡片',
       },
     ],
   },
