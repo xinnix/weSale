@@ -7,6 +7,9 @@
 export {}
 declare global {
   const EffectScope: typeof import('vue')['EffectScope']
+  const MAX_RECORD_MS: typeof import('./composables/useAssistantVoice')['MAX_RECORD_MS']
+  const MAX_RECORD_SECONDS: typeof import('./composables/useAssistantVoice')['MAX_RECORD_SECONDS']
+  const MIN_RECORD_MS: typeof import('./composables/useAssistantVoice')['MIN_RECORD_MS']
   const aiRemoRetracted: typeof import('./composables/useAiRemoRetract')['aiRemoRetracted']
   const asyncComputed: typeof import('@vueuse/core')['asyncComputed']
   const autoResetRef: typeof import('@vueuse/core')['autoResetRef']
@@ -20,6 +23,7 @@ declare global {
   const controlledRef: typeof import('@vueuse/core')['controlledRef']
   const createApp: typeof import('vue')['createApp']
   const createAssistantVoice: typeof import('./composables/useAssistantVoice')['createAssistantVoice']
+  const createAssistantVoiceMode: typeof import('./composables/useAssistantVoiceMode')['createAssistantVoiceMode']
   const createEventHook: typeof import('@vueuse/core')['createEventHook']
   const createGlobalState: typeof import('@vueuse/core')['createGlobalState']
   const createInjectionState: typeof import('@vueuse/core')['createInjectionState']
@@ -37,6 +41,7 @@ declare global {
   const eagerComputed: typeof import('@vueuse/core')['eagerComputed']
   const effectScope: typeof import('vue')['effectScope']
   const extendRef: typeof import('@vueuse/core')['extendRef']
+  const formatElapsed: typeof import('./composables/useAssistantVoice')['formatElapsed']
   const formatNoticeStartTime: typeof import('./composables/useChannelsLive')['formatNoticeStartTime']
   const getChannelsLiveSnapshot: typeof import('./composables/useChannelsLive')['getChannelsLiveSnapshot']
   const getCurrentInstance: typeof import('vue')['getCurrentInstance']
@@ -339,6 +344,9 @@ declare global {
   export type { Component, Slot, Slots, ComponentPublicInstance, ComputedRef, DirectiveBinding, ExtractDefaultPropTypes, ExtractPropTypes, ExtractPublicPropTypes, InjectionKey, PropType, Ref, MaybeRef, MaybeRefOrGetter, VNode, WritableComputedRef } from 'vue'
   import('vue')
   // @ts-ignore
+  export type { VoicePressEvent } from './composables/useAssistantVoice'
+  import('./composables/useAssistantVoice')
+  // @ts-ignore
   export type { ChannelsLiveCardView, ChannelsLiveSnapshot } from './composables/useChannelsLive'
   import('./composables/useChannelsLive')
 }
@@ -349,6 +357,9 @@ declare module 'vue' {
   interface GlobalComponents {}
   interface ComponentCustomProperties {
     readonly EffectScope: UnwrapRef<typeof import('vue')['EffectScope']>
+    readonly MAX_RECORD_MS: UnwrapRef<typeof import('./composables/useAssistantVoice')['MAX_RECORD_MS']>
+    readonly MAX_RECORD_SECONDS: UnwrapRef<typeof import('./composables/useAssistantVoice')['MAX_RECORD_SECONDS']>
+    readonly MIN_RECORD_MS: UnwrapRef<typeof import('./composables/useAssistantVoice')['MIN_RECORD_MS']>
     readonly aiRemoRetracted: UnwrapRef<typeof import('./composables/useAiRemoRetract')['aiRemoRetracted']>
     readonly asyncComputed: UnwrapRef<typeof import('@vueuse/core')['asyncComputed']>
     readonly autoResetRef: UnwrapRef<typeof import('@vueuse/core')['autoResetRef']>
@@ -362,6 +373,7 @@ declare module 'vue' {
     readonly controlledRef: UnwrapRef<typeof import('@vueuse/core')['controlledRef']>
     readonly createApp: UnwrapRef<typeof import('vue')['createApp']>
     readonly createAssistantVoice: UnwrapRef<typeof import('./composables/useAssistantVoice')['createAssistantVoice']>
+    readonly createAssistantVoiceMode: UnwrapRef<typeof import('./composables/useAssistantVoiceMode')['createAssistantVoiceMode']>
     readonly createEventHook: UnwrapRef<typeof import('@vueuse/core')['createEventHook']>
     readonly createGlobalState: UnwrapRef<typeof import('@vueuse/core')['createGlobalState']>
     readonly createInjectionState: UnwrapRef<typeof import('@vueuse/core')['createInjectionState']>
@@ -379,6 +391,7 @@ declare module 'vue' {
     readonly eagerComputed: UnwrapRef<typeof import('@vueuse/core')['eagerComputed']>
     readonly effectScope: UnwrapRef<typeof import('vue')['effectScope']>
     readonly extendRef: UnwrapRef<typeof import('@vueuse/core')['extendRef']>
+    readonly formatElapsed: UnwrapRef<typeof import('./composables/useAssistantVoice')['formatElapsed']>
     readonly formatNoticeStartTime: UnwrapRef<typeof import('./composables/useChannelsLive')['formatNoticeStartTime']>
     readonly getChannelsLiveSnapshot: UnwrapRef<typeof import('./composables/useChannelsLive')['getChannelsLiveSnapshot']>
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
