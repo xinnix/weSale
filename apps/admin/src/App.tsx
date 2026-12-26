@@ -40,7 +40,7 @@ import { AgentTriggersHubPage } from './modules/agent-trigger';
 import { DashboardPage } from './modules/dashboard';
 import { InsightBoardPage } from './modules/insight';
 import { OpsBoardHubPage } from './modules/opsboard';
-import { ProductListPage, OrderListPage, OrderDetailPage } from './modules/product';
+import { ProductsHubPage, OrderListPage, OrderDetailPage } from './modules/product';
 import { ArticlesHubPage } from './modules/article';
 import { StoreListPage } from './modules/store';
 import { PosPage } from './modules/pos';
@@ -76,7 +76,7 @@ const PAGE_ELEMENTS: Record<string, React.ReactElement> = {
   '/customer-tags': <CustomerTagsHubPage />,
   '/customer-memories': <CustomerMemoriesHubPage />,
   '/points': <PointsHubPage />,
-  '/products': <ProductListPage />,
+  '/products': <ProductsHubPage />,
   '/orders': <OrderListPage />,
   '/stores': <StoreListPage />,
   '/external-orders': <ExternalOrderListPage />,
@@ -208,6 +208,7 @@ function AppContent() {
           { name: 'wechatKf.contactMemory', list: '/customer-memories' },
           { name: 'wechatKf.session', list: '/kf/sessions' },
           { name: 'product', list: '/products' },
+          { name: 'productCategory', list: '/products' },
           { name: 'order', list: '/orders' },
           { name: 'externalOrder', list: '/external-orders' },
           { name: 'store', list: '/stores' },

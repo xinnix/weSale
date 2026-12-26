@@ -1,7 +1,16 @@
+import { useMemo } from 'react';
 import { Form, InputNumber, Select } from 'antd';
+import { useQuery } from '@tanstack/react-query';
 import { StandardForm } from '../../../shared/components/StandardForm';
 import type { FieldDefinition } from '../../../shared/components/StandardForm/types';
 import type { FormProps } from '../../../shared/components/StandardListPage/types';
+import { getTrpcClient } from '../../../shared/trpc/trpcClient';
+import type { LooseValue } from '../../../types/api';
+import {
+  buildProductCategoryOptions,
+  LEGACY_CATEGORY_VALUE,
+  type ProductCategoryRow,
+} from './productCategoryOptions';
 
 const billingCycleOptions = [
   { value: 'ONE_TIME', label: '一次性' },
@@ -16,144 +25,204 @@ const statusOptions = [
   { value: 'ARCHIVED', label: '已下架' },
 ];
 
-const fields: FieldDefinition[] = [
-  {
-    key: 'name',
-    label: '产品名称',
-    type: 'input',
-    required: true,
-    rules: [{ max: 100, message: '名称最多100个字符' }],
-  },
-  {
-    key: 'slug',
-    label: '产品标识',
-    type: 'input',
-    required: true,
-    tooltip: '唯一标识，用于 URL 和 API 引用',
-  },
-  {
-    key: 'shortDescription',
-    label: '简短描述',
-    type: 'textarea',
-    tooltip: '一句话描述产品，用于产品卡片和 AI 推荐文本',
-  },
-  {
-    key: 'description',
-    label: '详细描述',
-    type: 'textarea',
-  },
-  {
-    key: 'category',
-    label: '分类',
-    type: 'input',
-    tooltip: '产品分类，如"SaaS工具"、"企业服务"',
-  },
-  {
-    key: 'priceFen',
-    label: '价格（元）',
-    type: 'custom',
-    render: () => (
-      <Form.Item
-        name="priceFen"
-        label="价格（元）"
-        tooltip="以元为单位输入，系统内部以分存储"
-        rules={[{ required: true, message: '请输入价格' }]}
-        getValueProps={(v) => ({ value: typeof v === 'number' ? v / 100 : v })}
-        normalize={(v) => Math.round(v * 100)}
-      >
-        <InputNumber
-          min={0.01}
-          precision={2}
-          style={{ width: '100%' }}
-          placeholder="0.00"
-          addonAfter="元"
-        />
-      </Form.Item>
-    ),
-  },
-  {
-    key: 'originalPriceFen',
-    label: '原价（元）',
-    type: 'custom',
-    render: () => (
-      <Form.Item
-        name="originalPriceFen"
-        label="原价（元）"
-        tooltip="划线价，用于展示优惠"
-        getValueProps={(v) => ({ value: typeof v === 'number' ? v / 100 : v })}
-        normalize={(v) => (v === null || v === undefined ? v : Math.round(v * 100))}
-      >
-        <InputNumber
-          min={0.01}
-          precision={2}
-          style={{ width: '100%' }}
-          placeholder="0.00"
-          addonAfter="元"
-        />
-      </Form.Item>
-    ),
-  },
-  {
-    key: 'billingCycle',
-    label: '计费周期',
-    type: 'select',
-    initialValue: 'ONE_TIME',
-    options: billingCycleOptions,
-  },
-  {
-    key: 'trialDays',
-    label: '试用天数',
-    type: 'number',
-    tooltip: '0 或不填表示无试用期',
-  },
-  {
-    key: 'coverImage',
-    label: '封面图',
-    type: 'upload',
-  },
-  {
-    key: 'images',
-    label: '产品图片',
-    type: 'uploadMultiple',
-  },
-  {
-    key: 'features',
-    label: '产品特性',
-    type: 'custom',
-    tooltip: '每行一个特性，如：支持10个团队空间',
-    render: () => (
-      <Form.Item name="features" label="产品特性" tooltip="每行一个特性">
-        <Select
-          mode="tags"
-          style={{ width: '100%' }}
-          placeholder="输入特性后按回车添加"
-          tokenSeparators={['\n']}
-          open={false}
-        />
-      </Form.Item>
-    ),
-  },
-  {
-    key: 'marketingOnly',
-    label: '营销辅助品',
-    type: 'switch',
-    tooltip: '营销辅助品（不在商城列表/推荐展示，仅可通过营销活动直达）',
-  },
-  {
-    key: 'status',
-    label: '状态',
-    type: 'select',
-    initialValue: 'DRAFT',
-    options: statusOptions,
-  },
-  {
-    key: 'sort',
-    label: '排序',
-    type: 'number',
-    initialValue: 0,
-  },
-];
-
 export function ProductForm({ form, isEdit }: FormProps) {
+  const trpc = useMemo(() => getTrpcClient() as LooseValue, []);
+  const categoriesQuery = useQuery({
+    queryKey: ['productCategory', 'options'],
+    queryFn: async () => {
+      try {
+        const res = await trpc.productCategory?.list?.query({ includeArchived: true });
+        return Array.isArray(res) ? (res as ProductCategoryRow[]) : [];
+      } catch {
+        // 无 productCategory:read 权限或接口异常时不阻塞商品表单，分类下拉留空
+        return [] as ProductCategoryRow[];
+      }
+    },
+  });
+  const categoryRows = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data]);
+  // 兜底：旧商品只有 category 文本且分类表无对应行时，展示当前值
+  const watchedCategory = Form.useWatch('category', form) as string | null | undefined;
+  const legacyCategoryText = (watchedCategory ?? form.getFieldValue('category')) as
+    | string
+    | null
+    | undefined;
+  const categoryOptions = useMemo(
+    () => buildProductCategoryOptions(categoryRows, legacyCategoryText),
+    [categoryRows, legacyCategoryText],
+  );
+
+  const fields: FieldDefinition[] = [
+    {
+      key: 'name',
+      label: '产品名称',
+      type: 'input',
+      required: true,
+      rules: [{ max: 100, message: '名称最多100个字符' }],
+    },
+    {
+      key: 'slug',
+      label: '产品标识',
+      type: 'input',
+      required: true,
+      tooltip: '唯一标识，用于 URL 和 API 引用',
+    },
+    {
+      key: 'shortDescription',
+      label: '简短描述',
+      type: 'textarea',
+      tooltip: '一句话描述产品，用于产品卡片和 AI 推荐文本',
+    },
+    {
+      key: 'description',
+      label: '详细描述',
+      type: 'textarea',
+    },
+    {
+      key: 'categoryId',
+      label: '分类',
+      type: 'custom',
+      tooltip: '选择商品分类；清空表示未分类',
+      render: (_, currentForm) => (
+        <Form.Item
+          name="categoryId"
+          label="分类"
+          tooltip="选择商品分类；清空表示未分类（停用分类仅展示不可选）"
+          getValueProps={(v) => {
+            if (v !== undefined && v !== null) return { value: v };
+            const text = (
+              currentForm.getFieldValue('category') as string | null | undefined
+            )?.trim();
+            if (text) {
+              const matched = categoryRows.find((row) => row.name === text);
+              return { value: matched ? matched.id : LEGACY_CATEGORY_VALUE };
+            }
+            return { value: v };
+          }}
+          normalize={(v) => {
+            if (v === LEGACY_CATEGORY_VALUE) return undefined;
+            if (v !== currentForm.getFieldValue('categoryId')) {
+              // 用户改选分类后清掉旧文本兜底，避免展示旧分类名
+              currentForm.setFieldValue('category', undefined);
+            }
+            return v ?? null;
+          }}
+        >
+          <Select
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            placeholder="未分类（可清空）"
+            loading={categoriesQuery.isLoading}
+            options={categoryOptions}
+          />
+        </Form.Item>
+      ),
+    },
+    {
+      key: 'priceFen',
+      label: '价格（元）',
+      type: 'custom',
+      render: () => (
+        <Form.Item
+          name="priceFen"
+          label="价格（元）"
+          tooltip="以元为单位输入，系统内部以分存储"
+          rules={[{ required: true, message: '请输入价格' }]}
+          getValueProps={(v) => ({ value: typeof v === 'number' ? v / 100 : v })}
+          normalize={(v) => Math.round(v * 100)}
+        >
+          <InputNumber
+            min={0.01}
+            precision={2}
+            style={{ width: '100%' }}
+            placeholder="0.00"
+            addonAfter="元"
+          />
+        </Form.Item>
+      ),
+    },
+    {
+      key: 'originalPriceFen',
+      label: '原价（元）',
+      type: 'custom',
+      render: () => (
+        <Form.Item
+          name="originalPriceFen"
+          label="原价（元）"
+          tooltip="划线价，用于展示优惠"
+          getValueProps={(v) => ({ value: typeof v === 'number' ? v / 100 : v })}
+          normalize={(v) => (v === null || v === undefined ? v : Math.round(v * 100))}
+        >
+          <InputNumber
+            min={0.01}
+            precision={2}
+            style={{ width: '100%' }}
+            placeholder="0.00"
+            addonAfter="元"
+          />
+        </Form.Item>
+      ),
+    },
+    {
+      key: 'billingCycle',
+      label: '计费周期',
+      type: 'select',
+      initialValue: 'ONE_TIME',
+      options: billingCycleOptions,
+    },
+    {
+      key: 'trialDays',
+      label: '试用天数',
+      type: 'number',
+      tooltip: '0 或不填表示无试用期',
+    },
+    {
+      key: 'coverImage',
+      label: '封面图',
+      type: 'upload',
+    },
+    {
+      key: 'images',
+      label: '产品图片',
+      type: 'uploadMultiple',
+    },
+    {
+      key: 'features',
+      label: '产品特性',
+      type: 'custom',
+      tooltip: '每行一个特性，如：支持10个团队空间',
+      render: () => (
+        <Form.Item name="features" label="产品特性" tooltip="每行一个特性">
+          <Select
+            mode="tags"
+            style={{ width: '100%' }}
+            placeholder="输入特性后按回车添加"
+            tokenSeparators={['\n']}
+            open={false}
+          />
+        </Form.Item>
+      ),
+    },
+    {
+      key: 'marketingOnly',
+      label: '营销辅助品',
+      type: 'switch',
+      tooltip: '营销辅助品（不在商城列表/推荐展示，仅可通过营销活动直达）',
+    },
+    {
+      key: 'status',
+      label: '状态',
+      type: 'select',
+      initialValue: 'DRAFT',
+      options: statusOptions,
+    },
+    {
+      key: 'sort',
+      label: '排序',
+      type: 'number',
+      initialValue: 0,
+    },
+  ];
+
   return <StandardForm form={form} isEdit={isEdit} fields={fields} />;
 }
