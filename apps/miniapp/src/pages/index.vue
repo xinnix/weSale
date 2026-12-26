@@ -8,6 +8,14 @@ import { articleApi } from '@/api/article'
 import { formatPrice, productApi } from '@/api/mall'
 import { serviceDeskApi } from '@/api/serviceDesk'
 import AiServiceDeskCard from '@/components/AiServiceDeskCard.vue'
+import ArticleBannerCarousel from '@/components/ArticleBannerCarousel.vue'
+import NewsPopup from '@/components/NewsPopup.vue'
+import {
+  markArticlePopupDismissed,
+  pickBannerArticles,
+  pickNormalArticles,
+  pickPopupArticle,
+} from '@/utils/article-display'
 
 definePage({
   type: 'home',
@@ -29,8 +37,14 @@ const articles = ref<ArticleListItem[]>([])
 const recommendProducts = ref<MallRecommendProduct[]>([])
 const userInfo = ref<{ nickname?: string; avatar?: string; username?: string }>({})
 
-const pinnedArticle = computed(() => articles.value[0])
-const listArticles = computed(() => articles.value.slice(1))
+/** 头图轮播：仅展示类型 BANNER 的资讯（置顶优先，最多 5 条） */
+const bannerArticles = computed(() => pickBannerArticles(articles.value))
+/** 精选内容列表：仅普通资讯（BANNER 进头图位、POPUP 走弹窗，不重复进列表） */
+const normalArticles = computed(() => pickNormalArticles(articles.value))
+const pinnedArticle = computed(() => normalArticles.value[0])
+const listArticles = computed(() => normalArticles.value.slice(1))
+/** 本次进入首页待展示的资讯弹窗（displayType=POPUP 且今天未关闭过） */
+const articlePopup = ref<ArticleListItem | null>(null)
 /** 昵称优先；微信静默注册的 wx_ 前缀 username 不直接展示；超 8 字截断 */
 const displayName = computed(() => {
   const n = userInfo.value.nickname?.trim()
@@ -68,7 +82,7 @@ onShow(() => {
     serviceSummary.value = null
   }
 
-  loadArticles()
+  loadArticles({ withPopup: true })
   loadRecommendProducts()
 })
 
@@ -92,15 +106,21 @@ async function loadServiceSummary() {
   }
 }
 
-async function loadArticles() {
+/**
+ * 拉公开资讯列表。withPopup=true（每次 onShow 进首页）时重新选弹窗文章；
+ * 下拉刷新/失败重试不重新选，避免同一页面停留期间重复弹出（关闭后 articlePopup 保持 null）。
+ */
+async function loadArticles(options: { withPopup?: boolean } = {}) {
   try {
     const res = await articleApi.list(20)
     articles.value = res.data || []
     articlesError.value = false
+    if (options.withPopup) articlePopup.value = pickPopupArticle(articles.value)
   } catch (error) {
     console.error('加载资讯失败:', error)
     articles.value = []
     articlesError.value = true
+    if (options.withPopup) articlePopup.value = null
   }
 }
 
@@ -131,6 +151,18 @@ function goToServiceFeed() {
 
 function goToArticle(article: ArticleListItem) {
   uni.navigateTo({ url: `/pages/article/detail?id=${article.id}` })
+}
+
+/** 关闭资讯弹窗：记当天已关闭，本次及当天不再重复弹 */
+function closeArticlePopup() {
+  if (articlePopup.value) markArticlePopupDismissed(articlePopup.value.id)
+  articlePopup.value = null
+}
+
+/** 资讯弹窗「查看详情」：先关闭弹窗再跳详情 */
+function goToArticleFromPopup(id: string) {
+  closeArticlePopup()
+  uni.navigateTo({ url: `/pages/article/detail?id=${id}` })
 }
 
 function goToProduct(product: MallProduct) {
@@ -170,6 +202,13 @@ function goToMall() {
       :summary="serviceSummary"
       :loading="serviceSummaryLoading"
       @open-feed="goToServiceFeed"
+    />
+
+    <!-- 头图轮播：展示类型 BANNER 的资讯（置顶优先，最多 5 条）；失败可重试行由下方资讯区块统一承接 -->
+    <ArticleBannerCarousel
+      v-if="!articlesError && bannerArticles.length > 0"
+      :articles="bannerArticles"
+      @select="goToArticle"
     />
 
     <!-- 视频号直播卡：直播中/预告两态；未配置 sph id、接口不可用（100008 等）时整体不渲染 -->
@@ -226,11 +265,11 @@ function goToMall() {
     </template>
 
     <!-- 精选内容：失败显示可重试错误行，不让区块凭空消失 -->
-    <view v-if="articlesError" class="section-error section-error-last" @tap="loadArticles">
+    <view v-if="articlesError" class="section-error section-error-last" @tap="loadArticles()">
       <text class="section-error-text">精选内容加载失败</text>
       <text class="section-error-retry">点击重试 ›</text>
     </view>
-    <template v-else-if="articles.length > 0">
+    <template v-else-if="normalArticles.length > 0">
       <view class="section-row">
         <text class="section-title">精选内容</text>
       </view>
@@ -284,6 +323,14 @@ function goToMall() {
         </view>
       </view>
     </template>
+
+    <!-- 资讯弹窗（展示类型 POPUP）：今天未关闭过的首条；下拉刷新不重复弹 -->
+    <NewsPopup
+      v-if="articlePopup"
+      :article="articlePopup"
+      @close="closeArticlePopup"
+      @go-to-detail="goToArticleFromPopup"
+    />
   </view>
 </template>
 

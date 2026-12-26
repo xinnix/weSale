@@ -1,4 +1,4 @@
-import { Form, Switch } from 'antd';
+import { Form, Radio, Switch } from 'antd';
 import { StandardForm } from '../../../shared/components/StandardForm';
 import type { FieldDefinition } from '../../../shared/components/StandardForm/types';
 import type { FormProps } from '../../../shared/components/StandardListPage/types';
@@ -8,6 +8,12 @@ const statusOptions = [
   { value: 'DRAFT', label: '草稿' },
   { value: 'PUBLISHED', label: '已发布' },
   { value: 'OFFLINE', label: '已下线' },
+];
+
+const displayTypeOptions = [
+  { value: 'NORMAL', label: '普通' },
+  { value: 'BANNER', label: '头图' },
+  { value: 'POPUP', label: '弹窗' },
 ];
 
 const fields: FieldDefinition[] = [
@@ -45,6 +51,28 @@ const fields: FieldDefinition[] = [
     key: 'content',
     label: '正文',
     type: 'richText',
+  },
+  {
+    key: 'displayType',
+    label: '展示类型',
+    type: 'custom',
+    tooltip: '普通=首页精选内容列表；头图=首页顶部头图轮播；弹窗=打开首页弹窗展示',
+    render: () => (
+      <Form.Item
+        name="displayType"
+        label="展示类型"
+        initialValue="NORMAL"
+        tooltip="普通=首页精选内容列表；头图=首页顶部头图轮播；弹窗=打开首页弹窗展示"
+      >
+        <Radio.Group optionType="button">
+          {displayTypeOptions.map((o) => (
+            <Radio.Button key={o.value} value={o.value}>
+              {o.label}
+            </Radio.Button>
+          ))}
+        </Radio.Group>
+      </Form.Item>
+    ),
   },
   {
     key: 'isPinned',

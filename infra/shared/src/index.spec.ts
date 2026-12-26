@@ -32,6 +32,9 @@ import {
   parseXhsVisualTheme,
   WelcomeCardConfigSchema,
   parseWelcomeCardConfig,
+  ArticleDisplayTypeSchema,
+  CreateArticleSchema,
+  UpdateArticleSchema,
 } from './index';
 
 const CreateStyleTemplateSafe = (v: unknown) => CreateContentStyleTemplateSchema.safeParse(v);
@@ -708,5 +711,32 @@ describe('Customer Segment DSL (F11)', () => {
       expect(r.data.warnings).toEqual([]);
       expect(r.data.assumptions).toEqual([]);
     }
+  });
+});
+
+describe('Article 展示类型 schema', () => {
+  it('枚举只收 NORMAL/BANNER/POPUP', () => {
+    expect(ArticleDisplayTypeSchema.safeParse('NORMAL').success).toBe(true);
+    expect(ArticleDisplayTypeSchema.safeParse('BANNER').success).toBe(true);
+    expect(ArticleDisplayTypeSchema.safeParse('POPUP').success).toBe(true);
+    expect(ArticleDisplayTypeSchema.safeParse('HERO').success).toBe(false);
+  });
+
+  it('创建缺省 displayType=NORMAL（存量调用零感知）', () => {
+    const r = CreateArticleSchema.parse({ title: '标题', content: '正文' });
+    expect(r.displayType).toBe('NORMAL');
+  });
+
+  it('创建/更新可显式指定展示类型；更新缺省不写该字段', () => {
+    expect(
+      CreateArticleSchema.parse({ title: '标题', content: '正文', displayType: 'BANNER' })
+        .displayType,
+    ).toBe('BANNER');
+    expect(UpdateArticleSchema.parse({ title: '标题2' }).displayType).toBeUndefined();
+    expect(UpdateArticleSchema.parse({ displayType: 'POPUP' }).displayType).toBe('POPUP');
+  });
+
+  it('更新拒绝非法展示类型', () => {
+    expect(UpdateArticleSchema.safeParse({ displayType: 'HERO' }).success).toBe(false);
   });
 });

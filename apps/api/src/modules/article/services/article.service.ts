@@ -20,6 +20,7 @@ export class ArticleService extends BaseService<'article'> {
         summary: true,
         coverImage: true,
         category: true,
+        displayType: true,
         isPinned: true,
         publishedAt: true,
         viewCount: true,

@@ -10,6 +10,7 @@ interface ArticleRecord {
   id: string;
   title: string;
   category?: string;
+  displayType?: string;
   status: string;
   isPinned: boolean;
   viewCount: number;
@@ -17,6 +18,18 @@ interface ArticleRecord {
   sort: number;
   [key: string]: unknown;
 }
+
+const displayTypeLabels: Record<string, string> = {
+  NORMAL: '普通',
+  BANNER: '头图',
+  POPUP: '弹窗',
+};
+
+const displayTypeFilterOptions = [
+  { value: 'NORMAL', label: '普通' },
+  { value: 'BANNER', label: '头图' },
+  { value: 'POPUP', label: '弹窗' },
+];
 
 const columns: ColumnType<ArticleRecord>[] = [
   { title: '标题', dataIndex: 'title', key: 'title', width: 260 },
@@ -26,6 +39,13 @@ const columns: ColumnType<ArticleRecord>[] = [
     key: 'category',
     width: 110,
     render: (val: string) => val || '-',
+  },
+  {
+    title: '展示类型',
+    dataIndex: 'displayType',
+    key: 'displayType',
+    width: 90,
+    render: (val: string) => displayTypeLabels[val] || '普通',
   },
   {
     title: '状态',
@@ -74,6 +94,12 @@ export function ArticleListPage() {
             { value: 'PUBLISHED', label: '已发布' },
             { value: 'OFFLINE', label: '已下线' },
           ],
+        },
+        {
+          field: 'displayType',
+          type: 'select',
+          placeholder: '展示类型',
+          options: displayTypeFilterOptions,
         },
       ]}
       permissions={{
