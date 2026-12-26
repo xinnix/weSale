@@ -216,6 +216,7 @@ function AppContent() {
           { name: 'points.level', list: '/points?tab=levels' },
           { name: 'employee', list: '/employees' },
           { name: 'liveCode', list: '/live-codes' },
+          { name: 'acquisitionLink', list: '/live-codes?tab=acquisition' },
           { name: 'moment', list: '/content-tasks?tab=moments' },
           { name: 'contactTag', list: '/customer-tags' },
           { name: 'tagDef', list: '/customer-tags' },

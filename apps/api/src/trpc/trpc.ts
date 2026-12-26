@@ -16,6 +16,7 @@ import { GiftService } from '../modules/points/services/gift.service';
 import { EmployeeService } from '../modules/employee/services/employee.service';
 import { AdvisorAssignService } from '../modules/employee/services/advisor-assign.service';
 import { LiveCodeService } from '../modules/livecode/services/livecode.service';
+import { AcquisitionLinkService } from '../modules/acquisitionlink/services/acquisition-link.service';
 import { MomentDraftService } from '../modules/moment/services/moment-draft.service';
 import { MomentLlmService } from '../modules/moment/services/moment-llm.service';
 import { MomentPublishService } from '../modules/moment/services/moment-publish.service';
@@ -307,6 +308,21 @@ export const getLiveCodeService = (): LiveCodeService => {
 
 export const setMomentDraftService = (service: MomentDraftService) => {
   momentDraftServiceInstance = service;
+};
+
+let acquisitionLinkServiceInstance: AcquisitionLinkService | null = null;
+
+export const setAcquisitionLinkService = (service: AcquisitionLinkService) => {
+  acquisitionLinkServiceInstance = service;
+};
+
+export const getAcquisitionLinkService = (): AcquisitionLinkService => {
+  if (!acquisitionLinkServiceInstance) {
+    throw new Error(
+      'AcquisitionLinkService 未注册（应在 main.ts 启动时通过 setAcquisitionLinkService 注入）',
+    );
+  }
+  return acquisitionLinkServiceInstance;
 };
 
 export const getMomentDraftService = (): MomentDraftService => {

@@ -20,12 +20,46 @@ describe('resolveNotifyEnabled', () => {
 });
 
 describe('getNotifyRule', () => {
-  it('注册两条 wesale 自有规则，未注册类型返回 undefined', () => {
+  it('注册 wesale 自有规则（含获客助手告警），未注册类型返回 undefined', () => {
     expect(getNotifyRule('STAFF.CONTENT_TASK_ASSIGNED')).toBe(
       NOTIFY_RULES['STAFF.CONTENT_TASK_ASSIGNED'],
     );
     expect(getNotifyRule('STAFF.KF_ESCALATION')).toBe(NOTIFY_RULES['STAFF.KF_ESCALATION']);
+    expect(getNotifyRule('ACQUISITION.QUOTA_ALERT')).toBe(NOTIFY_RULES['ACQUISITION.QUOTA_ALERT']);
+    expect(getNotifyRule('ACQUISITION.LINK_ALERT')).toBe(NOTIFY_RULES['ACQUISITION.LINK_ALERT']);
     expect(getNotifyRule('STAFF.BEAUTICIAN_BOUND')).toBeUndefined();
+  });
+});
+
+describe('ACQUISITION.*.buildCard', () => {
+  it('额度告警：无 link（纯文本），缺省标题回落；开关键独立', () => {
+    const rule = NOTIFY_RULES['ACQUISITION.QUOTA_ALERT'];
+    expect(rule.enabledSettingKey).toBe('NOTIFY_ACQUISITION_QUOTA_ENABLED');
+    expect(
+      rule.buildCard({
+        vars: { title: '获客助手额度不足', body: '剩余 5 次' },
+        settings: settings({}),
+      }),
+    ).toEqual({ title: '获客助手额度不足', body: '剩余 5 次' });
+    expect(rule.buildCard({ vars: {}, settings: settings({}) })).toEqual({
+      title: '获客助手额度告警',
+      body: '',
+    });
+  });
+
+  it('链接告警：无 link（纯文本），标题缺省回落；开关键独立', () => {
+    const rule = NOTIFY_RULES['ACQUISITION.LINK_ALERT'];
+    expect(rule.enabledSettingKey).toBe('NOTIFY_ACQUISITION_LINK_ENABLED');
+    expect(
+      rule.buildCard({
+        vars: { title: '获客链接已删除', body: '链接不可用' },
+        settings: settings({}),
+      }),
+    ).toEqual({ title: '获客链接已删除', body: '链接不可用' });
+    expect(rule.buildCard({ vars: {}, settings: settings({}) })).toEqual({
+      title: '获客链接告警',
+      body: '',
+    });
   });
 });
 

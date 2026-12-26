@@ -337,7 +337,7 @@ export const ADMIN_NAV: AdminNavEntry[] = [
         label: '获客码与物料',
         icon: 'QrcodeOutlined',
         permission: 'livecode:read',
-        anyPermissions: ['livecode:read', 'material:read'],
+        anyPermissions: ['livecode:read', 'material:read', 'acquisitionlink:read'],
         section: 'growth',
         tabs: [
           {
@@ -357,6 +357,12 @@ export const ADMIN_NAV: AdminNavEntry[] = [
             label: '小程序物料',
             permission: 'material:read',
             keywords: ['二维码', '包裹卡'],
+          },
+          {
+            key: 'acquisition',
+            label: '获客链接',
+            permission: 'acquisitionlink:read',
+            keywords: ['获客助手', '加好友链接'],
           },
         ],
       },
@@ -1154,6 +1160,11 @@ export const GRANT_GROUPS: GrantGroupDef[] = [
       },
       { resource: 'moment', label: '朋友圈内容', actions: CRUD() },
       { resource: 'livecode', label: '企微活码 / 加好友欢迎语', actions: CRUD() },
+      {
+        resource: 'acquisitionlink',
+        label: '获客链接（企微获客助手加好友链接 / 活动归因）',
+        actions: CRUD(),
+      },
       {
         resource: 'material',
         label: '小程序物料',
