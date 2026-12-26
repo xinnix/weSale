@@ -223,6 +223,118 @@ describe('OneidMergeService.syncExternalContact（手机号补桥）', () => {
   });
 });
 
+describe('OneidMergeService.syncExternalContact（昵称/头像/性别回填）', () => {
+  let ctx: ReturnType<typeof createService>;
+
+  beforeEach(() => {
+    ctx = createService();
+  });
+
+  it('externalcontact/get 的 name/avatar/gender 仅空写落 Contact（无 unionid/phone 也独立落库）', async () => {
+    ctx.wecomApi.getExternalContact.mockResolvedValue({
+      external_contact: { name: ' 企微小美 ', avatar: 'http://wx.qlogo.cn/a.jpg', gender: 2 },
+    });
+    ctx.contact.findFirst.mockResolvedValue({ id: 'c1' });
+
+    await ctx.service.syncExternalContact('corp_demo', 'wo1');
+
+    expect(ctx.contact.updateMany).toHaveBeenCalledWith({
+      where: { id: 'c1', OR: [{ nickname: null }, { nickname: '' }] },
+      data: { nickname: '企微小美' },
+    });
+    expect(ctx.contact.updateMany).toHaveBeenCalledWith({
+      where: { id: 'c1', OR: [{ avatarUrl: null }, { avatarUrl: '' }] },
+      data: { avatarUrl: 'http://wx.qlogo.cn/a.jpg' },
+    });
+    expect(ctx.contact.updateMany).toHaveBeenCalledWith({
+      where: { id: 'c1', gender: 0 },
+      data: { gender: 2 },
+    });
+    expect(ctx.contact.updateMany).toHaveBeenCalledTimes(3);
+    expect(ctx.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('不覆盖既有值：nickname/avatarUrl 仅在空时才写，gender 仅库内为 0 且企微返回 1/2 才写', async () => {
+    ctx.wecomApi.getExternalContact.mockResolvedValue({
+      external_contact: { name: '企微小美', avatar: 'http://wx.qlogo.cn/a.jpg', gender: 1 },
+    });
+    ctx.contact.findFirst.mockResolvedValue({ id: 'c1' });
+
+    await ctx.service.syncExternalContact('corp_demo', 'wo1');
+
+    // 三条均为条件 updateMany：空写条件 + gender: 0 守卫
+    const calls = ctx.contact.updateMany.mock.calls.map(([arg]: any[]) => arg);
+    expect(calls).toContainEqual({
+      where: { id: 'c1', OR: [{ nickname: null }, { nickname: '' }] },
+      data: { nickname: '企微小美' },
+    });
+    expect(calls).toContainEqual({
+      where: { id: 'c1', OR: [{ avatarUrl: null }, { avatarUrl: '' }] },
+      data: { avatarUrl: 'http://wx.qlogo.cn/a.jpg' },
+    });
+    expect(calls).toContainEqual({
+      where: { id: 'c1', gender: 0 },
+      data: { gender: 1 },
+    });
+    // 不允许无条件 update 覆盖既有档案
+    expect(ctx.contact.update).not.toHaveBeenCalled();
+  });
+
+  it('gender 非 1/2（0 未知 / 3 / 空）不写入；字符串与空白字段不写入；全空零操作', async () => {
+    await ctx.service.backfillContactProfile('c1', {
+      name: '   ',
+      avatarUrl: '',
+      gender: 0,
+    });
+    await ctx.service.backfillContactProfile('c1', { gender: 3 });
+    await ctx.service.backfillContactProfile('c1', { gender: null });
+    await ctx.service.backfillContactProfile('c1', {
+      name: 123 as any,
+      avatarUrl: null,
+      gender: undefined,
+    });
+
+    expect(ctx.contact.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('externalcontact/get 无任何可用字段 → 提前 return，不查 Contact 不写库', async () => {
+    ctx.wecomApi.getExternalContact.mockResolvedValue({ external_contact: {} });
+
+    await ctx.service.syncExternalContact('corp_demo', 'wo1');
+
+    expect(ctx.contact.findFirst).not.toHaveBeenCalled();
+    expect(ctx.contact.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('档案回填失败不阻断 phone / unionId 补桥', async () => {
+    ctx.wecomApi.getExternalContact.mockResolvedValue({
+      external_contact: {
+        name: '企微小美',
+        phone: '13800138000',
+        unionid: 'union-1',
+      },
+    });
+    ctx.contact.findFirst.mockResolvedValue({ id: 'c1' });
+    ctx.contact.findUnique.mockResolvedValue({ id: 'c1', unionId: null, userId: null });
+    ctx.user.findUnique.mockResolvedValue({ id: 'u1' });
+    ctx.contact.updateMany.mockImplementation((async (args: any) => {
+      if (args?.data?.nickname) throw new Error('profile write failed');
+      return { count: 1 };
+    }) as any);
+
+    await expect(ctx.service.syncExternalContact('corp_demo', 'wo1')).resolves.toBeUndefined();
+
+    expect(ctx.contact.updateMany).toHaveBeenCalledWith({
+      where: { id: 'c1', phone: null },
+      data: { phone: '13800138000' },
+    });
+    expect(ctx.contact.updateMany).toHaveBeenCalledWith({
+      where: { id: 'c1', userId: null },
+      data: { userId: 'u1' },
+    });
+  });
+});
+
 describe('OneidMergeService.mergeByPhone（手机号归并通道）', () => {
   let ctx: ReturnType<typeof createService>;
 
