@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   truncateUtf8Bytes,
@@ -53,6 +54,7 @@ function buildDeps(overrides: Record<string, any> = {}) {
     coupon: {
       count: vi.fn().mockResolvedValue(overrides.issuedCount ?? 0),
       findFirst: vi.fn().mockResolvedValue(overrides.couponFindFirst ?? null),
+      findUnique: vi.fn().mockResolvedValue(overrides.couponFindUnique ?? null),
       create: overrides.couponCreate ?? vi.fn().mockResolvedValue({ id: 'cpn1', token: 'tok123' }),
     },
     contact: {
@@ -80,9 +82,36 @@ function createService(deps: ReturnType<typeof buildDeps>) {
   return new WelcomeBenefitService(deps.prisma as any, deps.settings as any, deps.wecomApi as any);
 }
 
+const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01]);
+const JPEG_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46]);
+const HTML_BYTES = new TextEncoder().encode('<!DOCTYPE html><html>spa fallback</html>');
+const WEBP_BYTES = new Uint8Array([
+  0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
+]);
+
+/** 造一个 fetch Response 形状（封面上传只有 ok/status/headers/arrayBuffer 被用到） */
+function makeCoverResp(
+  opts: {
+    ok?: boolean;
+    status?: number;
+    contentType?: string;
+    bytes?: Uint8Array;
+  } = {},
+) {
+  const { ok = true, status = ok ? 200 : 404, contentType = 'image/png', bytes = PNG_BYTES } = opts;
+  return {
+    ok,
+    status,
+    headers: {
+      get: (name: string) => (name.toLowerCase() === 'content-type' ? contentType : null),
+    },
+    arrayBuffer: async () => new Uint8Array(bytes).buffer,
+  };
+}
+
 /** stub 全局 fetch（封面图拉取） */
 function stubFetch(ok = true) {
-  const fetchMock = vi.fn().mockResolvedValue({ ok, arrayBuffer: async () => new ArrayBuffer(8) });
+  const fetchMock = vi.fn().mockResolvedValue(makeCoverResp({ ok }));
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
@@ -576,7 +605,7 @@ describe('WelcomeBenefitService', () => {
     expect(result).toEqual({ kind: 'NONE', card: null });
   });
 
-  it('券卡封面/素材上传失败 → 券照发，卡片降级 null（kind 仍 COUPON）', async () => {
+  it('券卡素材上传失败 → 不发券、不占额度、不写 ISSUED，metadata 记 SKIPPED 可重试', async () => {
     stubFetch(false);
     const deps = buildDeps({
       liveCode: { state: 'lf', welcomeCard: { kind: 'COUPON', couponTemplateId: 'tpl1' } },
@@ -587,9 +616,47 @@ describe('WelcomeBenefitService', () => {
       meta: deps.meta,
       isKnown: false,
     });
-    expect(result?.kind).toBe('COUPON');
-    expect(result?.card).toBeNull();
+    expect(result).toEqual({ kind: 'COUPON', productName: '润透保湿套组', card: null });
+    expect(deps.prisma.coupon.create).not.toHaveBeenCalled();
+    expect(deps.meta.welcomeBenefitStatus).toBe('SKIPPED');
+    expect(deps.meta.welcomeBenefitSkipReason).toContain('素材构建失败');
+    expect(deps.meta.welcomeCouponToken).toBeUndefined();
+  });
+
+  it('券卡素材失败后重试（同 Contact）→ 可成功发券出卡，且只发一张券', async () => {
+    // 第一次素材拉取失败（封面与默认封面都不可用），重试时恢复正常
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(makeCoverResp({ ok: false }))
+      .mockResolvedValueOnce(makeCoverResp({ ok: false }))
+      .mockResolvedValueOnce(makeCoverResp({ ok: true }));
+    vi.stubGlobal('fetch', fetchMock);
+    const deps = buildDeps({
+      liveCode: { state: 'lf', welcomeCard: { kind: 'COUPON', couponTemplateId: 'tpl1' } },
+    });
+    const service = createService(deps);
+    const failed = await service.issueForContact({
+      corpId: 'corp',
+      contactId: 'c1',
+      meta: deps.meta,
+      isKnown: false,
+    });
+    expect(failed?.card).toBeNull();
+    expect(deps.prisma.coupon.create).not.toHaveBeenCalled();
+
+    // 下次删好友重加/企微重试回调重新进入（welcomeStatus 已清，welcomeCoupon* 未写入）
+    const retried = await service.issueForContact({
+      corpId: 'corp',
+      contactId: 'c1',
+      meta: deps.meta,
+      isKnown: false,
+    });
+    expect(retried?.kind).toBe('COUPON');
+    expect(retried?.card?.page).toContain('token=tok123');
+    expect(deps.prisma.coupon.create).toHaveBeenCalledTimes(1);
     expect(deps.meta.welcomeBenefitStatus).toBe('ISSUED');
+    expect(deps.meta.welcomeCouponToken).toBe('tok123');
+    expect(deps.meta.welcomeBenefitCardAt).toBeTruthy();
   });
 
   it('token 唯一冲突 → 重试后再发放（P2002 镜像 SidebarCouponService）', async () => {
@@ -638,7 +705,7 @@ describe('WelcomeBenefitService', () => {
         ...overrides,
       });
 
-    it('删好友重加（welcomeStatus 已清但保留 welcomeCouponToken）→ 不再发券、不覆盖 metadata', async () => {
+    it('删好友重加（已成功出过卡，保留 welcomeCouponToken + welcomeBenefitCardAt）→ 不再发券、不再重出卡、不覆盖 metadata', async () => {
       const deps = couponDeps({
         meta: {
           liveCodeId: 'lc1',
@@ -646,6 +713,7 @@ describe('WelcomeBenefitService', () => {
           welcomeCouponId: 'old-cpn',
           welcomeCouponTemplateId: 'tpl1',
           welcomeBenefitStatus: 'ISSUED',
+          welcomeBenefitCardAt: '2026-01-01T00:00:00.000Z',
         },
       });
       const result = await createService(deps).issueForContact({
@@ -657,19 +725,62 @@ describe('WelcomeBenefitService', () => {
       expect(result).toBeNull();
       expect(deps.prisma.coupon.create).not.toHaveBeenCalled();
       expect(deps.prisma.coupon.findFirst).not.toHaveBeenCalled();
+      expect(deps.prisma.coupon.findUnique).not.toHaveBeenCalled();
       expect(deps.prisma.couponTemplate.findUnique).not.toHaveBeenCalled();
       expect(deps.prisma.contact.update).not.toHaveBeenCalled();
       expect(deps.meta.welcomeCouponToken).toBe('old-tok');
       expect(deps.meta.welcomeCouponId).toBe('old-cpn');
     });
 
-    it('FAILED 重试（metadata 已标记 ISSUED）→ 不再发第二张券', async () => {
+    it('FAILED 重试（metadata 已标记 ISSUED 但从未出过卡）→ 复用原 token 重新出卡，不重复发券', async () => {
+      stubFetch();
       const deps = couponDeps({
         meta: {
           liveCodeId: 'lc1',
           welcomeStatus: 'FAILED',
           welcomeBenefitStatus: 'ISSUED',
           welcomeCouponToken: 'tok-first',
+        },
+        couponFindUnique: {
+          id: 'cpn-first',
+          token: 'tok-first',
+          templateId: 'tpl1',
+          status: 'ISSUED',
+          expireAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        },
+      });
+      const result = await createService(deps).issueForContact({
+        corpId: 'corp',
+        contactId: 'c1',
+        meta: deps.meta,
+        isKnown: false,
+      });
+      expect(result?.kind).toBe('COUPON');
+      expect(result?.card?.page).toBe('pages/coupon/redeem.html?token=tok-first');
+      expect(deps.prisma.coupon.create).not.toHaveBeenCalled();
+      expect(deps.prisma.coupon.findFirst).not.toHaveBeenCalled();
+      expect(deps.prisma.coupon.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { token: 'tok-first' } }),
+      );
+      expect(deps.prisma.contact.update).toHaveBeenCalledTimes(1);
+      expect(deps.meta.welcomeCouponToken).toBe('tok-first');
+      expect(deps.meta.welcomeBenefitCardAt).toBeTruthy();
+    });
+
+    it('旧版失败残留（ISSUED + token 无 cardAt）重试出卡时素材仍失败 → 不重复发券、不写 cardAt（下次可再试）', async () => {
+      stubFetch(false);
+      const deps = couponDeps({
+        meta: {
+          liveCodeId: 'lc1',
+          welcomeBenefitStatus: 'ISSUED',
+          welcomeCouponToken: 'tok-first',
+        },
+        couponFindUnique: {
+          id: 'cpn-first',
+          token: 'tok-first',
+          templateId: 'tpl1',
+          status: 'ISSUED',
+          expireAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         },
       });
       const result = await createService(deps).issueForContact({
@@ -682,6 +793,34 @@ describe('WelcomeBenefitService', () => {
       expect(deps.prisma.coupon.create).not.toHaveBeenCalled();
       expect(deps.prisma.contact.update).not.toHaveBeenCalled();
       expect(deps.meta.welcomeCouponToken).toBe('tok-first');
+      expect(deps.meta.welcomeBenefitCardAt).toBeUndefined();
+    });
+
+    it('旧版残留 token 对应的券已使用/过期 → 不再出卡，不重复发券', async () => {
+      const deps = couponDeps({
+        meta: {
+          liveCodeId: 'lc1',
+          welcomeBenefitStatus: 'ISSUED',
+          welcomeCouponToken: 'tok-first',
+        },
+        couponFindUnique: {
+          id: 'cpn-first',
+          token: 'tok-first',
+          templateId: 'tpl1',
+          status: 'REDEEMED',
+          expireAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        },
+      });
+      const result = await createService(deps).issueForContact({
+        corpId: 'corp',
+        contactId: 'c1',
+        meta: deps.meta,
+        isKnown: false,
+      });
+      expect(result).toBeNull();
+      expect(deps.prisma.coupon.create).not.toHaveBeenCalled();
+      expect(deps.prisma.couponTemplate.findUnique).not.toHaveBeenCalled();
+      expect(deps.prisma.contact.update).not.toHaveBeenCalled();
     });
 
     it('metadata 缺失欢迎券痕迹但 DB 已有欢迎来源券 → 兜底判定已发，不再建券', async () => {
@@ -801,5 +940,121 @@ describe('WelcomeBenefitService', () => {
     expect(Buffer.byteLength(out, 'utf8')).toBeLessThanOrEqual(64);
     expect(out.length).toBe(21);
     expect(truncateUtf8Bytes('短标题', 64)).toBe('短标题');
+  });
+});
+
+describe('WelcomeBenefitService 封面魔数校验与默认封面回落', () => {
+  const couponCard = { kind: 'COUPON', couponTemplateId: 'tpl1' } as const;
+  const DEFAULT_COVER_URL = 'https://api.x.com/images/default-card-cover.png';
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('① 封面为合法 JPEG → 按真实字节上传并返回卡', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(makeCoverResp({ contentType: 'image/jpeg', bytes: JPEG_BYTES }));
+    vi.stubGlobal('fetch', fetchMock);
+    const uploadTempImage = vi.fn().mockResolvedValue({ media_id: 'MEDIA' });
+    const deps = buildDeps({
+      liveCode: { state: 'lf', welcomeCard: couponCard },
+      uploadTempImage,
+    });
+    const result = await createService(deps).issueForContact({
+      corpId: 'corp',
+      contactId: 'c1',
+      meta: deps.meta,
+      isKnown: false,
+    });
+    expect(result?.kind).toBe('COUPON');
+    expect(result?.card?.picMediaId).toBe('MEDIA');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe('https://api.x.com/images/x.jpg');
+    expect(uploadTempImage).toHaveBeenCalledTimes(1);
+    const uploaded = uploadTempImage.mock.calls[0][1] as Buffer;
+    expect(Array.from(uploaded.subarray(0, 3))).toEqual([0xff, 0xd8, 0xff]);
+  });
+
+  it.each([
+    ['HTML 反代兜底页', 'text/html', HTML_BYTES],
+    ['webp 源图', 'image/webp', WEBP_BYTES],
+  ])('② 封面响应是 %s → 自动回落默认封面成功出卡', async (_name, contentType, bytes) => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(makeCoverResp({ contentType, bytes }))
+      .mockResolvedValueOnce(makeCoverResp({ contentType: 'image/png', bytes: PNG_BYTES }));
+    vi.stubGlobal('fetch', fetchMock);
+    const uploadTempImage = vi.fn().mockResolvedValue({ media_id: 'MEDIA' });
+    const deps = buildDeps({
+      liveCode: { state: 'lf', welcomeCard: couponCard },
+      uploadTempImage,
+    });
+    const result = await createService(deps).issueForContact({
+      corpId: 'corp',
+      contactId: 'c1',
+      meta: deps.meta,
+      isKnown: false,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0][0]).toBe('https://api.x.com/images/x.jpg');
+    expect(fetchMock.mock.calls[1][0]).toBe(DEFAULT_COVER_URL);
+    expect(result?.kind).toBe('COUPON');
+    expect(result?.card?.picMediaId).toBe('MEDIA');
+    const uploaded = uploadTempImage.mock.calls[0][1] as Buffer;
+    expect(Array.from(uploaded.subarray(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
+  });
+
+  it('③ 默认封面本身也非法 → 降级纯文本且 warn 日志带 coverUrl/content-type/字节数（不重复兜底）', async () => {
+    const warnSpy = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(makeCoverResp({ contentType: 'text/html', bytes: HTML_BYTES }));
+    vi.stubGlobal('fetch', fetchMock);
+    const deps = buildDeps({
+      liveCode: { state: 'lf', welcomeCard: { kind: 'PRODUCT', productId: 'p1' } },
+      product: { ...ACTIVE_PRODUCT, coverImage: null, images: [] },
+    });
+    const result = await createService(deps).issueForContact({
+      corpId: 'corp',
+      contactId: 'c1',
+      meta: deps.meta,
+      isKnown: false,
+    });
+    expect(result).toEqual({ kind: 'NONE', card: null });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe(DEFAULT_COVER_URL);
+    expect(deps.wecomApi.uploadTempImage).not.toHaveBeenCalled();
+    const warnText = warnSpy.mock.calls.map((c) => c.join(' ')).join('\n');
+    expect(warnText).toContain(DEFAULT_COVER_URL);
+    expect(warnText).toContain('text/html');
+    expect(warnText).toContain(`bytes=${HTML_BYTES.length}`);
+    expect(warnText).toContain('status=200');
+  });
+
+  it('④ 有 coverImage 但非图片 → 回落默认封面成功出卡（PRODUCT 卡）', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        makeCoverResp({ ok: false, status: 404, contentType: 'text/html', bytes: HTML_BYTES }),
+      )
+      .mockResolvedValueOnce(makeCoverResp({ contentType: 'image/png', bytes: PNG_BYTES }));
+    vi.stubGlobal('fetch', fetchMock);
+    const deps = buildDeps({
+      liveCode: { state: 'lf', welcomeCard: { kind: 'PRODUCT', productId: 'p1' } },
+      product: { ...ACTIVE_PRODUCT, coverImage: 'images/p.jpg', status: 'ACTIVE' },
+    });
+    const result = await createService(deps).issueForContact({
+      corpId: 'corp',
+      contactId: 'c1',
+      meta: deps.meta,
+      isKnown: false,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0][0]).toBe('https://api.x.com/images/p.jpg');
+    expect(fetchMock.mock.calls[1][0]).toBe(DEFAULT_COVER_URL);
+    expect(result?.kind).toBe('PRODUCT');
+    expect(result?.card?.picMediaId).toBe('MEDIA');
   });
 });

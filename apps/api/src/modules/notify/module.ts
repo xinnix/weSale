@@ -1,4 +1,4 @@
-import { Global, Module } from '@nestjs/common';
+import { Global, Module, forwardRef } from '@nestjs/common';
 import { WecomModule } from '../wecom/module';
 import { NotifyService } from './notify.service';
 import { NotificationListener } from './notification.listener';
@@ -15,7 +15,10 @@ import { WecomAppMessageSender } from './wecom-app-message.sender';
  */
 @Global()
 @Module({
-  imports: [WecomModule],
+  // WecomModule ↔ AcquisitionLinkModule ↔ NotifyModule 存在循环导入链路（获客助手模块
+  // 同时依赖 WecomModule 与 NotifyModule），forwardRef 延迟解析避免 WecomModule 尚未求值时
+  // imports 数组捕获到 undefined。
+  imports: [forwardRef(() => WecomModule)],
   providers: [NotifyService, WecomAppMessageSender, NotificationListener],
   exports: [NotifyService],
 })
