@@ -220,7 +220,26 @@ export const ADMIN_NAV: AdminNavEntry[] = [
     label: '商品与交易',
     icon: 'ShoppingOutlined',
     pages: [
-      { key: '/products', label: '商品管理', icon: 'ShoppingOutlined', permission: 'product:read' },
+      {
+        key: '/products',
+        label: '商品管理',
+        icon: 'ShoppingOutlined',
+        permission: ['product:read', 'productCategory:read'],
+        tabs: [
+          {
+            key: 'products',
+            label: '商品列表',
+            permission: 'product:read',
+            keywords: ['商品管理'],
+          },
+          {
+            key: 'categories',
+            label: '分类管理',
+            permission: 'productCategory:read',
+            keywords: ['商品分类'],
+          },
+        ],
+      },
       { key: '/orders', label: '订单管理', icon: 'FileTextOutlined', permission: 'order:read' },
       { key: '/stores', label: '门店管理', icon: 'ShopOutlined', permission: 'store:read' },
       {
@@ -1108,6 +1127,7 @@ export const GRANT_GROUPS: GrantGroupDef[] = [
     label: '商品与交易',
     resources: [
       { resource: 'product', label: '商品管理', actions: CRUD() },
+      { resource: 'productCategory', label: '商城商品分类', actions: CRUD() },
       {
         resource: 'order',
         label: '订单管理',
