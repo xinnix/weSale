@@ -1,19 +1,18 @@
 <script setup lang="ts">
-import { markAiRemoTouch } from '../composables/useAiRemoRetract'
+import AiFloatingAssistant from '@/components/ai/AiFloatingAssistant.vue'
+import AssistantSheet from '@/components/AssistantSheet.vue'
 
-// 页面拖动/滑动中 → 小如 半缩（capture 捕获阶段——冒泡阶段会被 scroll-view/组件边界拦截）；松手弹出
+// 小如为独立常驻模块：可拖拽悬浮球（AiFloatingAssistant）+ 半屏/全屏对话面板（AssistantSheet → AiChatPanel）
+// 挂载于 layout，全页面自动覆盖；模块级单例开关见 useAssistantSheet / useAssistantChat。
 </script>
 
 <template>
-  <!-- capture 捕获阶段监听：先于一切子节点（含 scroll-view 的手势拦截）触发，任何 catch 均不影响 -->
-  <view
-    @touchmove.capture="markAiRemoTouch(true)"
-    @touchend.capture="markAiRemoTouch(false)"
-    @touchcancel.capture="markAiRemoTouch(false)"
-  >
+  <view>
     <slot />
-    <!-- 小如：商城 AI 助手常驻吉祥物（每页自动覆盖；助手聊天页自身隐藏） -->
-    <AssistantFab />
+    <!-- 小如悬浮球：拖拽吸边/闲置收边/单击半屏面板/长按语音浮层（独立对话页、登录页与首页自动隐藏） -->
+    <AiFloatingAssistant />
+    <!-- 小如对话面板：悬浮球/服务台/客服页共用的半屏面板（模块级单例开关） -->
+    <AssistantSheet />
     <!-- <app-footer /> -->
     <!-- <view class="mx-auto mt-5 text-center text-sm opacity-25">
       © 2024 All rights reserved.
