@@ -70,6 +70,8 @@ export default defineManifestConfig({
     appid: wxAppId,
     setting: {
       urlCheck: false,
+      minifyWXSS: true,
+      minifyWXML: true,
     },
     usingComponents: true,
     darkmode: true,
