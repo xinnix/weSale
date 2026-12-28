@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ServiceDeskModule } from '../service-desk/module';
 import { ProductService } from './services/product.service';
+import { InventoryService } from './services/inventory.service';
 import { OrderService } from './services/order.service';
 import { RecommendationService } from './services/recommendation.service';
 import { ProductController } from './rest/product.controller';
@@ -16,7 +17,7 @@ import { CustomerProfileModule } from '../customer-profile/customer-profile.modu
     CustomerProfileModule, // OrderService 支付钩子触发客户画像更新
   ],
   controllers: [ProductController],
-  providers: [ProductService, OrderService, RecommendationService],
-  exports: [ProductService, OrderService],
+  providers: [ProductService, OrderService, RecommendationService, InventoryService],
+  exports: [ProductService, OrderService, InventoryService],
 })
 export class ProductModule {}
