@@ -224,7 +224,7 @@ export const ADMIN_NAV: AdminNavEntry[] = [
         key: '/products',
         label: '商品管理',
         icon: 'ShoppingOutlined',
-        permission: ['product:read', 'productCategory:read'],
+        permission: ['product:read', 'productCategory:read', 'inventory:read'],
         tabs: [
           {
             key: 'products',
@@ -237,6 +237,12 @@ export const ADMIN_NAV: AdminNavEntry[] = [
             label: '分类管理',
             permission: 'productCategory:read',
             keywords: ['商品分类'],
+          },
+          {
+            key: 'inventory',
+            label: '库存管理',
+            permission: 'inventory:read',
+            keywords: ['库存', '盘点', '出入库', '售罄'],
           },
         ],
       },
@@ -1128,6 +1134,14 @@ export const GRANT_GROUPS: GrantGroupDef[] = [
     resources: [
       { resource: 'product', label: '商品管理', actions: CRUD() },
       { resource: 'productCategory', label: '商城商品分类', actions: CRUD() },
+      {
+        resource: 'inventory',
+        label: '库存管理（库存总览 / 盘点与出入库 / 流水）',
+        actions: [
+          { action: 'read', label: '查看库存与流水' },
+          { action: 'adjust', label: '调整库存' },
+        ],
+      },
       {
         resource: 'order',
         label: '订单管理',
