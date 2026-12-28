@@ -38,8 +38,15 @@ export default function RoiVideo() {
                 alt=""
                 className="absolute inset-0 h-full w-full object-cover"
               />
-              <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-cta/90 text-canvas opacity-100 ring-4 ring-white/40 shadow-card-lg transition-all duration-200 group-hover:scale-105 group-hover:bg-accent lg:opacity-0 lg:group-hover:opacity-100">
-                <svg viewBox="0 0 24 24" className="ml-1 h-6 w-6 fill-current">
+              <div
+                aria-hidden
+                className="absolute inset-0 bg-gradient-to-t from-cta/25 via-cta/5 to-transparent"
+              />
+              <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-cta/90 text-canvas ring-4 ring-white/40 shadow-card-lg transition-transform duration-200 group-hover:scale-105 group-hover:bg-accent sm:h-16 sm:w-16">
+                <svg
+                  viewBox="0 0 24 24"
+                  className="ml-0.5 h-5 w-5 fill-current sm:ml-1 sm:h-6 sm:w-6"
+                >
                   <path d="M8 5v14l11-7z" />
                 </svg>
               </span>

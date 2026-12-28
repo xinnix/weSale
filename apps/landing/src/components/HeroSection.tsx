@@ -114,8 +114,11 @@ export default function HeroSection() {
                         aria-hidden
                         className="absolute inset-0 bg-gradient-to-t from-cta/35 via-cta/10 to-transparent"
                       />
-                      <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-cta/90 text-canvas ring-4 ring-white/40 shadow-card-lg transition-transform duration-200 group-hover:scale-105 group-hover:bg-accent">
-                        <svg viewBox="0 0 24 24" className="ml-1 h-6 w-6 fill-current">
+                      <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-cta/90 text-canvas ring-4 ring-white/40 shadow-card-lg transition-transform duration-200 group-hover:scale-105 group-hover:bg-accent sm:h-16 sm:w-16">
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="ml-0.5 h-5 w-5 fill-current sm:ml-1 sm:h-6 sm:w-6"
+                        >
                           <path d="M8 5v14l11-7z" />
                         </svg>
                       </span>
