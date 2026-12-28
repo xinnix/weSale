@@ -21,7 +21,7 @@ export default function SolutionsPage() {
       <Header />
       <main className="w-full flex-1">
         {/* 页头 */}
-        <section className="bg-grain relative overflow-hidden pb-14 pt-16 lg:pb-20 lg:pt-24">
+        <section className="bg-grain relative overflow-hidden bg-canvas-deep pb-14 pt-16 lg:pb-20 lg:pt-24">
           <div className="relative z-10 mx-auto max-w-7xl px-6 lg:px-12">
             <a
               href="/"
@@ -32,7 +32,7 @@ export default function SolutionsPage() {
             <p className="mt-5 font-mono text-xs font-medium uppercase tracking-widest text-accent">
               行业方案 · 快消私域
             </p>
-            <h1 className="mt-3 text-4xl font-semibold leading-[1.25] text-ink sm:text-5xl">
+            <h1 className="mt-3 font-serif text-4xl font-medium leading-[1.2] text-ink sm:text-5xl">
               老私域在卖货，
               <br />
               <span className="text-accent">新系统在做顾问。</span>

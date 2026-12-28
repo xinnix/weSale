@@ -54,7 +54,7 @@ export default function BenefitsPage() {
       <Header />
       <main className="w-full flex-1">
         {/* 页头 */}
-        <section className="bg-grain relative overflow-hidden pb-14 pt-16 lg:pb-20 lg:pt-24">
+        <section className="bg-grain relative overflow-hidden bg-canvas-deep pb-14 pt-16 lg:pb-20 lg:pt-24">
           <div className="relative z-10 mx-auto max-w-7xl px-6 lg:px-12">
             <a
               href="/"
@@ -65,7 +65,7 @@ export default function BenefitsPage() {
             <p className="mt-5 font-mono text-xs font-medium uppercase tracking-widest text-accent">
               商家的账 · 收益与测算
             </p>
-            <h1 className="mt-3 text-4xl font-semibold leading-[1.25] text-ink sm:text-5xl">
+            <h1 className="mt-3 font-serif text-4xl font-medium leading-[1.2] text-ink sm:text-5xl">
               收益不讲故事，
               <br />
               <span className="text-accent">摊成一本账。</span>
@@ -84,11 +84,13 @@ export default function BenefitsPage() {
             {BENEFITS.map((b) => (
               <div
                 key={b.no}
-                className="flex flex-col rounded-xl border border-canvas-border bg-canvas-card p-6 shadow-card transition-all hover:border-accent/40"
+                className="glass-card flex flex-col rounded-[22px] p-6 transition-all duration-200 hover:border-accent/45"
               >
                 <span className="font-mono text-xs font-semibold text-accent">{b.no}</span>
-                <h2 className="mt-2 text-lg font-medium leading-snug text-ink">{b.title}</h2>
-                <p className="mt-3 mb-4 text-xs leading-relaxed text-ink-muted sm:text-sm">
+                <h2 className="mt-2 font-serif text-lg font-medium leading-snug text-ink">
+                  {b.title}
+                </h2>
+                <p className="mt-3 mb-4 text-xs leading-relaxed text-ink-soft sm:text-sm">
                   {b.body}
                 </p>
                 <p className="mt-auto border-t border-canvas-border pt-3 text-xs font-medium leading-relaxed text-accent">
@@ -105,7 +107,9 @@ export default function BenefitsPage() {
                 <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
                   先看我们算
                 </span>
-                <h2 className="mt-2 text-2xl font-semibold text-ink">50 秒，替你把账算一遍。</h2>
+                <h2 className="mt-2 font-serif text-2xl font-medium text-ink sm:text-3xl">
+                  50 秒，替你把账算一遍。
+                </h2>
               </div>
               <p className="max-w-md text-xs leading-relaxed text-ink-muted sm:text-sm">
                 按美妆行的常例代入，两笔账当面算完、口径摊开。
@@ -121,17 +125,15 @@ export default function BenefitsPage() {
           </div>
 
           {/* 口径说明：账是怎么算的 */}
-          <details className="group mt-8 rounded-xl border border-canvas-border bg-canvas-card">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 transition-colors hover:bg-canvas-deep/60 [&::-webkit-details-marker]:hidden">
+          <details className="glass-card group mt-8 overflow-hidden rounded-[22px]">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 transition-colors hover:bg-accent-tint/35 [&::-webkit-details-marker]:hidden">
               <span className="flex flex-wrap items-center gap-3">
-                <span className="rounded-full bg-accent-tint px-3 py-1 text-xs font-medium text-accent">
-                  7 条口径
-                </span>
+                <span className="chip-lilac">7 条口径</span>
                 <span className="text-sm font-medium text-ink">这套账是怎么算的</span>
               </span>
               <span
                 aria-hidden
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-canvas-border text-sm text-ink-muted transition-all group-open:rotate-45 group-open:border-accent group-open:text-accent"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-accent-line/70 bg-white text-sm text-ink-soft transition-all group-open:rotate-45 group-open:border-accent group-open:text-accent"
               >
                 ＋
               </span>

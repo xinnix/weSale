@@ -25,7 +25,7 @@ export default function ArticlesIndexPage() {
       <Header />
       <main className="w-full flex-1">
         {/* 页头 */}
-        <section className="bg-grain relative overflow-hidden border-b border-canvas-border pb-14 pt-16 lg:pb-20 lg:pt-24">
+        <section className="bg-grain relative overflow-hidden border-b border-accent-line/35 bg-canvas-deep pb-14 pt-16 lg:pb-20 lg:pt-24">
           <div className="relative z-10 mx-auto max-w-4xl px-6 lg:px-12">
             <a
               href="/"
@@ -36,7 +36,7 @@ export default function ArticlesIndexPage() {
             <p className="mt-6 font-mono text-xs font-medium uppercase tracking-widest text-accent">
               如故 Remo · 思考
             </p>
-            <h1 className="mt-3 text-4xl font-semibold leading-[1.25] text-ink sm:text-5xl">
+            <h1 className="mt-3 font-serif text-4xl font-medium leading-[1.2] text-ink sm:text-5xl">
               私域怎么做，
               <br />
               <span className="text-accent">一篇想清楚一个。</span>
@@ -61,18 +61,16 @@ export default function ArticlesIndexPage() {
             <Reveal>
               <a
                 href={`/articles/${featured.slug}`}
-                className="group block rounded-3xl border border-canvas-border bg-canvas-card p-7 shadow-card transition-all hover:border-accent/40 hover:shadow-card-lg sm:p-9"
+                className="glass-card group block rounded-[26px] p-7 transition-all hover:border-accent/45 hover:shadow-card-lg sm:p-9"
               >
                 <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
-                  <span className="rounded-full bg-accent-tint px-2.5 py-1 font-medium text-accent">
-                    最近更新
-                  </span>
+                  <span className="chip-lilac py-0.5">最近更新</span>
                   <span className="text-ink-muted">{featured.series}</span>
                   <time dateTime={featured.date} className="ml-auto text-ink-muted">
                     {formatDateShort(featured.date)}
                   </time>
                 </div>
-                <h2 className="mt-4 text-2xl font-semibold leading-snug text-ink transition-colors group-hover:text-accent sm:text-3xl">
+                <h2 className="mt-4 font-serif text-2xl font-medium leading-snug text-ink transition-colors group-hover:text-accent sm:text-3xl">
                   {featured.title}
                 </h2>
                 <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-soft sm:text-base">
@@ -120,7 +118,7 @@ export default function ArticlesIndexPage() {
                             {String(a.order).padStart(2, '0')}
                           </span>
                           <div className="min-w-0">
-                            <h3 className="text-lg font-medium leading-snug text-ink transition-colors group-hover:text-accent sm:text-xl">
+                            <h3 className="font-serif text-lg font-medium leading-snug text-ink transition-colors group-hover:text-accent sm:text-xl">
                               {a.title}
                             </h3>
                             <p className="mt-1.5 text-sm leading-relaxed text-ink-soft line-clamp-2">

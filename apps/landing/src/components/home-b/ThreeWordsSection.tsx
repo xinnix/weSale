@@ -44,13 +44,13 @@ const WORDS = [
 
 export default function ThreeWordsSection() {
   return (
-    <section id="three-words" className="border-y border-canvas-border bg-canvas-deep py-24">
+    <section id="three-words" className="border-y border-accent-line/35 bg-canvas-deep py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-12">
         <Reveal className="mb-14 max-w-3xl">
           <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
             02 / 为什么能这么轻松
           </span>
-          <h2 className="mt-2 mb-4 text-3xl font-semibold leading-snug text-ink sm:text-4xl">
+          <h2 className="mt-2.5 mb-4 font-serif text-3xl font-medium leading-snug text-ink sm:text-4xl">
             简单，自动，智能。
           </h2>
           <p className="text-base leading-relaxed text-ink-soft">
@@ -60,12 +60,11 @@ export default function ThreeWordsSection() {
 
         <Reveal stagger className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {WORDS.map((w) => (
-            <div
-              key={w.word}
-              className="flex flex-col rounded-xl border border-canvas-border bg-canvas-card p-7 shadow-card"
-            >
+            <div key={w.word} className="glass-card flex flex-col rounded-[22px] p-7">
               <span className="font-mono text-xs tracking-wider text-ink-muted">{w.question}</span>
-              <h3 className="mt-2 text-3xl font-semibold leading-snug text-ink">{w.word}</h3>
+              <h3 className="mt-2 font-serif text-3xl font-medium leading-snug text-ink">
+                {w.word}
+              </h3>
               <p className="mt-1 text-base font-medium text-accent">{w.answer}</p>
               <ul className="mt-6 mb-6 space-y-4">
                 {w.items.map((it) => (

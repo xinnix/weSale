@@ -24,13 +24,13 @@ const PERSONAS = [
 
 export default function PersonaSection() {
   return (
-    <section id="personas" className="py-24">
+    <section id="personas" className="border-t border-accent-line/35 bg-canvas py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-12">
         <Reveal className="mb-14 max-w-3xl">
           <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
             01 / 三个角度，看懂如故
           </span>
-          <h2 className="mt-2 mb-4 text-3xl font-semibold leading-snug text-ink sm:text-4xl">
+          <h2 className="mt-2.5 mb-4 font-serif text-3xl font-medium leading-snug text-ink sm:text-4xl">
             <span className="whitespace-nowrap">询问有回音，</span>
             <span className="whitespace-nowrap">关系有记忆，</span>
             <span className="whitespace-nowrap">生意有答案。</span>
@@ -38,20 +38,20 @@ export default function PersonaSection() {
           <p className="text-base leading-relaxed text-ink-soft">店开起来之后的事，交给如故。</p>
         </Reveal>
 
-        {/* 三张角色卡 */}
+        {/* 三张角色卡：玻璃白卡 + 淡紫胶囊角色标 */}
         <Reveal stagger className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {PERSONAS.map((p) => (
             <div
               key={p.role}
-              className="flex flex-col rounded-xl border border-canvas-border bg-canvas-card p-7 shadow-card transition-all hover:border-accent/40"
+              className="glass-card flex flex-col rounded-[22px] p-7 transition-all duration-200 hover:border-accent/45"
             >
-              <span className="self-start rounded-full border border-accent/20 bg-accent/5 px-3 py-1 font-mono text-xs tracking-wider text-accent">
-                {p.role}
-              </span>
-              <h3 className="mt-4 text-xl font-medium leading-snug text-ink">{p.claim}</h3>
-              <p className="mt-3 mb-6 text-sm leading-relaxed text-ink-soft">{p.body}</p>
-              <p className="mt-auto flex min-h-[3.5rem] items-start gap-2 border-t border-canvas-border pt-4 text-xs leading-relaxed text-ink-muted">
-                <span className="shrink-0 rounded-full bg-canvas-deep px-2.5 py-0.5 font-mono text-xs tracking-wider">
+              <span className="chip-lilac self-start font-mono tracking-wider">{p.role}</span>
+              <h3 className="mt-4 font-serif text-xl font-medium leading-snug text-ink">
+                {p.claim}
+              </h3>
+              <p className="mt-3 mb-6 text-sm leading-[1.78] text-ink-soft">{p.body}</p>
+              <p className="mt-auto flex min-h-[3.5rem] items-start gap-2.5 border-t border-canvas-border pt-4 text-xs leading-relaxed text-ink-muted">
+                <span className="shrink-0 rounded-full bg-canvas-deep px-2.5 py-0.5 font-mono text-[11px] tracking-wider text-ink-soft">
                   过去
                 </span>
                 <span>{p.past}</span>
@@ -60,14 +60,14 @@ export default function PersonaSection() {
           ))}
         </Reveal>
 
-        {/* 四核一脑收束条：四个画面服务同一位顾客、同一份记忆 */}
+        {/* 四核一脑收束条：浅紫 AI/服务语义卡 */}
         <Reveal className="mt-6">
-          <div className="rounded-2xl border border-accent/20 bg-canvas-card px-7 py-6 text-center shadow-card sm:px-10">
+          <div className="lilac-card rounded-[24px] px-7 py-6 text-center sm:px-10">
             <p className="text-sm leading-relaxed text-ink-soft sm:text-base">
               三个角度，是同一位顾客：客服接住她，副驾认识她，服务台记住她，问数看清她——
-              <strong className="font-medium text-ink">四个画面，同一份记忆</strong>。
+              <strong className="font-semibold text-ink">四个画面，同一份记忆</strong>。
             </p>
-            <p className="mt-2 text-sm font-medium text-accent sm:text-base">
+            <p className="mt-2 font-serif text-base font-medium text-accent sm:text-lg">
               AI 负责记忆与判断，人负责确认与裁量。
             </p>
           </div>
@@ -75,7 +75,7 @@ export default function PersonaSection() {
 
         {/* 代际两栏：上一代开店工具 vs 这一代运营系统 */}
         <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <Reveal className="rounded-2xl border border-dashed border-ink/15 bg-canvas p-6 sm:p-7">
+          <Reveal className="rounded-[22px] border border-dashed border-ink/15 bg-canvas-deep/75 p-6 sm:p-7">
             <span className="font-mono text-xs uppercase tracking-widest text-ink-muted">
               上一代 · 开店工具
             </span>
@@ -84,8 +84,8 @@ export default function PersonaSection() {
               把店铺、支付、优惠券搬进微信——工具完备，但驱动它的是人：配活动、群发、手动打标签。
             </p>
           </Reveal>
-          <Reveal className="rounded-2xl border border-accent/25 bg-canvas-card p-6 shadow-card sm:p-7">
-            <span className="font-mono text-xs uppercase tracking-widest text-accent">
+          <Reveal className="glass-card rounded-[22px] border-accent-line/65 p-6 sm:p-7">
+            <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
               这一代 · 运营系统
             </span>
             <p className="mt-3 text-sm leading-relaxed text-ink-soft">

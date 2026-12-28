@@ -43,13 +43,13 @@ const COMMITMENTS = [
 
 export default function AssuranceSection() {
   return (
-    <section id="boundaries" className="border-t border-canvas-border bg-canvas-deep py-24">
+    <section id="boundaries" className="border-t border-accent-line/35 bg-canvas-deep py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-12">
         <Reveal className="mb-14 max-w-2xl">
           <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
             06 / 衡量与边界
           </span>
-          <h2 className="mt-2 mb-4 text-3xl font-semibold text-ink sm:text-4xl">
+          <h2 className="mt-2.5 mb-4 font-serif text-3xl font-medium text-ink sm:text-4xl">
             换一把尺子，守一条底线。
           </h2>
           <p className="text-base leading-relaxed text-ink-soft">
@@ -57,13 +57,16 @@ export default function AssuranceSection() {
           </p>
         </Reveal>
 
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-12">
           {/* 左：度量之尺 */}
-          <Reveal className="flex flex-col">
+          <Reveal className="glass-card flex flex-col rounded-[24px] p-7 sm:p-8">
             <div className="mb-5 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
               <span className="font-mono text-xs uppercase tracking-wider">渐行渐远</span>
               {OLD_METRICS.map((m) => (
-                <span key={m} className="rounded bg-white px-2 py-0.5 line-through">
+                <span
+                  key={m}
+                  className="rounded-full bg-canvas-deep px-2.5 py-0.5 line-through decoration-ink-muted/60"
+                >
                   {m}
                 </span>
               ))}
@@ -72,9 +75,9 @@ export default function AssuranceSection() {
               {NEW_METRICS.map((m, i) => (
                 <li
                   key={m.name}
-                  className="flex items-baseline gap-4 border-b border-canvas-border/60 py-3 last:border-0"
+                  className="flex items-baseline gap-4 border-b border-canvas-border/70 py-3.5 last:border-0"
                 >
-                  <span className="font-mono text-xs font-semibold text-accent">
+                  <span className="font-mono text-xs font-semibold tabular-nums text-accent">
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   <span className="w-36 shrink-0 text-sm font-medium text-ink">{m.name}</span>
@@ -87,33 +90,35 @@ export default function AssuranceSection() {
           </Reveal>
 
           {/* 右：边界与克制 */}
-          <Reveal stagger className="flex flex-col gap-3">
+          <Reveal stagger className="flex flex-col gap-3.5">
             {COMMITMENTS.map((c) => (
               <div
                 key={c.title}
-                className="flex items-start gap-4 rounded-xl border border-canvas-border bg-canvas-card p-5"
+                className="glass-card flex items-start gap-4 rounded-[20px] p-5 transition-colors hover:border-accent/40"
               >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-accent-line/55 bg-accent-tint text-accent">
                   <c.icon className="h-[18px] w-[18px]" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-medium text-ink">{c.title}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-ink-soft">{c.desc}</p>
+                  <h3 className="text-sm font-semibold text-ink">{c.title}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-soft sm:text-[13px]">
+                    {c.desc}
+                  </p>
                 </div>
               </div>
             ))}
           </Reveal>
         </div>
 
-        {/* 誓约横条 */}
-        <Reveal className="mt-12 flex flex-col items-start justify-between gap-4 rounded-2xl bg-ink p-7 text-canvas shadow-card sm:flex-row sm:items-center sm:p-8">
-          <div className="flex items-center gap-3">
-            <LockClock className="h-5 w-5 shrink-0 text-canvas/80" />
-            <p className="text-lg font-light leading-snug sm:text-xl">
+        {/* 誓约横条：每屏唯一墨黑重音卡 */}
+        <Reveal className="mt-12 flex flex-col items-start justify-between gap-4 rounded-[24px] border border-white/10 bg-cta p-7 text-canvas shadow-card-lg sm:flex-row sm:items-center sm:p-8">
+          <div className="flex items-center gap-3.5">
+            <LockClock className="h-5 w-5 shrink-0 text-lime" />
+            <p className="font-serif text-lg font-normal leading-snug sm:text-xl">
               「没有授权，就没有长期记忆；没有长期记忆，就没有真正的私域。」
             </p>
           </div>
-          <span className="shrink-0 font-mono text-xs uppercase tracking-widest text-canvas/70">
+          <span className="shrink-0 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 font-mono text-xs uppercase tracking-widest text-canvas/85">
             我们不做更高效的骚扰
           </span>
         </Reveal>
