@@ -51,11 +51,10 @@ function KfPanel() {
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-3 gap-3">
           {KF_STATS.map((s) => (
-            <div
-              key={s.value}
-              className="flex flex-col gap-0.5 rounded-xl border border-canvas-border bg-canvas-deep p-4"
-            >
-              <span className="font-mono text-xl font-semibold text-accent">{s.value}</span>
+            <div key={s.value} className="glass-card flex flex-col gap-0.5 rounded-[18px] p-4">
+              <span className="font-mono text-xl font-semibold tabular-nums text-accent">
+                {s.value}
+              </span>
               <span className="text-xs text-ink-muted">{s.label}</span>
             </div>
           ))}
@@ -69,9 +68,11 @@ function KfPanel() {
             {KF_STEPS.map((step) => (
               <div
                 key={step.no}
-                className="flex flex-col gap-1 rounded-xl border border-canvas-border/70 bg-canvas-deep p-3.5"
+                className="flex flex-col gap-1 rounded-[18px] border border-accent-line/40 bg-canvas-deep p-3.5"
               >
-                <span className="font-mono text-xs font-semibold text-accent">{step.no}</span>
+                <span className="font-mono text-xs font-semibold tabular-nums text-accent">
+                  {step.no}
+                </span>
                 <span className="text-sm font-medium text-ink">{step.title}</span>
                 <span className="text-xs text-ink-muted">{step.note}</span>
               </div>
@@ -79,7 +80,7 @@ function KfPanel() {
           </div>
         </div>
 
-        <p className="mt-auto rounded-xl border border-dashed border-ink/15 bg-canvas p-4 text-xs leading-relaxed text-ink-muted">
+        <p className="mt-auto rounded-[18px] border border-dashed border-accent-line/70 bg-canvas-deep/60 p-4 text-xs leading-relaxed text-ink-soft">
           每一条消息全量入库——接待即建档，顾客下次再来时，AI 记得她上次问过什么。
         </p>
       </div>
@@ -87,14 +88,14 @@ function KfPanel() {
       {/* 右：知识库回答 + 人工介入时机 */}
       <div className="flex flex-col gap-4">
         {/* 知识库拟真对话 */}
-        <div className="rounded-xl border border-canvas-border bg-canvas-card p-5">
+        <div className="glass-card rounded-[22px] p-5">
           <span className="mb-4 block font-mono text-xs uppercase tracking-wider text-ink-muted">
             回答有据 · 知识库驱动
           </span>
 
           {/* 访客 */}
           <div className="mb-3 flex justify-start">
-            <p className="max-w-[85%] rounded-2xl rounded-bl-md bg-canvas-deep px-4 py-2.5 text-sm text-ink-soft">
+            <p className="max-w-[85%] rounded-2xl rounded-bl-md bg-canvas-deep px-4 py-2.5 text-sm text-ink">
               你们这款精华，孕妇能用吗？
             </p>
           </div>
@@ -108,13 +109,10 @@ function KfPanel() {
           {/* 引用条目 */}
           <div className="flex flex-wrap gap-2">
             {KB_REFS.map((ref) => (
-              <span
-                key={ref.no}
-                className="inline-flex items-center gap-1.5 rounded-md bg-accent-tint px-2.5 py-1 font-mono text-xs text-accent"
-              >
+              <span key={ref.no} className="chip-lilac rounded-full py-1 font-mono text-[11px]">
                 <BookOpen className="h-3 w-3" />
                 {ref.label}
-                <span className="text-accent">{ref.no}</span>
+                <span>{ref.no}</span>
               </span>
             ))}
           </div>
@@ -123,21 +121,21 @@ function KfPanel() {
           </p>
         </div>
 
-        {/* 人工介入时机 */}
-        <div className="flex flex-col gap-3 rounded-xl border border-signal/20 bg-signal-soft p-5">
-          <span className="text-sm font-medium text-signal">人工介入的时机，AI 自己判断</span>
+        {/* 人工介入时机：青柠浅底承载正向边界语义 */}
+        <div className="flex flex-col gap-3 rounded-[22px] border border-lime/45 bg-lime-soft/75 p-5">
+          <span className="text-sm font-semibold text-lime-ink">人工介入的时机，AI 自己判断</span>
           <ul className="flex flex-col gap-2.5">
             {ESCALATION_RULES.map(({ icon: Icon, trigger, action }) => (
               <li key={trigger} className="flex items-start gap-2.5 text-xs leading-relaxed">
                 <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-signal" />
                 <span className="text-ink-soft">
                   <strong className="font-medium text-ink">{trigger}</strong>
-                  <span className="text-ink-muted"> → {action}</span>
+                  <span className="text-ink-soft"> → {action}</span>
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-auto border-t border-signal/15 pt-3 text-xs leading-relaxed text-ink-muted">
+          <p className="mt-auto border-t border-lime/35 pt-3 text-xs leading-relaxed text-ink-soft">
             转接时携带完整会话记录与客户档案——顾客不用向下一位接待者重复自述。
           </p>
         </div>
@@ -172,69 +170,80 @@ const LIFECYCLE = [
 function MiniappPanel() {
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-      {/* 左：小程序界面示意 */}
-      <div className="mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-canvas-border bg-canvas-card shadow-card">
-        {/* 身份区 */}
-        <div className="bg-accent p-5 text-canvas">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-canvas/15 text-sm">
+      {/* 左：小程序界面示意（对齐 apps/miniapp 冷灰紫底 + 玻璃白卡 + 青柠 spark + 衬线标题） */}
+      <div className="glass-card mx-auto w-full max-w-sm overflow-hidden rounded-[26px] bg-canvas-deep p-4 shadow-card-lg">
+        {/* 小程序顶栏品牌带 */}
+        <div className="mb-3 flex items-center justify-between px-1">
+          <div>
+            <p className="font-serif text-base font-medium tracking-wider text-ink">如故 Remo</p>
+            <p className="text-[11px] text-ink-muted">你的会员服务中心</p>
+          </div>
+          <span className="chip-lime font-mono text-[11px] tabular-nums">278 积分</span>
+        </div>
+
+        {/* 身份与「今日为你」玻璃白卡 */}
+        <div className="rounded-[20px] border border-accent-line/55 bg-white p-4 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full border border-accent-line/70 bg-accent-tint font-serif text-sm font-medium text-accent">
                 林
               </div>
               <div>
-                <p className="text-sm font-medium">林女士 · 金卡会员</p>
-                <p className="text-xs text-canvas/70">已授权 · 记忆档案 12 条 · 渠道 A03</p>
+                <p className="font-serif text-sm font-medium text-ink">林女士 · 金卡会员</p>
+                <p className="text-[11px] text-ink-muted">已授权 · 记忆档案 12 条 · 渠道 A03</p>
               </div>
             </div>
-            <div className="text-right">
-              <p className="font-mono text-lg font-semibold leading-none">278</p>
-              <p className="mt-1 text-xs text-canvas/70">暖心积分</p>
-            </div>
+            <span
+              aria-hidden
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-lime-mist text-xs text-lime-ink"
+            >
+              ✦
+            </span>
+          </div>
+
+          {/* 服务宫格 */}
+          <div className="mt-4 grid grid-cols-4 gap-y-4 border-t border-canvas-border pt-4">
+            {SERVICES.map((s) => (
+              <div key={s.label} className="flex flex-col items-center gap-1.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-accent-line/45 bg-accent-tint/75 text-accent">
+                  <s.icon className="h-[17px] w-[17px]" />
+                </div>
+                <span className="text-[11px] text-ink-soft">{s.label}</span>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* 服务宫格 */}
-        <div className="grid grid-cols-4 gap-y-5 p-5">
-          {SERVICES.map((s) => (
-            <div key={s.label} className="flex flex-col items-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-tint text-accent">
-                <s.icon className="h-[18px] w-[18px]" />
-              </div>
-              <span className="text-xs text-ink-soft">{s.label}</span>
-            </div>
-          ))}
-        </div>
-
-        <div className="border-t border-canvas-border px-5 py-3 text-center text-xs text-ink-muted">
+        <div className="mt-3 text-center text-xs text-ink-muted">
           意图在此发生，服务由 Agent 驱动
         </div>
       </div>
 
       {/* 右：生命周期状态机 */}
-      <div className="rounded-2xl border border-canvas-border bg-canvas-card p-6 shadow-card sm:p-7">
+      <div className="glass-card rounded-[24px] p-6 sm:p-7">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-medium text-ink">全生命周期状态机</span>
+          <span className="font-serif text-base font-medium text-ink">全生命周期状态机</span>
           <span className="font-mono text-xs text-ink-muted">按状态驱动 · 不按时间群发</span>
         </div>
 
-        <ol className="relative flex flex-col gap-0 border-l border-canvas-border pl-5">
+        <ol className="relative flex flex-col gap-0 border-l border-accent-line/60 pl-5">
           {LIFECYCLE.map((node) => (
             <li key={node.name} className="relative py-2">
               <span
                 aria-hidden
                 className={`absolute -left-[25.5px] top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full ${
                   node.state === 'now'
-                    ? 'bg-signal ring-4 ring-signal/20'
+                    ? 'bg-lime ring-4 ring-lime-soft'
                     : node.state === 'past'
                       ? 'bg-accent'
-                      : 'border border-canvas-border bg-canvas-deep'
+                      : 'border border-accent-line bg-canvas-deep'
                 }`}
               />
               <div className="flex flex-wrap items-baseline gap-x-3">
                 <span
                   className={`text-sm ${
                     node.state === 'now'
-                      ? 'font-medium text-signal'
+                      ? 'font-semibold text-signal'
                       : node.state === 'past'
                         ? 'font-medium text-ink'
                         : 'text-ink-muted'
@@ -242,9 +251,7 @@ function MiniappPanel() {
                 >
                   {node.name}
                   {node.state === 'now' && (
-                    <span className="ml-2 rounded-full bg-signal-soft px-2 py-0.5 font-sans text-xs font-medium text-signal">
-                      当前
-                    </span>
+                    <span className="chip-lime ml-2 py-0.5 text-[11px]">当前</span>
                   )}
                 </span>
                 {node.action && (
@@ -255,9 +262,9 @@ function MiniappPanel() {
           ))}
         </ol>
 
-        <div className="mt-4 flex items-center justify-between border-t border-canvas-border pt-3 text-xs text-ink-muted">
-          <span>最近：积分关怀礼 −1,200 · 累计结缘 1,478</span>
-          <span className="flex items-center gap-1 text-accent">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-canvas-border pt-3 text-xs text-ink-muted">
+          <span className="tabular-nums">最近：积分关怀礼 −1,200 · 累计结缘 1,478</span>
+          <span className="flex items-center gap-1 font-medium text-accent">
             <Calendar className="h-3.5 w-3.5" />
             换段关怀 · 约 5 天后
           </span>
@@ -286,14 +293,14 @@ function AibotPanel() {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.05fr_1fr]">
       {/* 左：问数对话 */}
-      <div className="rounded-xl border border-canvas-border bg-canvas-card p-5">
+      <div className="glass-card rounded-[22px] p-5">
         <span className="mb-4 block font-mono text-xs uppercase tracking-wider text-ink-muted">
           像问老搭档一样开口
         </span>
 
         {/* 老板 */}
         <div className="mb-3 flex justify-start">
-          <p className="max-w-[85%] rounded-2xl rounded-bl-md bg-canvas-deep px-4 py-2.5 text-sm text-ink-soft">
+          <p className="max-w-[85%] rounded-2xl rounded-bl-md bg-canvas-deep px-4 py-2.5 text-sm text-ink">
             这周谁反复问却没下单？
           </p>
         </div>
@@ -305,7 +312,7 @@ function AibotPanel() {
         </div>
 
         {/* 表格直出 */}
-        <div className="overflow-hidden rounded-lg border border-canvas-border">
+        <div className="overflow-hidden rounded-xl border border-accent-line/50">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="bg-canvas-deep font-mono text-ink-muted">
@@ -317,7 +324,7 @@ function AibotPanel() {
             <tbody>
               {AIBOT_ROWS.map((r) => (
                 <tr key={r.name} className="border-t border-canvas-border text-ink-soft">
-                  <td className="px-3 py-2">{r.name}</td>
+                  <td className="px-3 py-2 font-medium text-ink">{r.name}</td>
                   <td className="px-3 py-2">{r.concern}</td>
                   <td className="px-3 py-2">{r.advice}</td>
                 </tr>
@@ -331,7 +338,7 @@ function AibotPanel() {
           {AIBOT_SUGGESTIONS.map((s) => (
             <span
               key={s}
-              className="rounded-full border border-canvas-border bg-canvas-deep px-3 py-1 text-xs text-ink-soft"
+              className="rounded-full border border-accent-line/55 bg-accent-tint/65 px-3 py-1 text-xs text-ink"
             >
               {s}
             </span>
@@ -344,12 +351,14 @@ function AibotPanel() {
 
       {/* 右：日报 + 身份闸门 */}
       <div className="flex flex-col gap-4">
-        <div className="rounded-xl border border-canvas-border bg-canvas-card p-5">
+        <div className="glass-card rounded-[22px] p-5">
           <div className="mb-3 flex items-center gap-2">
             <Receipt className="h-4 w-4 text-accent" />
-            <span className="text-sm font-medium text-ink">每天早上，一页日报自己走过来</span>
+            <span className="font-serif text-sm font-medium text-ink">
+              每天早上，一页日报自己走过来
+            </span>
           </div>
-          <ul className="flex flex-col gap-2 rounded-lg bg-canvas-deep p-4 font-mono text-xs leading-relaxed text-ink-soft">
+          <ul className="flex flex-col gap-2 rounded-xl border border-accent-line/40 bg-canvas-deep p-4 font-mono text-xs leading-relaxed text-ink-soft tabular-nums">
             {AIBOT_REPORT.map((line) => (
               <li key={line}>{line}</li>
             ))}
@@ -359,9 +368,9 @@ function AibotPanel() {
           </p>
         </div>
 
-        <div className="flex flex-col gap-3 rounded-xl border border-signal/20 bg-signal-soft p-5">
-          <div className="flex items-center gap-2 font-medium text-signal">
-            <ShieldCheck className="h-[18px] w-[18px]" />
+        <div className="flex flex-col gap-3 rounded-[22px] border border-lime/45 bg-lime-soft/75 p-5">
+          <div className="flex items-center gap-2 font-semibold text-lime-ink">
+            <ShieldCheck className="h-[18px] w-[18px] text-signal" />
             <span className="text-sm">生意数字，先过身份闸门</span>
           </div>
           <p className="text-xs leading-relaxed text-ink-soft">
@@ -383,19 +392,19 @@ const TABS = [
 type TabKey = (typeof TABS)[number]['key'];
 
 /**
- * 产品实景：三个模块的 Tab 切换面板。
+ * 产品实景：四个模块的 Tab 切换面板。
  * 每个面板的数据与真实能力一一对应。
  */
 export default function ProductShowcase() {
   const [tab, setTab] = useState<TabKey>('kf');
 
   return (
-    <div className="mt-14">
-      {/* 分段控件 */}
+    <div className="mt-10">
+      {/* 分段控件：淡紫描边胶囊托盘 + 墨黑/品牌紫激活态 */}
       <div
         role="tablist"
         aria-label="产品实景"
-        className="mb-8 inline-flex flex-wrap gap-1.5 rounded-full border border-canvas-border bg-canvas-deep p-1.5"
+        className="mb-8 inline-flex flex-wrap gap-1.5 rounded-full border border-accent-line/55 bg-canvas-deep p-1.5"
       >
         {TABS.map((t) => (
           <button
@@ -404,7 +413,9 @@ export default function ProductShowcase() {
             aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
             className={`rounded-full px-5 py-2 text-xs font-medium transition-all sm:text-sm ${
-              tab === t.key ? 'bg-accent text-canvas shadow-sm' : 'text-ink-muted hover:text-ink'
+              tab === t.key
+                ? 'bg-cta text-canvas shadow-sm'
+                : 'text-ink-soft hover:bg-white/70 hover:text-ink'
             }`}
           >
             {t.label}
@@ -418,14 +429,14 @@ export default function ProductShowcase() {
         {tab === 'copilot' && (
           <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[1fr_1.2fr]">
             <div className="flex flex-col gap-4">
-              <p className="text-sm leading-relaxed text-ink-soft sm:text-base">
+              <p className="text-sm leading-[1.8] text-ink-soft sm:text-base">
                 智能副驾就坐在销售顾问的手边——掀开微信或企微侧边栏，眼前的顾客便有了完整的温度与生命史。AI
                 实时体察当下的心境与困惑，并行凝练出 3
                 种体贴应答——首字秒现，由人工顾问逐字确认后方可发出。
               </p>
-              <div className="flex flex-col gap-2 rounded-xl border border-signal/20 bg-signal-soft p-5">
-                <div className="flex items-center gap-2 font-medium text-signal">
-                  <ShieldCheck className="h-[18px] w-[18px]" />
+              <div className="flex flex-col gap-2 rounded-[22px] border border-lime/45 bg-lime-soft/75 p-5">
+                <div className="flex items-center gap-2 font-semibold text-lime-ink">
+                  <ShieldCheck className="h-[18px] w-[18px] text-signal" />
                   <span className="text-sm">核心伦理：人的最终裁量权</span>
                 </div>
                 <p className="text-xs leading-relaxed text-ink-soft">

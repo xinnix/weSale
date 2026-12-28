@@ -76,7 +76,7 @@ export default function ArticleDetailPage({ params }: Props) {
   return (
     <>
       <Header />
-      <main className="w-full flex-1">
+      <main className="w-full flex-1 bg-canvas">
         {/* 文章头 */}
         <article className="mx-auto max-w-3xl px-6 pb-24 lg:px-12">
           <div className="pt-14 lg:pt-16">
@@ -89,11 +89,11 @@ export default function ArticleDetailPage({ params }: Props) {
             <p className="mt-8 font-mono text-xs font-medium uppercase tracking-widest text-accent">
               {article.series}
             </p>
-            <h1 className="mt-3 text-3xl font-semibold leading-[1.3] text-ink sm:text-4xl">
+            <h1 className="mt-3 font-serif text-3xl font-medium leading-[1.3] text-ink sm:text-4xl">
               {article.title}
             </h1>
             <p className="mt-4 font-mono text-xs text-ink-muted">{formatDate(article.date)}</p>
-            <blockquote className="mt-8 rounded-r-xl border-l-2 border-accent bg-canvas-tint py-4 pl-5 pr-4 text-sm leading-relaxed text-ink-soft">
+            <blockquote className="mt-8 rounded-r-2xl border-l-[3px] border-accent bg-accent-tint/75 py-4 pl-5 pr-5 text-sm leading-relaxed text-ink">
               {article.tldr}
             </blockquote>
           </div>
@@ -104,7 +104,7 @@ export default function ArticleDetailPage({ params }: Props) {
 
           {/* 延伸阅读：frontmatter links 注入，公众号版天然无外链 */}
           {article.links.length > 0 && (
-            <nav className="mt-14 rounded-2xl border border-canvas-border bg-canvas-deep p-6 sm:p-8">
+            <nav className="mt-14 rounded-[22px] border border-accent-line/45 bg-canvas-deep p-6 sm:p-8">
               <h2 className="font-mono text-xs font-medium uppercase tracking-widest text-ink-muted">
                 延伸阅读
               </h2>

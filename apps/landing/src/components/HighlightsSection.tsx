@@ -53,13 +53,13 @@ const HIGHLIGHTS = [
 
 export default function HighlightsSection() {
   return (
-    <section id="highlights" className="border-y border-canvas-border bg-canvas-deep py-24">
+    <section id="highlights" className="border-y border-accent-line/35 bg-canvas-deep py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-12">
         <Reveal className="mb-16 max-w-2xl">
           <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
             04 / 核心亮点
           </span>
-          <h2 className="mt-2 mb-4 text-3xl font-semibold text-ink sm:text-4xl">
+          <h2 className="mt-2.5 mb-4 font-serif text-3xl font-medium text-ink sm:text-4xl">
             八个能力，构成一台操作系统。
           </h2>
           <p className="text-base leading-relaxed text-ink-soft">
@@ -68,33 +68,48 @@ export default function HighlightsSection() {
         </Reveal>
 
         <Reveal stagger className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {HIGHLIGHTS.map((h) => (
-            <div
-              key={h.no}
-              className={`flex flex-col rounded-xl p-6 shadow-card transition-all ${h.no === '04' ? 'bg-ink text-canvas' : 'border border-canvas-border bg-canvas-card hover:border-accent/40'}`}
-            >
-              <span
-                className={`font-mono text-xs font-semibold ${h.no === '04' ? 'text-canvas/60' : 'text-accent'}`}
+          {HIGHLIGHTS.map((h) => {
+            const spotlight = h.no === '04';
+            return (
+              <div
+                key={h.no}
+                className={`flex flex-col rounded-[22px] p-6 transition-all duration-200 ${
+                  spotlight
+                    ? 'border border-white/10 bg-cta text-canvas shadow-card-lg'
+                    : 'glass-card hover:border-accent/45'
+                }`}
               >
-                {h.no}
-              </span>
-              <h3
-                className={`mt-2 text-lg font-medium leading-snug ${h.no === '04' ? 'text-canvas' : 'text-ink'}`}
-              >
-                {h.title}
-              </h3>
-              <p
-                className={`mt-3 mb-4 text-xs leading-relaxed sm:text-sm ${h.no === '04' ? 'text-canvas/70' : 'text-ink-soft'}`}
-              >
-                {h.body}
-              </p>
-              <p
-                className={`mt-auto border-t pt-3 text-xs font-medium leading-relaxed ${h.no === '04' ? 'border-white/20 text-canvas' : 'border-canvas-border text-accent'}`}
-              >
-                {h.value}
-              </p>
-            </div>
-          ))}
+                <span
+                  className={`font-mono text-xs font-semibold ${
+                    spotlight ? 'text-lime' : 'text-accent'
+                  }`}
+                >
+                  {h.no}
+                </span>
+                <h3
+                  className={`mt-2.5 font-serif text-lg font-medium leading-snug ${
+                    spotlight ? 'text-canvas' : 'text-ink'
+                  }`}
+                >
+                  {h.title}
+                </h3>
+                <p
+                  className={`mt-3 mb-4 text-xs leading-[1.75] sm:text-sm ${
+                    spotlight ? 'text-canvas/80' : 'text-ink-soft'
+                  }`}
+                >
+                  {h.body}
+                </p>
+                <p
+                  className={`mt-auto border-t pt-3.5 text-xs font-medium leading-relaxed ${
+                    spotlight ? 'border-white/15 text-canvas' : 'border-canvas-border text-accent'
+                  }`}
+                >
+                  {h.value}
+                </p>
+              </div>
+            );
+          })}
         </Reveal>
       </div>
     </section>

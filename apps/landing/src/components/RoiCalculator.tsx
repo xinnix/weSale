@@ -72,7 +72,7 @@ function LedgerRow({
       <div className="flex items-baseline justify-between gap-4">
         <span className="text-sm text-ink-soft">{label}</span>
         <span
-          className={`text-2xl font-semibold tabular-nums sm:text-3xl ${
+          className={`font-serif text-2xl font-semibold tabular-nums sm:text-3xl ${
             emphasized ? 'text-signal' : 'text-ink'
           }`}
         >
@@ -81,7 +81,7 @@ function LedgerRow({
         </span>
       </div>
       <div aria-hidden className="mt-2 flex items-center gap-3">
-        <span className="flex-1 border-b border-dashed border-ink/20" />
+        <span className="flex-1 border-b border-dashed border-accent-line/70" />
         <span className="font-mono text-xs text-ink-muted">{note}</span>
       </div>
     </div>
@@ -103,13 +103,13 @@ export default function RoiCalculator() {
   const result = useMemo(() => computeRoi({ ...values, recallTier }), [values, recallTier]);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-canvas-border bg-canvas-card shadow-card">
+    <div className="glass-card overflow-hidden rounded-[26px] shadow-card-lg">
       {/* 章内眉题 + 行业切换 */}
       <div className="border-b border-canvas-border px-6 py-6 sm:px-8 sm:py-7">
         <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
           算一算
         </span>
-        <h3 className="mt-2 text-2xl font-semibold text-ink">把你的账，代入进去。</h3>
+        <h3 className="mt-2 font-serif text-2xl font-medium text-ink">把你的账，代入进去。</h3>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <span className="mr-1 font-mono text-xs uppercase tracking-widest text-ink-muted">
             选行业
@@ -120,10 +120,10 @@ export default function RoiCalculator() {
               type="button"
               aria-pressed={industry.key === p.key}
               onClick={() => selectIndustry(p)}
-              className={`rounded-full border px-4 py-1.5 font-mono text-xs transition-colors ${
+              className={`rounded-full border px-4 py-1.5 font-mono text-xs transition-all ${
                 industry.key === p.key
-                  ? 'border-accent bg-accent text-canvas'
-                  : 'border-canvas-border bg-canvas text-ink-muted hover:border-accent/40 hover:text-ink'
+                  ? 'border-cta bg-cta text-canvas'
+                  : 'border-accent-line/65 bg-white text-ink-soft hover:border-accent hover:text-accent'
               }`}
             >
               {p.label}
@@ -142,13 +142,13 @@ export default function RoiCalculator() {
           {industry.pains.map((p, i) => (
             <div
               key={p.pain}
-              className="rounded-xl border border-canvas-border bg-canvas-deep/50 p-4"
+              className="rounded-[18px] border border-accent-line/40 bg-canvas-deep/70 p-4"
             >
               <span className="font-mono text-xs font-semibold text-accent">
                 {String(i + 1).padStart(2, '0')}
               </span>
               <p className="mt-1.5 text-sm font-medium leading-snug text-ink">{p.pain}</p>
-              <p className="mt-2 text-xs leading-relaxed text-ink-muted">{p.remedy}</p>
+              <p className="mt-2 text-xs leading-relaxed text-ink-soft">{p.remedy}</p>
             </div>
           ))}
         </div>
@@ -187,17 +187,17 @@ export default function RoiCalculator() {
           {/* 复购唤醒率档位 */}
           <div>
             <span className="text-sm text-ink-soft">复购唤醒率</span>
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               {RECALL_TIERS.map((t) => (
                 <button
                   key={t.key}
                   type="button"
                   aria-pressed={recallTier === t.key}
                   onClick={() => setRecallTier(t.key)}
-                  className={`rounded-full border px-4 py-1.5 font-mono text-xs transition-colors ${
+                  className={`rounded-full border px-4 py-1.5 font-mono text-xs transition-all ${
                     recallTier === t.key
-                      ? 'border-accent bg-accent text-canvas'
-                      : 'border-canvas-border bg-canvas text-ink-muted hover:border-accent/40 hover:text-ink'
+                      ? 'border-cta bg-cta text-canvas'
+                      : 'border-accent-line/65 bg-white text-ink-soft hover:border-accent hover:text-accent'
                   }`}
                 >
                   {t.label}
@@ -210,7 +210,7 @@ export default function RoiCalculator() {
         {/* 右：账目输出 */}
         <div
           aria-live="polite"
-          className="flex flex-col rounded-xl border border-accent/15 bg-canvas px-6 py-2 sm:px-7"
+          className="lilac-card flex flex-col rounded-[22px] px-6 py-2 sm:px-7"
         >
           <LedgerRow
             label="或可精简的客服人力"
@@ -218,14 +218,14 @@ export default function RoiCalculator() {
             value={String(result.savedHeads)}
             unit="人 / 月"
           />
-          <div className="border-t border-canvas-border" />
+          <div className="border-t border-accent-line/45" />
           <LedgerRow
             label="对应的人力费用"
             note={`≈ ¥${formatThousand(result.laborSavingMonthly * 12)} / 年`}
             value={`¥${formatThousand(result.laborSavingMonthly)}`}
             unit="/ 月"
           />
-          <div className="border-t border-canvas-border" />
+          <div className="border-t border-accent-line/45" />
           <LedgerRow
             label="多回捞的复购订单"
             note={`约 ¥${formatThousand(result.recoveredRevenue)} 营业额，不是利润`}
@@ -234,13 +234,13 @@ export default function RoiCalculator() {
           />
 
           {result.savedHeads === 0 && (
-            <p className="pb-3 text-xs leading-relaxed text-ink-muted">
+            <p className="pb-3 text-xs leading-relaxed text-ink-soft">
               以当前的咨询构成，现有在编已经接得住——不必增员，也暂无精简空间。
             </p>
           )}
 
           {/* 年账：两笔分开列，不加总 */}
-          <div className="border-t border-canvas-border" />
+          <div className="border-t border-accent-line/45" />
           <LedgerRow
             emphasized
             label="一年下来，或可省下的人力"
@@ -248,7 +248,7 @@ export default function RoiCalculator() {
             value={`¥${formatThousand(result.laborSavingAnnual)}`}
             unit="/ 年"
           />
-          <div className="border-t border-canvas-border" />
+          <div className="border-t border-accent-line/45" />
           <LedgerRow
             emphasized
             label="一年或可多回捞的营业额"
@@ -257,7 +257,7 @@ export default function RoiCalculator() {
             unit="/ 年"
           />
 
-          <p className="mt-auto border-t border-canvas-border pb-3 pt-4 text-xs leading-relaxed text-ink-muted">
+          <p className="mt-auto border-t border-accent-line/45 pb-3 pt-4 text-xs leading-relaxed text-ink-muted">
             以上是机制推演，不是收益承诺。你的店铺可能更好，也可能更差。
           </p>
         </div>

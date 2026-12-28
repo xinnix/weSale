@@ -19,13 +19,13 @@ const SCENARIOS = [
 
 export default function JourneySection() {
   return (
-    <section id="workflow" className="py-24">
+    <section id="workflow" className="bg-canvas py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-12">
         <Reveal className="mb-14 max-w-2xl">
           <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
             05 / 运营全程
           </span>
-          <h2 className="mt-2 mb-4 text-3xl font-semibold text-ink sm:text-4xl">
+          <h2 className="mt-2.5 mb-4 font-serif text-3xl font-medium text-ink sm:text-4xl">
             六个环节，贯穿关系的一生。
           </h2>
           <p className="text-base leading-relaxed text-ink-soft">
@@ -37,14 +37,14 @@ export default function JourneySection() {
         <Reveal
           stagger
           as="ol"
-          className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-6"
+          className="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-6"
         >
           {STEPS.map((s, i) => (
-            <li key={s.title} className="border-t-2 border-accent/30 pt-4">
+            <li key={s.title} className="border-t-2 border-accent-line pt-4">
               <span className="font-mono text-xs font-semibold text-accent">
                 {String(i + 1).padStart(2, '0')}
               </span>
-              <h3 className="mt-1 text-base font-medium text-ink">{s.title}</h3>
+              <h3 className="mt-1.5 font-serif text-lg font-medium text-ink">{s.title}</h3>
               <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">{s.body}</p>
             </li>
           ))}
@@ -52,15 +52,10 @@ export default function JourneySection() {
 
         {/* 二级展开：行业场景 */}
         <Reveal>
-          <details
-            id="scenario"
-            className="group mt-12 rounded-xl border border-canvas-border bg-canvas-card"
-          >
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 transition-colors hover:bg-canvas-deep/60 [&::-webkit-details-marker]:hidden">
+          <details id="scenario" className="glass-card group mt-12 overflow-hidden rounded-[22px]">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 transition-colors hover:bg-accent-tint/35 [&::-webkit-details-marker]:hidden">
               <span className="flex flex-wrap items-center gap-3">
-                <span className="rounded-full bg-accent-tint px-3 py-1 text-xs font-medium text-accent">
-                  5 个场景示例
-                </span>
+                <span className="chip-lilac">5 个场景示例</span>
                 <span className="text-sm font-medium text-ink">以化妆品行业为例</span>
                 <span className="text-xs font-normal text-ink-muted">
                   母婴、健康、健身、高客单耐消同理
@@ -68,7 +63,7 @@ export default function JourneySection() {
               </span>
               <span
                 aria-hidden
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-canvas-border text-sm text-ink-muted transition-all group-open:rotate-45 group-open:border-accent group-open:text-accent"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-accent-line/70 bg-white text-sm text-ink-soft transition-all group-open:rotate-45 group-open:border-accent group-open:text-accent"
               >
                 ＋
               </span>
@@ -77,26 +72,24 @@ export default function JourneySection() {
               {SCENARIOS.map((s) => (
                 <div
                   key={s.tag}
-                  className="rounded-xl border border-canvas-border bg-canvas-deep p-5"
+                  className="rounded-2xl border border-accent-line/40 bg-canvas-deep p-5"
                 >
-                  <span className="rounded-full bg-accent-tint px-3 py-1 text-xs font-medium text-accent">
-                    {s.tag}
-                  </span>
+                  <span className="chip-lilac">{s.tag}</span>
                   <p className="mt-3 text-sm leading-relaxed text-ink-soft">{s.flow}</p>
                 </div>
               ))}
-              <div className="rounded-xl border border-signal/20 bg-signal-soft p-5">
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-signal">
+              <div className="rounded-2xl border border-lime/45 bg-lime-soft/80 p-5">
+                <span className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-medium text-lime-ink">
                   效果
                 </span>
-                <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+                <p className="mt-3 text-sm leading-relaxed text-ink">
                   降低买错率、退货率、投诉率；提升复购率、客单价、信任 NPS。
                 </p>
               </div>
             </div>
             <a
               href="/solutions"
-              className="flex items-center justify-between border-t border-canvas-border px-6 py-4 text-sm font-medium text-accent transition-colors hover:bg-canvas-deep hover:text-accent"
+              className="flex items-center justify-between border-t border-canvas-border px-6 py-4 text-sm font-medium text-accent transition-colors hover:bg-accent-tint/45"
             >
               <span>看完整的 8 个化妆品场景：老私域怎么做 → 新系统怎么做 → 核心差异</span>
               <span aria-hidden>→</span>

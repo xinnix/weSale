@@ -36,13 +36,13 @@ const COMPARE_ROWS = [
 
 export default function ParadigmSection() {
   return (
-    <section id="paradigm" className="border-y border-canvas-border bg-canvas-deep py-24">
+    <section id="paradigm" className="border-y border-accent-line/35 bg-canvas-deep py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-12">
         <Reveal className="mb-14 max-w-2xl">
           <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
             02 / 旧私域失效，新范式升起
           </span>
-          <h2 className="mt-2 mb-4 text-3xl font-semibold text-ink sm:text-4xl">
+          <h2 className="mt-2.5 mb-4 font-serif text-3xl font-medium text-ink sm:text-4xl">
             私域的古老算式，已然新生。
           </h2>
           <p className="text-base leading-relaxed text-ink-soft">
@@ -53,32 +53,35 @@ export default function ParadigmSection() {
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           {/* 左：痛点列表 */}
           <Reveal className="lg:col-span-5">
-            <ul className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-3.5">
               {PAINS.map((p) => (
                 <li key={p} className="flex items-start gap-3 text-sm text-ink-soft sm:text-base">
-                  <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                  <span
+                    aria-hidden
+                    className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                  />
                   {p}
                 </li>
               ))}
             </ul>
-            <p className="mt-6 rounded-xl border border-dashed border-ink/15 bg-canvas p-5 text-sm leading-relaxed text-ink">
-              问题是：<strong className="font-medium text-accent">关系没有成为资产</strong>
+            <p className="mt-7 rounded-[20px] border border-dashed border-accent-line/70 bg-white/80 p-5 text-sm leading-relaxed text-ink">
+              问题是：<strong className="font-semibold text-accent">关系没有成为资产</strong>
               ——利益一停，关系就断。
             </p>
           </Reveal>
 
           {/* 右：公式对照 + 三关键词 */}
           <div className="flex flex-col gap-6 lg:col-span-7">
-            <Reveal className="relative overflow-hidden rounded-2xl border border-accent/20 bg-canvas-card p-7 shadow-card sm:p-8">
+            <Reveal className="glass-card relative overflow-hidden rounded-[24px] p-7 sm:p-8">
               {/* 旧公式 */}
               <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted sm:text-sm">
-                <span className="mr-1 rounded-full bg-canvas-deep px-2.5 py-0.5 font-mono text-xs uppercase tracking-wider">
+                <span className="mr-1 rounded-full bg-canvas-deep px-2.5 py-0.5 font-mono text-xs uppercase tracking-wider text-ink-soft">
                   过去
                 </span>
                 {['企微好友', '标签', '群发', '优惠券'].map((term, i) => (
                   <span key={term} className="flex items-center gap-1.5">
                     {i > 0 && <span aria-hidden>×</span>}
-                    <span className="rounded-lg bg-canvas-deep px-2.5 py-1 line-through decoration-ink-muted/50">
+                    <span className="rounded-xl bg-canvas-deep px-2.5 py-1 line-through decoration-ink-muted/50">
                       {term}
                     </span>
                   </span>
@@ -90,16 +93,16 @@ export default function ParadigmSection() {
               </div>
 
               <div aria-hidden className="my-5 flex items-center gap-3">
-                <span className="h-px flex-1 bg-canvas-border" />
+                <span className="h-px flex-1 bg-accent-line/45" />
                 <span className="font-mono text-xs uppercase tracking-[0.3em] text-ink-muted">
                   取而代之
                 </span>
-                <span className="h-px flex-1 bg-canvas-border" />
+                <span className="h-px flex-1 bg-accent-line/45" />
               </div>
 
               {/* 新公式 */}
               <div className="flex flex-wrap items-center gap-2 text-xs text-ink sm:text-base">
-                <span className="mr-1 rounded-full bg-accent px-2.5 py-0.5 font-mono text-xs tracking-wider text-canvas">
+                <span className="mr-1 rounded-full bg-cta px-2.5 py-0.5 font-mono text-xs tracking-wider text-canvas">
                   现在
                 </span>
                 {['授权', '长期记忆', '实时意图', 'Agent 协作', '履约'].map((term, i) => (
@@ -109,7 +112,7 @@ export default function ParadigmSection() {
                         +
                       </span>
                     )}
-                    <span className="rounded-lg bg-canvas-deep px-3 py-1.5 font-medium">
+                    <span className="rounded-xl border border-accent-line/55 bg-accent-tint/70 px-3 py-1.5 font-medium text-ink">
                       {term}
                     </span>
                   </span>
@@ -117,12 +120,12 @@ export default function ParadigmSection() {
                 <span aria-hidden className="font-mono font-bold text-accent">
                   →
                 </span>
-                <span className="rounded-lg bg-accent px-3.5 py-1.5 font-medium text-canvas shadow-sm">
+                <span className="rounded-full bg-accent px-4 py-1.5 font-medium text-canvas shadow-sm">
                   持续的真挚关系
                 </span>
               </div>
 
-              <p className="mt-6 border-t border-canvas-border pt-5 text-sm leading-relaxed text-ink-soft">
+              <p className="mt-6 border-t border-canvas-border pt-5 font-serif text-base leading-relaxed text-ink-soft">
                 「我们不做更高效的骚扰，只做更深沉的陪伴。」
               </p>
             </Reveal>
@@ -130,12 +133,9 @@ export default function ParadigmSection() {
             {/* 三关键词 */}
             <Reveal stagger className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {KEYWORDS.map((k) => (
-                <div
-                  key={k.name}
-                  className="rounded-xl border border-canvas-border bg-canvas-card p-5"
-                >
-                  <h3 className="text-base font-medium text-ink">{k.name}</h3>
-                  <p className="mt-2 text-xs leading-relaxed text-ink-muted">{k.desc}</p>
+                <div key={k.name} className="glass-card rounded-[20px] p-5">
+                  <h3 className="font-serif text-lg font-medium text-ink">{k.name}</h3>
+                  <p className="mt-2 text-xs leading-relaxed text-ink-soft">{k.desc}</p>
                 </div>
               ))}
             </Reveal>
@@ -144,17 +144,15 @@ export default function ParadigmSection() {
 
         {/* 二级展开：七维对比 */}
         <Reveal>
-          <details className="group mt-10 rounded-xl border border-canvas-border bg-canvas-card">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 transition-colors hover:bg-canvas-deep/60 [&::-webkit-details-marker]:hidden">
+          <details className="glass-card group mt-10 overflow-hidden rounded-[22px]">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 transition-colors hover:bg-accent-tint/35 [&::-webkit-details-marker]:hidden">
               <span className="flex flex-wrap items-center gap-3">
-                <span className="rounded-full bg-accent-tint px-3 py-1 text-xs font-medium text-accent">
-                  7 个维度
-                </span>
+                <span className="chip-lilac">7 个维度</span>
                 <span className="text-sm font-medium text-ink">看清两种私域的完整对照</span>
               </span>
               <span
                 aria-hidden
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-canvas-border text-sm text-ink-muted transition-all group-open:rotate-45 group-open:border-accent group-open:text-accent"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-accent-line/70 bg-white text-sm text-ink-soft transition-all group-open:rotate-45 group-open:border-accent group-open:text-accent"
               >
                 ＋
               </span>

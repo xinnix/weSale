@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useWechatKf } from '@/hooks/useWechatKf';
 
 /**
- * 移动端悬浮 CTA 条：左「回顶」右「在线咨询」。
+ * 移动端悬浮 CTA 条：左「回顶」右「在线咨询」（黑 pill，对齐小程序主按钮语法）。
  * 微信内走企微客服接洽（openKf）；普通浏览器滚动到收尾体验区（#experience）。
  */
 export default function MobileCtaBar() {
@@ -47,7 +47,7 @@ export default function MobileCtaBar() {
 
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-40 border-t border-canvas-border bg-canvas/90 backdrop-blur-md transition-opacity duration-300 md:hidden ${
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-accent-line/45 bg-canvas-deep/95 backdrop-blur-xl transition-opacity duration-300 md:hidden ${
         barHidden ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
     >
@@ -56,8 +56,10 @@ export default function MobileCtaBar() {
           type="button"
           onClick={toTop}
           aria-label="回到顶部"
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-canvas-border bg-white text-ink-soft transition-opacity duration-300 hover:text-accent ${
-            showTop ? 'opacity-100' : 'pointer-events-none opacity-0'
+          className={`flex h-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/95 text-ink-soft shadow-sm transition-all duration-300 hover:border-accent hover:text-accent ${
+            showTop
+              ? 'w-11 border border-accent-line/65 opacity-100'
+              : 'pointer-events-none -mr-3 w-0 border-0 opacity-0'
           }`}
         >
           <svg
@@ -65,7 +67,7 @@ export default function MobileCtaBar() {
             className="h-5 w-5"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="1.9"
             strokeLinecap="round"
             strokeLinejoin="round"
           >
@@ -79,13 +81,13 @@ export default function MobileCtaBar() {
             e.preventDefault();
             consult();
           }}
-          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-medium tracking-wide text-canvas transition-colors hover:bg-accent-light"
+          className="btn-cta h-11 flex-1 px-6"
         >
           在线咨询
         </a>
       </div>
       {/* iOS 安全区：Home 指示条不遮挡 */}
-      <div className="bg-canvas/90" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }} />
+      <div className="bg-canvas-deep/95" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }} />
     </div>
   );
 }

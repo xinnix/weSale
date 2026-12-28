@@ -3,16 +3,40 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --mc-bg: #f6f5f8;
+    --mc-paper: #ffffff;
+    --mc-ink: #2a2a2e;
+    --mc-ink-2: #5c5c64;
+    --mc-mute: #6f6f78;
+    --mc-purple: #6e47b0;
+    --mc-purple-deep: #57368e;
+    --mc-lilac: #efe8f7;
+    --mc-lilac-line: #d2c2e8;
+    --mc-lime: #b7c85a;
+    --mc-lime-soft: #e8edc8;
+    --mc-lime-ink: #4d5817;
+    --mc-rule: #e6e6ec;
+    --mc-cta: #1c1c22;
+  }
+
   html {
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     /* 中文避头尾：句号、逗号不落在行首 */
     line-break: strict;
+    caret-color: #6e47b0;
   }
 
   body {
-    @apply bg-canvas text-ink;
+    @apply bg-canvas-deep text-ink;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
   }
 
   /* 锚点跳转时为 sticky 头部留出空间 */
@@ -21,8 +45,29 @@
   }
 
   ::selection {
-    background-color: rgba(110, 71, 176, 0.15);
+    background-color: rgba(110, 71, 176, 0.16);
     color: #2a2a2e;
+  }
+
+  :focus-visible {
+    outline: 2px solid #6e47b0;
+    outline-offset: 3px;
+  }
+
+  /* 滚动条与色板同源 */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #f6f5f8;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(110, 71, 176, 0.22);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(110, 71, 176, 0.38);
   }
 
   /* Ensure proper tap target sizing on mobile */
@@ -44,7 +89,7 @@
   input[type='range']::-webkit-slider-runnable-track {
     height: 3px;
     border-radius: 9999px;
-    background: rgba(42, 42, 46, 0.12);
+    background: rgba(110, 71, 176, 0.18);
   }
   input[type='range']::-webkit-slider-thumb {
     -webkit-appearance: none;
@@ -55,12 +100,12 @@
     border-radius: 9999px;
     background: #6e47b0;
     border: 3px solid #ffffff;
-    box-shadow: 0 2px 6px 0 rgba(79, 61, 120, 0.2);
+    box-shadow: 0 2px 8px 0 rgba(79, 61, 120, 0.28);
   }
   input[type='range']::-moz-range-track {
     height: 3px;
     border-radius: 9999px;
-    background: rgba(42, 42, 46, 0.12);
+    background: rgba(110, 71, 176, 0.18);
   }
   input[type='range']::-moz-range-thumb {
     height: 16px;
@@ -68,7 +113,7 @@
     border-radius: 9999px;
     background: #6e47b0;
     border: 3px solid #ffffff;
-    box-shadow: 0 2px 6px 0 rgba(79, 61, 120, 0.2);
+    box-shadow: 0 2px 8px 0 rgba(79, 61, 120, 0.28);
   }
   input[type='range']:focus-visible {
     outline: 2px solid #6e47b0;
@@ -91,7 +136,45 @@
 }
 
 @layer components {
-  /* 文章正文排版：与全站 ink/accent 体系一致，不引入 @tailwindcss/typography */
+  /* 小程序同源玻璃白卡：白 92% + 淡紫发丝线 + 紫灰环境光 */
+  .glass-card {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(210, 194, 232, 0.48);
+    box-shadow:
+      0 1px 2px rgba(79, 61, 120, 0.04),
+      0 10px 28px -8px rgba(79, 61, 120, 0.08);
+  }
+
+  /* AI / 服务语义浅紫卡（对齐小程序/侧边栏洞察卡） */
+  .lilac-card {
+    background: linear-gradient(180deg, #faf7fd 0%, #efe8f7 100%);
+    border: 1px solid rgba(210, 194, 232, 0.65);
+    box-shadow:
+      0 1px 2px rgba(79, 61, 120, 0.04),
+      0 12px 30px -8px rgba(79, 61, 120, 0.09);
+  }
+
+  /* 终态主动作黑 pill（对齐小程序 brand-cta / dock-ask / guide-cta） */
+  .btn-cta {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-cta text-sm font-medium tracking-wide text-canvas shadow-card transition-all duration-200 hover:bg-cta-hover active:scale-[0.98];
+  }
+
+  /* 次级白 pill + 淡紫描边（对齐小程序/侧边栏次级按钮） */
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-accent-line/75 bg-white/90 text-sm font-medium tracking-wide text-ink transition-all duration-200 hover:border-accent hover:text-accent active:scale-[0.98];
+  }
+
+  /* 淡紫胶囊 chip（对齐小程序 AiServiceDeskCard .chip） */
+  .chip-lilac {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-accent-line/55 bg-accent-tint/80 px-3 py-1 text-xs font-medium text-accent;
+  }
+
+  /* 青柠浅底胶囊（收益 / 机会 / 正向确认语义，对齐小程序 lime-soft） */
+  .chip-lime {
+    @apply inline-flex items-center gap-1.5 rounded-full bg-lime-soft px-3 py-1 text-xs font-medium text-lime-ink;
+  }
+
+  /* 文章正文排版：与全站衬线标题 + 冷灰紫 ink/accent 体系一致 */
   .article-body {
     color: #5c5c64;
     font-size: 1.0625rem;
@@ -107,7 +190,8 @@
 
   .article-body h2 {
     margin: 2.5em 0 0.9em;
-    font-size: 1.35rem;
+    font-family: 'Noto Serif SC', Georgia, 'Songti SC', 'STSong', 'Source Han Serif SC', serif;
+    font-size: 1.45rem;
     font-weight: 600;
     line-height: 1.4;
     color: #2a2a2e;
@@ -153,10 +237,10 @@
 
   .article-body blockquote {
     margin: 1.8em 0;
-    padding: 0.4em 1.2em;
+    padding: 0.75em 1.25em;
     border-left: 3px solid #6e47b0;
-    background: #efe8f7;
-    border-radius: 0 12px 12px 0;
+    background: linear-gradient(180deg, #faf7fd 0%, #efe8f7 100%);
+    border-radius: 0 14px 14px 0;
     color: #2a2a2e;
     font-weight: 500;
   }
@@ -176,16 +260,16 @@
   .article-body hr {
     margin: 2.5em 0;
     border: none;
-    border-top: 1px solid #e6e6ec;
+    border-top: 1px solid rgba(210, 194, 232, 0.55);
   }
 
   .article-body code {
     font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.9em;
     background: #f6f5f8;
-    border: 1px solid #e6e6ec;
-    border-radius: 12px;
-    padding: 0.15em 0.4em;
+    border: 1px solid rgba(210, 194, 232, 0.55);
+    border-radius: 10px;
+    padding: 0.15em 0.45em;
   }
 
   .article-body em {
@@ -199,9 +283,9 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
-  /* 极淡中性点阵：给大面积白底一点精密质感 */
+  /* 极淡紫灰点阵：给大面积画布细腻的精密肌理 */
   .bg-grain {
-    background-image: radial-gradient(rgba(79, 61, 120, 0.04) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(110, 71, 176, 0.055) 1px, transparent 1px);
     background-size: 24px 24px;
   }
 
@@ -233,7 +317,7 @@
     display: contents;
   }
 
-  /* 首屏轨道系统：呼应品牌标（环 + 点），光点沿轨道运行 */
+  /* 首屏轨道系统：三圈发丝环 + 光点反向运行 */
   @keyframes orbit-spin {
     to {
       transform: rotate(360deg);

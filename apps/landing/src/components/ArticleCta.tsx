@@ -12,10 +12,10 @@ export default function ArticleCta() {
   const { inWechat, openKf } = useWechatKf();
 
   return (
-    <section className="border-t border-canvas-border pt-12">
-      <div className="rounded-2xl border border-canvas-border bg-canvas-deep p-8 sm:p-10">
+    <section className="mt-14 border-t border-accent-line/40 pt-12">
+      <div className="lilac-card rounded-[26px] p-8 sm:p-10">
         <p className="font-mono text-xs uppercase tracking-widest text-accent">如故 Remo</p>
-        <h2 className="mt-3 text-2xl font-semibold leading-snug text-ink sm:text-3xl">
+        <h2 className="mt-3 font-serif text-2xl font-medium leading-snug text-ink sm:text-3xl">
           群发是旧的私域。
           <br />
           <span className="text-accent">记住每一位客户，是新的私域。</span>

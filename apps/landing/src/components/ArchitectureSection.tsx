@@ -5,21 +5,21 @@ import Reveal from '@/components/Reveal';
 const ENDS = [
   {
     icon: BookOpen,
-    tone: 'bg-accent-tint text-accent',
+    tone: 'bg-accent-tint text-accent border border-accent-line/55',
     role: '小程序',
     title: '意图流第一入口 + 服务界面',
     points: ['浏览、搜索、加购、试妆', '售后、会员、预约顾问', '支付与履约的轻盈闭环'],
   },
   {
     icon: ChatBubble,
-    tone: 'bg-accent-tint text-accent',
+    tone: 'bg-accent-tint text-accent border border-accent-line/55',
     role: '企微',
     title: '关系沉淀 + 对话补充 + 触达出口',
     points: ['一对一顾问优先，群做广场', '会话存档回流后台', '智能副驾的工作现场'],
   },
   {
     icon: Receipt,
-    tone: 'bg-accent-tint text-accent',
+    tone: 'bg-accent-tint text-accent border border-accent-line/55',
     role: '后台',
     title: '意图流处理中心',
     points: ['OneID · 事件流 · 记忆库', 'Agent 编排 · 授权管理', '数据主权在企业自有后台'],
@@ -30,13 +30,13 @@ const MIDDLEWARE = ['OneID', '事件流', '记忆库', 'Agent 编排', '授权�
 
 export default function ArchitectureSection() {
   return (
-    <section id="architecture" className="py-24">
+    <section id="architecture" className="bg-canvas py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-12">
         <Reveal className="mb-16 max-w-2xl">
           <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
             03 / 系统架构
           </span>
-          <h2 className="mt-2 mb-4 text-3xl font-semibold text-ink sm:text-4xl">
+          <h2 className="mt-2.5 mb-4 font-serif text-3xl font-medium text-ink sm:text-4xl">
             三端一体，中间层把它们变成系统。
           </h2>
           <p className="text-base leading-relaxed text-ink-soft">
@@ -48,21 +48,24 @@ export default function ArchitectureSection() {
           {ENDS.map((e) => (
             <div
               key={e.role}
-              className="flex flex-col rounded-2xl border border-canvas-border bg-canvas-card p-8 shadow-card"
+              className="glass-card flex flex-col rounded-[22px] p-8 transition-all duration-200 hover:border-accent/45"
             >
-              <div className="mb-5 flex items-center gap-3">
+              <div className="mb-5 flex items-center gap-3.5">
                 <div
                   className={`flex h-10 w-10 items-center justify-center rounded-full ${e.tone}`}
                 >
                   <e.icon className="h-5 w-5" />
                 </div>
-                <h3 className="text-xl font-medium text-ink">{e.role}</h3>
+                <h3 className="font-serif text-xl font-medium text-ink">{e.role}</h3>
               </div>
               <p className="mb-5 text-sm font-medium leading-relaxed text-accent">{e.title}</p>
               <ul className="flex flex-col gap-2.5 border-t border-canvas-border pt-5">
                 {e.points.map((pt) => (
-                  <li key={pt} className="flex items-start gap-2 text-sm text-ink-soft">
-                    <span aria-hidden className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-accent" />
+                  <li key={pt} className="flex items-start gap-2.5 text-sm text-ink-soft">
+                    <span
+                      aria-hidden
+                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                    />
                     {pt}
                   </li>
                 ))}
@@ -71,27 +74,29 @@ export default function ArchitectureSection() {
           ))}
         </Reveal>
 
-        {/* 中间层 */}
-        <Reveal className="mt-6 rounded-2xl bg-ink p-8 text-canvas shadow-card sm:p-10">
+        {/* 中间层：每屏唯一墨黑重音卡（#1C1C22） */}
+        <Reveal className="mt-6 rounded-[24px] border border-white/10 bg-cta p-8 text-canvas shadow-card-lg sm:p-10">
           <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
             <div>
-              <span className="mb-2 block font-mono text-xs uppercase tracking-widest text-canvas/70">
+              <span className="mb-2.5 block font-mono text-xs uppercase tracking-widest text-lime">
                 Agent 中间层
               </span>
               <div className="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-sm">
                 {MIDDLEWARE.map((m, i) => (
                   <span key={m} className="flex items-center gap-2">
                     {i > 0 && (
-                      <span aria-hidden className="text-canvas/50">
+                      <span aria-hidden className="text-canvas/45">
                         ·
                       </span>
                     )}
-                    <span className="rounded-lg bg-canvas/10 px-3 py-1.5">{m}</span>
+                    <span className="rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5">
+                      {m}
+                    </span>
                   </span>
                 ))}
               </div>
             </div>
-            <p className="max-w-sm text-sm leading-relaxed text-canvas/90 sm:text-base">
+            <p className="max-w-sm text-sm leading-relaxed text-canvas/85 sm:text-base">
               把三端串成一个系统——记忆在端与端之间流动，服务在合适的时机发生。
             </p>
           </div>
@@ -99,7 +104,7 @@ export default function ArchitectureSection() {
 
         {/* 架构一句话 */}
         <Reveal className="mt-10">
-          <p className="flex flex-wrap items-center justify-center gap-2 text-center text-lg text-ink sm:text-xl">
+          <p className="flex flex-wrap items-center justify-center gap-2.5 text-center font-serif text-lg text-ink sm:text-xl">
             小程序抓意图，企微做关系，后台建记忆
             <ArrowRight className="h-5 w-5 text-accent" />
             <span className="font-medium text-accent">Agent 驱动服务。</span>
@@ -107,13 +112,13 @@ export default function ArchitectureSection() {
         </Reveal>
 
         {/* 产品实景（Tab 切换四个模块） */}
-        <div className="mt-16 border-t border-canvas-border pt-14">
+        <div className="mt-16 border-t border-accent-line/40 pt-14">
           <Reveal>
-            <div className="mb-2 flex items-baseline gap-3">
-              <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
-                实景
-              </span>
-              <h3 className="text-2xl font-semibold text-ink">从一次温和咨询，到一段长久陪伴。</h3>
+            <div className="mb-2 flex flex-wrap items-baseline gap-3">
+              <span className="chip-lilac font-mono uppercase tracking-widest">实景</span>
+              <h3 className="font-serif text-2xl font-medium text-ink sm:text-[28px]">
+                从一次温和咨询，到一段长久陪伴。
+              </h3>
             </div>
             <p className="mb-6 text-sm leading-relaxed text-ink-soft sm:text-base">
               切换查看四个模块如何协同——它们守护着同一个温存的顾客记忆档案。

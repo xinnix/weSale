@@ -31,12 +31,12 @@ function BusinessHero() {
     { href: '#stage-decide', label: '经营决策' },
   ];
   return (
-    <section className="bg-grain relative overflow-hidden bg-canvas pb-16 pt-20 lg:pb-20 lg:pt-28">
+    <section className="bg-grain relative overflow-hidden bg-canvas-deep pb-16 pt-20 lg:pb-20 lg:pt-28">
       <div className="mx-auto max-w-7xl px-6 lg:px-12">
         <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
           商业能力全景
         </span>
-        <h1 className="mt-4 max-w-4xl text-4xl font-semibold leading-snug text-ink sm:text-5xl lg:text-6xl">
+        <h1 className="mt-4 max-w-4xl font-serif text-4xl font-medium leading-snug text-ink sm:text-5xl lg:text-6xl">
           {/* 断行只允许落在两个短语单元之间，避免孤字（「看得/清。」） */}
           <span className="whitespace-nowrap">接得住，聊得好，</span>
           <span className="whitespace-nowrap">记得住，看得清。</span>
@@ -50,7 +50,7 @@ function BusinessHero() {
             <a
               key={s.href}
               href={s.href}
-              className="rounded-full bg-accent-tint px-3.5 py-1.5 text-xs font-medium tracking-wide text-accent transition-colors hover:bg-[#d2c2e8]"
+              className="chip-lilac px-4 py-1.5 transition-colors hover:border-accent hover:bg-accent-tint"
             >
               {s.label}
             </a>
@@ -92,13 +92,13 @@ const PAINS = [
 
 function PainSection() {
   return (
-    <section id="pains" className="scroll-mt-24 py-20 lg:py-24">
+    <section id="pains" className="scroll-mt-24 bg-canvas py-20 lg:py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-12">
         <Reveal className="mb-12 max-w-3xl">
           <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
             01 / 私域的四个老大难
           </span>
-          <h2 className="mt-2 text-3xl font-semibold leading-snug text-ink sm:text-4xl">
+          <h2 className="mt-2 font-serif text-3xl font-medium leading-snug text-ink sm:text-4xl">
             每个做私域的商家，都撞过这四堵墙。
           </h2>
         </Reveal>
@@ -106,9 +106,9 @@ function PainSection() {
           {PAINS.map((p) => (
             <div
               key={p.pain}
-              className="flex flex-col rounded-xl border border-canvas-border bg-canvas-card p-7 shadow-card transition-all hover:border-accent/40"
+              className="glass-card flex flex-col rounded-[22px] p-7 transition-all hover:border-accent/45"
             >
-              <h3 className="text-lg font-medium text-ink">{p.pain}</h3>
+              <h3 className="font-serif text-lg font-medium text-ink">{p.pain}</h3>
               <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">{p.scene}</p>
               <a
                 href={p.anchor}
@@ -144,7 +144,7 @@ function MapSection() {
           <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
             02 / 客户全生命周期
           </span>
-          <h2 className="mt-2 text-3xl font-semibold leading-snug text-ink sm:text-4xl">
+          <h2 className="mt-2 font-serif text-3xl font-medium leading-snug text-ink sm:text-4xl">
             从第一次接触到第 N 次复购，一张图走完。
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink-soft">
@@ -152,7 +152,7 @@ function MapSection() {
           </p>
         </Reveal>
 
-        <Reveal className="rounded-2xl border border-canvas-border bg-canvas-card p-6 shadow-card sm:p-8 lg:p-10">
+        <Reveal className="glass-card rounded-[24px] p-6 sm:p-8 lg:p-10">
           {/* 主动营销：横向触达带 */}
           <div className="rounded-xl border border-dashed border-accent/35 bg-accent/5 px-5 py-3.5 text-center">
             <span className="font-mono text-xs tracking-widest text-accent">
@@ -416,7 +416,7 @@ function StageSection({ stage, dark }: { stage: Stage; dark: boolean }) {
               <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
                 {stage.no} / {stage.name}
               </span>
-              <h2 className="mt-2 text-3xl font-semibold leading-snug text-ink sm:text-4xl">
+              <h2 className="mt-2 font-serif text-3xl font-medium leading-snug text-ink sm:text-4xl">
                 {stage.headline}
               </h2>
               <p className="mt-5 flex items-start gap-2 text-sm leading-relaxed text-ink-muted">
@@ -449,13 +449,13 @@ function StageSection({ stage, dark }: { stage: Stage; dark: boolean }) {
           {/* 右：强在哪 */}
           <div className="lg:col-span-5">
             <Reveal className="lg:sticky lg:top-28">
-              <div className="rounded-2xl border border-accent/25 bg-canvas-card p-7 shadow-card sm:p-8">
+              <div className="glass-card rounded-[24px] p-7 sm:p-8">
                 <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
                   强在哪
                 </span>
                 <p className="mt-3 text-[15px] leading-relaxed text-ink">{stage.strength}</p>
                 {stage.boundary && (
-                  <p className="mt-4 flex items-start gap-2 rounded-xl bg-signal-soft px-4 py-3 text-sm leading-relaxed text-ink">
+                  <p className="mt-4 flex items-start gap-2 rounded-2xl border border-lime/45 bg-lime-soft/80 px-4 py-3 text-sm leading-relaxed text-ink">
                     <span
                       aria-hidden
                       className="mt-[0.45rem] h-1.5 w-1.5 shrink-0 rounded-full bg-signal"
@@ -481,13 +481,13 @@ function AssetSection() {
     { no: '03', name: '内容更懂', text: '客户记忆聚合成选题，营销不再盲发。' },
   ];
   return (
-    <section id="assets" className="scroll-mt-24 bg-ink py-24 lg:py-28">
+    <section id="assets" className="scroll-mt-24 bg-cta py-24 lg:py-28">
       <div className="mx-auto max-w-7xl px-6 lg:px-12">
         <Reveal className="max-w-3xl">
-          <span className="font-mono text-xs font-medium uppercase tracking-widest text-white/60">
+          <span className="font-mono text-xs font-medium uppercase tracking-widest text-lime">
             09 / 客户资产底座
           </span>
-          <h2 className="mt-2 text-3xl font-semibold leading-snug text-canvas sm:text-4xl">
+          <h2 className="mt-2 font-serif text-3xl font-medium leading-snug text-canvas sm:text-4xl">
             越用越懂你的客户。
           </h2>
           <p className="mt-4 text-base leading-relaxed text-white/60">
@@ -583,7 +583,7 @@ function StorySection() {
           <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
             10 / 一个客户的完整旅程
           </span>
-          <h2 className="mt-2 text-3xl font-semibold leading-snug text-ink sm:text-4xl">
+          <h2 className="mt-2 font-serif text-3xl font-medium leading-snug text-ink sm:text-4xl">
             王艳，32 岁，敏感肌宝妈。
             <br />
             抖音上买过一次精华。
@@ -630,7 +630,7 @@ function RolesSection() {
           <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
             11 / 五种角色，各得其所
           </span>
-          <h2 className="mt-2 text-3xl font-semibold leading-snug text-ink sm:text-4xl">
+          <h2 className="mt-2 font-serif text-3xl font-medium leading-snug text-ink sm:text-4xl">
             一套系统，每个人的工作都变轻。
           </h2>
         </Reveal>
@@ -686,7 +686,7 @@ function WhySection() {
           <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
             12 / 为什么是如故
           </span>
-          <h2 className="mt-2 text-3xl font-semibold leading-snug text-ink sm:text-4xl">
+          <h2 className="mt-2 font-serif text-3xl font-medium leading-snug text-ink sm:text-4xl">
             六个差异化。
           </h2>
         </Reveal>
@@ -694,12 +694,12 @@ function WhySection() {
           {WHYS.map((w, i) => (
             <div
               key={w.title}
-              className="rounded-xl border border-canvas-border bg-canvas-card p-7 shadow-card transition-all hover:border-accent/40"
+              className="glass-card rounded-[22px] p-7 transition-all hover:border-accent/45"
             >
-              <span className="font-mono text-xs tracking-widest text-ink-muted">
+              <span className="font-mono text-xs tracking-widest text-accent">
                 {String(i + 1).padStart(2, '0')}
               </span>
-              <h3 className="mt-2 text-lg font-medium text-ink">{w.title}</h3>
+              <h3 className="mt-2 font-serif text-lg font-medium text-ink">{w.title}</h3>
               <p className="mt-2.5 text-sm leading-relaxed text-ink-soft">{w.text}</p>
             </div>
           ))}

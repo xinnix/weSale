@@ -60,13 +60,13 @@ const COLS = 'grid grid-cols-[120px_minmax(0,1fr)_minmax(0,1.25fr)_136px] gap-x-
 
 export default function OneDaySection() {
   return (
-    <section id="one-day" className="scroll-mt-24 py-24">
+    <section id="one-day" className="scroll-mt-24 border-t border-accent-line/35 bg-canvas py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-12">
         <Reveal className="mb-14 max-w-3xl">
           <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
             01 / 同一天，两种过法
           </span>
-          <h2 className="mt-2 mb-4 text-3xl font-semibold leading-snug text-ink sm:text-4xl">
+          <h2 className="mt-2.5 mb-4 font-serif text-3xl font-medium leading-snug text-ink sm:text-4xl">
             没有它，事事在你身上；
             <br />
             有了它，<span className="text-accent">大部分已经处理好了</span>。
@@ -79,7 +79,7 @@ export default function OneDaySection() {
         {/* 桌面：四栏对照表 */}
         <Reveal className="hidden lg:block">
           <div
-            className={`${COLS} border-b border-canvas-border pb-4 font-mono text-xs uppercase tracking-widest text-ink-muted`}
+            className={`${COLS} border-b border-accent-line/55 pb-4 font-mono text-xs uppercase tracking-widest text-ink-muted`}
           >
             <span>时刻</span>
             <span>没有它</span>
@@ -89,47 +89,42 @@ export default function OneDaySection() {
           {MOMENTS.map((m) => (
             <div key={m.time} className={`${COLS} items-center border-b border-canvas-border py-7`}>
               <div>
-                <div className="font-mono text-2xl font-medium text-ink">{m.time}</div>
+                <div className="font-mono text-2xl font-medium tabular-nums text-ink">{m.time}</div>
                 <div className="mt-1 text-sm text-ink-muted">{m.label}</div>
               </div>
               <p className="text-base leading-relaxed text-ink-muted">{m.before}</p>
               <div className="relative pl-5">
                 <span
                   aria-hidden
-                  className="absolute inset-y-0 left-0 w-0.5 rounded-full bg-accent/60"
+                  className="absolute inset-y-0 left-0 w-0.5 rounded-full bg-accent/65"
                 />
                 <p className="text-base leading-relaxed text-ink-soft">{m.after}</p>
               </div>
               <div className="text-right">
-                <span className="inline-flex rounded-full bg-signal-soft px-3.5 py-1.5 text-sm font-medium text-signal">
-                  {m.action}
-                </span>
+                <span className="chip-lime px-3.5 py-1.5 text-sm">{m.action}</span>
               </div>
             </div>
           ))}
         </Reveal>
 
-        {/* 移动端：每个时刻一张卡，上下两段 */}
+        {/* 移动端：每个时刻一张玻璃白卡，上下两段 */}
         <Reveal stagger className="lg:hidden">
           {MOMENTS.map((m) => (
-            <div
-              key={m.time}
-              className="mb-4 rounded-xl border border-canvas-border bg-canvas-card p-5 shadow-card"
-            >
+            <div key={m.time} className="glass-card mb-4 rounded-[22px] p-5">
               <div className="flex items-baseline justify-between gap-3">
                 <div>
-                  <span className="font-mono text-xl font-medium text-ink">{m.time}</span>
+                  <span className="font-mono text-xl font-medium tabular-nums text-ink">
+                    {m.time}
+                  </span>
                   <span className="ml-2 text-sm text-ink-muted">{m.label}</span>
                 </div>
-                <span className="shrink-0 rounded-full bg-signal-soft px-3 py-1 text-xs font-medium text-signal">
-                  你只做了：{m.action}
-                </span>
+                <span className="chip-lime shrink-0">你只做了：{m.action}</span>
               </div>
-              <p className="mt-4 rounded-lg border border-dashed border-ink/15 bg-canvas-deep p-4 text-sm leading-relaxed text-ink-muted">
+              <p className="mt-4 rounded-2xl border border-dashed border-ink/15 bg-canvas-deep p-4 text-sm leading-relaxed text-ink-muted">
                 <span className="mr-2 font-mono text-xs tracking-wider">没有它</span>
                 {m.before}
               </p>
-              <p className="mt-3 rounded-lg border border-accent/25 bg-accent-tint p-4 text-sm leading-relaxed text-ink-soft">
+              <p className="mt-3 rounded-2xl border border-accent-line/60 bg-accent-tint/75 p-4 text-sm leading-relaxed text-ink-soft">
                 <span className="mr-2 font-mono text-xs tracking-wider text-accent">有了它</span>
                 {m.after}
               </p>
@@ -137,10 +132,10 @@ export default function OneDaySection() {
           ))}
         </Reveal>
 
-        {/* 收束：情绪峰 + slogan + 三个角色各自轻松 */}
+        {/* 收束：浅紫语义卡 + 衬线主句 */}
         <Reveal className="mt-12">
-          <div className="rounded-2xl border border-accent/20 bg-canvas-card px-7 py-9 text-center shadow-card sm:px-10">
-            <p className="text-2xl font-semibold leading-snug text-ink sm:text-3xl">
+          <div className="lilac-card rounded-[26px] px-7 py-9 text-center sm:px-10">
+            <p className="font-serif text-2xl font-medium leading-snug text-ink sm:text-3xl">
               还是这一天。<span className="text-accent">它还在，你可以不在。</span>
             </p>
             <p className="mt-3 font-mono text-xs tracking-widest text-ink-muted">
@@ -150,10 +145,10 @@ export default function OneDaySection() {
               {RELIEF.map((r) => (
                 <div
                   key={r.role}
-                  className="border-t border-canvas-border pt-4 sm:border-t-0 sm:border-l sm:pl-5"
+                  className="border-t border-accent-line/55 pt-4 sm:border-l sm:border-t-0 sm:pl-5"
                 >
                   <div className="font-mono text-xs tracking-wider text-ink-muted">{r.role}</div>
-                  <div className="mt-1 text-lg font-medium text-ink">{r.claim}</div>
+                  <div className="mt-1 font-serif text-lg font-medium text-ink">{r.claim}</div>
                   <p className="mt-1 text-sm leading-relaxed text-ink-soft">{r.body}</p>
                 </div>
               ))}

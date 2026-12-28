@@ -25,13 +25,13 @@ const BOUNDARIES = [
 
 export default function BoundarySection() {
   return (
-    <section id="boundary" className="py-24">
+    <section id="boundary" className="bg-canvas py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-12">
         <Reveal className="mb-14 max-w-3xl">
           <span className="font-mono text-xs font-medium uppercase tracking-widest text-accent">
             03 / 你敢放手的底气
           </span>
-          <h2 className="mt-2 mb-4 text-3xl font-semibold leading-snug text-ink sm:text-4xl">
+          <h2 className="mt-2.5 mb-4 font-serif text-3xl font-medium leading-snug text-ink sm:text-4xl">
             它把活干到最后一米，
             <br />
             最后一米<span className="text-accent">留给你的人</span>。
@@ -43,13 +43,10 @@ export default function BoundarySection() {
 
         <Reveal stagger className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {BOUNDARIES.map((b) => (
-            <div
-              key={b.title}
-              className="rounded-xl border border-canvas-border bg-canvas-card p-7 shadow-card"
-            >
+            <div key={b.title} className="glass-card rounded-[22px] p-7">
               <span
                 aria-hidden
-                className="mb-5 flex h-9 w-9 items-center justify-center rounded-full bg-accent-tint text-accent"
+                className="mb-5 flex h-10 w-10 items-center justify-center rounded-full border border-accent-line/55 bg-accent-tint text-accent"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -61,7 +58,7 @@ export default function BoundarySection() {
                   <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </span>
-              <h3 className="text-xl font-medium leading-snug text-ink">{b.title}</h3>
+              <h3 className="font-serif text-xl font-medium leading-snug text-ink">{b.title}</h3>
               <p className="mt-3 text-sm leading-relaxed text-ink-soft">{b.body}</p>
             </div>
           ))}
