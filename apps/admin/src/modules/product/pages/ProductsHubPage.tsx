@@ -1,11 +1,12 @@
-import { ShoppingOutlined, TagsOutlined } from '@ant-design/icons';
+import { DatabaseOutlined, ShoppingOutlined, TagsOutlined } from '@ant-design/icons';
 import { StandardTabbedPage } from '../../../shared/components';
 import { ProductListPage } from './ProductListPage';
 import { ProductCategoryListPage } from './ProductCategoryListPage';
+import { InventoryListPage } from './InventoryListPage';
 
 /**
  * 商品管理聚合页（/products）：
- * 聚合商城商品列表与商品分类管理 2 个 Tab。
+ * 聚合商城商品列表、商品分类管理与库存管理 3 个 Tab。
  */
 export function ProductsHubPage() {
   return (
@@ -26,6 +27,13 @@ export function ProductsHubPage() {
           icon: <TagsOutlined />,
           permission: 'productCategory:read',
           children: <ProductCategoryListPage />,
+        },
+        {
+          key: 'inventory',
+          label: '库存管理',
+          icon: <DatabaseOutlined />,
+          permission: 'inventory:read',
+          children: <InventoryListPage />,
         },
       ]}
     />
