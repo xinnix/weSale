@@ -6,3 +6,4 @@ export { WechatSettingsPage } from './pages/WechatSettingsPage';
 export { KfSettingsPage } from './pages/KfSettingsPage';
 export { AiSettingsPage } from './pages/AiSettingsPage';
 export { BusinessSettingsPage } from './pages/BusinessSettingsPage';
+export { DataResetPage } from './pages/DataResetPage';

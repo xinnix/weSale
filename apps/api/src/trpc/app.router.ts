@@ -53,6 +53,7 @@ import { contentStyleTemplateRouter } from '../modules/content/trpc/content-styl
 import { preferenceQuestionsRouter } from '../modules/service-desk/trpc/preference-questions.router';
 import { serviceScenarioRouter } from '../modules/service-desk/trpc/service-scenario.router';
 import { notifyRouter } from '../modules/notify/trpc/notify.router';
+import { dataResetRouter } from '../modules/data-reset/trpc/data-reset.router';
 
 export const appRouter = router({
   auth: authRouter,
@@ -107,6 +108,7 @@ export const appRouter = router({
   serviceScenario: serviceScenarioRouter,
   marketing: marketingRouter,
   notify: notifyRouter,
+  dataReset: dataResetRouter,
 });
 
 export type AppRouter = typeof appRouter;

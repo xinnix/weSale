@@ -23,6 +23,7 @@ import {
   KfSettingsPage,
   AiSettingsPage,
   BusinessSettingsPage,
+  DataResetPage,
 } from './modules/settings';
 import { CouponsHubPage } from './modules/coupon';
 import { ExternalOrderListPage } from './modules/external-order';
@@ -329,6 +330,7 @@ function AppContent() {
               <Route path="kf" element={<KfSettingsPage />} />
               <Route path="ai" element={<AiSettingsPage />} />
               <Route path="rules" element={<BusinessSettingsPage />} />
+              <Route path="reset-data" element={<DataResetPage />} />
               <Route path="system" element={<Navigate to="/settings/overview" replace />} />
               <Route path="business" element={<Navigate to="/settings/rules" replace />} />
               <Route path="*" element={<Navigate to="/settings/overview" replace />} />

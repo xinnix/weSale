@@ -499,6 +499,7 @@ export const ADMIN_NAV: AdminNavEntry[] = [
           'setting:kf:read',
           'setting:rules:read',
           'llmconfig:read',
+          'system:reset',
         ],
         tabs: [
           {
@@ -541,6 +542,13 @@ export const ADMIN_NAV: AdminNavEntry[] = [
             path: '/settings/base',
             permission: 'setting:base:read',
             keywords: ['公网地址', '文件存储', 'OSS'],
+          },
+          {
+            key: 'reset-data',
+            label: '数据重置',
+            path: '/settings/reset-data',
+            permission: 'system:reset',
+            keywords: ['数据重置', '清空测试数据', '初始化', 'resetdb'],
           },
         ],
       },
@@ -1259,7 +1267,14 @@ export const GRANT_GROUPS: GrantGroupDef[] = [
     key: 'system',
     label: '系统设置',
     resources: [
-      { resource: 'system', label: '系统体检', actions: [{ action: 'read', label: '查看' }] },
+      {
+        resource: 'system',
+        label: '系统体检与数据重置',
+        actions: [
+          { action: 'read', label: '查看系统体检' },
+          { action: 'reset', label: '数据重置（清空测试数据，仅超管可用）' },
+        ],
+      },
       {
         resource: 'setting:base',
         label: '平台参数 · 基础设施（公网地址 / 文件存储）',
