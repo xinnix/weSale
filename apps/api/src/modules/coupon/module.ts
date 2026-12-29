@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { RedisService } from '../../shared/services/redis.service';
 import { WecomModule } from '../wecom/module';
 import { WechatModule } from '../wechat/wechat.module';
 import { CouponGrantService } from './services/coupon-grant.service';
@@ -17,7 +18,7 @@ import { CouponGrantNotifyService } from './services/coupon-grant-notify.service
  */
 @Module({
   imports: [WecomModule, WechatModule],
-  providers: [CouponGrantService, CouponGrantNotifyService],
+  providers: [CouponGrantService, CouponGrantNotifyService, RedisService],
   exports: [CouponGrantService, CouponGrantNotifyService],
 })
 export class CouponModule {}
