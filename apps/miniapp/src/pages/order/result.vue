@@ -3,6 +3,7 @@ import type { MallOrder } from '@/api/mall'
 import { onLoad } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 import { formatPrice, mallApi } from '@/api/mall'
+import { navigateHome } from '@/utils/nav-entry'
 
 definePage({
   style: {
@@ -47,7 +48,7 @@ function goDetail() {
 }
 
 function goHome() {
-  uni.reLaunch({ url: '/pages/index' })
+  navigateHome()
 }
 </script>
 

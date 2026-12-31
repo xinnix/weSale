@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 import { cartApi } from '@/api/cart'
 import { formatPrice, productApi } from '@/api/mall'
 import { serviceDeskApi } from '@/api/serviceDesk'
+import { navigateHome } from '@/utils/nav-entry'
 
 definePage({
   style: {
@@ -53,7 +54,7 @@ function retryLoad() {
 }
 
 function goHome() {
-  uni.reLaunch({ url: '/pages/index' })
+  navigateHome()
 }
 
 onLoad((options: any) => {
