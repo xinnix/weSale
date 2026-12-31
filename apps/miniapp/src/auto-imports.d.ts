@@ -6,14 +6,28 @@
 // biome-ignore lint: disable
 export {}
 declare global {
+  const AI_FAB_BOTTOM_GAP: typeof import('./utils/ai-fab-layout')['AI_FAB_BOTTOM_GAP']
+  const AI_FAB_DEFAULT_BOTTOM_OFFSET: typeof import('./utils/ai-fab-layout')['AI_FAB_DEFAULT_BOTTOM_OFFSET']
+  const AI_FAB_TOP_FALLBACK: typeof import('./utils/ai-fab-layout')['AI_FAB_TOP_FALLBACK']
+  const AI_FAB_TOP_SAFE_EXTRA: typeof import('./utils/ai-fab-layout')['AI_FAB_TOP_SAFE_EXTRA']
+  const BANNER_LIMIT: typeof import('./utils/article-display')['BANNER_LIMIT']
+  const CANCEL_SLIDE_PX: typeof import('./composables/useAssistantVoice')['CANCEL_SLIDE_PX']
+  const EDIT_SLIDE_PX: typeof import('./composables/useAssistantVoice')['EDIT_SLIDE_PX']
   const EffectScope: typeof import('vue')['EffectScope']
+  const MAX_ASSISTANT_SESSIONS: typeof import('./composables/useAssistantChat')['MAX_ASSISTANT_SESSIONS']
   const MAX_RECORD_MS: typeof import('./composables/useAssistantVoice')['MAX_RECORD_MS']
   const MAX_RECORD_SECONDS: typeof import('./composables/useAssistantVoice')['MAX_RECORD_SECONDS']
   const MIN_RECORD_MS: typeof import('./composables/useAssistantVoice')['MIN_RECORD_MS']
   const aiRemoRetracted: typeof import('./composables/useAiRemoRetract')['aiRemoRetracted']
+  const articlePopupDismissedKey: typeof import('./utils/article-display')['articlePopupDismissedKey']
   const asyncComputed: typeof import('@vueuse/core')['asyncComputed']
   const autoResetRef: typeof import('@vueuse/core')['autoResetRef']
+  const buildMallCategoryGroups: typeof import('./utils/mall-category')['buildMallCategoryGroups']
+  const buildSessionTitle: typeof import('./utils/ai-chat-helpers')['buildSessionTitle']
+  const clampAiFabTop: typeof import('./utils/ai-fab-layout')['clampAiFabTop']
   const clearLoginCancelled: typeof import('./utils/login-guard')['clearLoginCancelled']
+  const closeAssistantSheet: typeof import('./composables/useAssistantSheet')['closeAssistantSheet']
+  const computeAiFabBounds: typeof import('./utils/ai-fab-layout')['computeAiFabBounds']
   const computed: typeof import('vue')['computed']
   const computedAsync: typeof import('@vueuse/core')['computedAsync']
   const computedEager: typeof import('@vueuse/core')['computedEager']
@@ -33,6 +47,7 @@ declare global {
   const createSharedComposable: typeof import('@vueuse/core')['createSharedComposable']
   const createTemplatePromise: typeof import('@vueuse/core')['createTemplatePromise']
   const createUnrefFn: typeof import('@vueuse/core')['createUnrefFn']
+  const currentRoute: typeof import('./composables/useAssistantSheet')['currentRoute']
   const customRef: typeof import('vue')['customRef']
   const debouncedRef: typeof import('@vueuse/core')['debouncedRef']
   const debouncedWatch: typeof import('@vueuse/core')['debouncedWatch']
@@ -45,25 +60,33 @@ declare global {
   const formatNoticeStartTime: typeof import('./composables/useChannelsLive')['formatNoticeStartTime']
   const getChannelsLiveSnapshot: typeof import('./composables/useChannelsLive')['getChannelsLiveSnapshot']
   const getCurrentInstance: typeof import('vue')['getCurrentInstance']
+  const getCurrentProductSlug: typeof import('./composables/useAssistantSheet')['getCurrentProductSlug']
   const getCurrentScope: typeof import('vue')['getCurrentScope']
+  const groupSessionsByTime: typeof import('./utils/ai-chat-helpers')['groupSessionsByTime']
   const h: typeof import('vue')['h']
   const hideLoading: typeof import('./stores/loading')['hideLoading']
   const http: typeof import('./utils/http')['default']
   const ignorableWatch: typeof import('@vueuse/core')['ignorableWatch']
   const inject: typeof import('vue')['inject']
   const injectLocal: typeof import('@vueuse/core')['injectLocal']
+  const isAiFabHiddenRoute: typeof import('./utils/ai-chat-helpers')['isAiFabHiddenRoute']
+  const isAiTabBarRoute: typeof import('./utils/ai-fab-layout')['isAiTabBarRoute']
+  const isArticlePopupDismissed: typeof import('./utils/article-display')['isArticlePopupDismissed']
   const isDefined: typeof import('@vueuse/core')['isDefined']
   const isLoginRecentlyCancelled: typeof import('./utils/login-guard')['isLoginRecentlyCancelled']
   const isProxy: typeof import('vue')['isProxy']
   const isReactive: typeof import('vue')['isReactive']
   const isReadonly: typeof import('vue')['isReadonly']
   const isRef: typeof import('vue')['isRef']
+  const isSimulatedVoiceEnv: typeof import('./composables/useAssistantVoice')['isSimulatedVoiceEnv']
   const makeDestructurable: typeof import('@vueuse/core')['makeDestructurable']
   const markAiRemoScroll: typeof import('./composables/useAiRemoRetract')['markAiRemoScroll']
   const markAiRemoTouch: typeof import('./composables/useAiRemoRetract')['markAiRemoTouch']
+  const markArticlePopupDismissed: typeof import('./utils/article-display')['markArticlePopupDismissed']
   const markLoginCancelled: typeof import('./utils/login-guard')['markLoginCancelled']
   const markRaw: typeof import('vue')['markRaw']
   const nextTick: typeof import('vue')['nextTick']
+  const normalizeRoutePath: typeof import('./utils/ai-chat-helpers')['normalizeRoutePath']
   const onActivated: typeof import('vue')['onActivated']
   const onAddToFavorites: typeof import('@dcloudio/uni-app')['onAddToFavorites']
   const onBackPress: typeof import('@dcloudio/uni-app')['onBackPress']
@@ -107,9 +130,15 @@ declare global {
   const onUnmounted: typeof import('vue')['onUnmounted']
   const onUpdated: typeof import('vue')['onUpdated']
   const onWatcherCleanup: typeof import('vue')['onWatcherCleanup']
+  const openAssistantSheet: typeof import('./composables/useAssistantSheet')['openAssistantSheet']
   const openChannelsLive: typeof import('./composables/useChannelsLive')['openChannelsLive']
+  const parseInlineMarkdown: typeof import('./utils/ai-chat-helpers')['parseInlineMarkdown']
+  const parseLightMarkdown: typeof import('./utils/ai-chat-helpers')['parseLightMarkdown']
   const pausableWatch: typeof import('@vueuse/core')['pausableWatch']
+  const pickBannerArticles: typeof import('./utils/article-display')['pickBannerArticles']
   const pickChannelsLiveCardView: typeof import('./composables/useChannelsLive')['pickChannelsLiveCardView']
+  const pickNormalArticles: typeof import('./utils/article-display')['pickNormalArticles']
+  const pickPopupArticle: typeof import('./utils/article-display')['pickPopupArticle']
   const provide: typeof import('vue')['provide']
   const provideLocal: typeof import('@vueuse/core')['provideLocal']
   const reactify: typeof import('@vueuse/core')['reactify']
@@ -126,13 +155,16 @@ declare global {
   const refThrottled: typeof import('@vueuse/core')['refThrottled']
   const refWithControl: typeof import('@vueuse/core')['refWithControl']
   const reserveChannelsLive: typeof import('./composables/useChannelsLive')['reserveChannelsLive']
+  const resolveAiFabTop: typeof import('./utils/ai-fab-layout')['resolveAiFabTop']
   const resolveComponent: typeof import('vue')['resolveComponent']
   const resolveRef: typeof import('@vueuse/core')['resolveRef']
   const resolveUnref: typeof import('@vueuse/core')['resolveUnref']
+  const sanitizeSessionsForStorage: typeof import('./composables/useAssistantChat')['sanitizeSessionsForStorage']
   const shallowReactive: typeof import('vue')['shallowReactive']
   const shallowReadonly: typeof import('vue')['shallowReadonly']
   const shallowRef: typeof import('vue')['shallowRef']
   const showLoading: typeof import('./stores/loading')['showLoading']
+  const syncCurrentRoute: typeof import('./composables/useAssistantSheet')['syncCurrentRoute']
   const syncRef: typeof import('@vueuse/core')['syncRef']
   const syncRefs: typeof import('@vueuse/core')['syncRefs']
   const templateRef: typeof import('@vueuse/core')['templateRef']
@@ -166,6 +198,7 @@ declare global {
   const useArrayReduce: typeof import('@vueuse/core')['useArrayReduce']
   const useArraySome: typeof import('@vueuse/core')['useArraySome']
   const useArrayUnique: typeof import('@vueuse/core')['useArrayUnique']
+  const useAssistantChat: typeof import('./composables/useAssistantChat')['useAssistantChat']
   const useAsyncQueue: typeof import('@vueuse/core')['useAsyncQueue']
   const useAsyncState: typeof import('@vueuse/core')['useAsyncState']
   const useAttrs: typeof import('vue')['useAttrs']
@@ -321,6 +354,7 @@ declare global {
   const useWindowFocus: typeof import('@vueuse/core')['useWindowFocus']
   const useWindowScroll: typeof import('@vueuse/core')['useWindowScroll']
   const useWindowSize: typeof import('@vueuse/core')['useWindowSize']
+  const vibrateOnRecordStart: typeof import('./composables/useAssistantVoice')['vibrateOnRecordStart']
   const watch: typeof import('vue')['watch']
   const watchArray: typeof import('@vueuse/core')['watchArray']
   const watchAtMost: typeof import('@vueuse/core')['watchAtMost']
@@ -344,11 +378,23 @@ declare global {
   export type { Component, Slot, Slots, ComponentPublicInstance, ComputedRef, DirectiveBinding, ExtractDefaultPropTypes, ExtractPropTypes, ExtractPublicPropTypes, InjectionKey, PropType, Ref, MaybeRef, MaybeRefOrGetter, VNode, WritableComputedRef } from 'vue'
   import('vue')
   // @ts-ignore
-  export type { VoicePressEvent } from './composables/useAssistantVoice'
+  export type { AssistantChatMessage, AssistantChatSession, AssistantFabPosition } from './composables/useAssistantChat'
+  import('./composables/useAssistantChat')
+  // @ts-ignore
+  export type { VoiceGesture, VoiceSendAction, VoicePressEvent } from './composables/useAssistantVoice'
   import('./composables/useAssistantVoice')
   // @ts-ignore
   export type { ChannelsLiveCardView, ChannelsLiveSnapshot } from './composables/useChannelsLive'
   import('./composables/useChannelsLive')
+  // @ts-ignore
+  export type { SessionGroup, MdInlineSpan, MdBlock } from './utils/ai-chat-helpers'
+  import('./utils/ai-chat-helpers')
+  // @ts-ignore
+  export type { AiFabMetrics, AiFabBounds } from './utils/ai-fab-layout'
+  import('./utils/ai-fab-layout')
+  // @ts-ignore
+  export type { MallCategoryGroup } from './utils/mall-category'
+  import('./utils/mall-category')
 }
 
 // for vue template auto import
@@ -356,14 +402,27 @@ import { UnwrapRef } from 'vue'
 declare module 'vue' {
   interface GlobalComponents {}
   interface ComponentCustomProperties {
+    readonly AI_FAB_BOTTOM_GAP: UnwrapRef<typeof import('./utils/ai-fab-layout')['AI_FAB_BOTTOM_GAP']>
+    readonly AI_FAB_DEFAULT_BOTTOM_OFFSET: UnwrapRef<typeof import('./utils/ai-fab-layout')['AI_FAB_DEFAULT_BOTTOM_OFFSET']>
+    readonly AI_FAB_TOP_FALLBACK: UnwrapRef<typeof import('./utils/ai-fab-layout')['AI_FAB_TOP_FALLBACK']>
+    readonly AI_FAB_TOP_SAFE_EXTRA: UnwrapRef<typeof import('./utils/ai-fab-layout')['AI_FAB_TOP_SAFE_EXTRA']>
+    readonly BANNER_LIMIT: UnwrapRef<typeof import('./utils/article-display')['BANNER_LIMIT']>
+    readonly CANCEL_SLIDE_PX: UnwrapRef<typeof import('./composables/useAssistantVoice')['CANCEL_SLIDE_PX']>
+    readonly EDIT_SLIDE_PX: UnwrapRef<typeof import('./composables/useAssistantVoice')['EDIT_SLIDE_PX']>
     readonly EffectScope: UnwrapRef<typeof import('vue')['EffectScope']>
+    readonly MAX_ASSISTANT_SESSIONS: UnwrapRef<typeof import('./composables/useAssistantChat')['MAX_ASSISTANT_SESSIONS']>
     readonly MAX_RECORD_MS: UnwrapRef<typeof import('./composables/useAssistantVoice')['MAX_RECORD_MS']>
     readonly MAX_RECORD_SECONDS: UnwrapRef<typeof import('./composables/useAssistantVoice')['MAX_RECORD_SECONDS']>
     readonly MIN_RECORD_MS: UnwrapRef<typeof import('./composables/useAssistantVoice')['MIN_RECORD_MS']>
-    readonly aiRemoRetracted: UnwrapRef<typeof import('./composables/useAiRemoRetract')['aiRemoRetracted']>
+    readonly articlePopupDismissedKey: UnwrapRef<typeof import('./utils/article-display')['articlePopupDismissedKey']>
     readonly asyncComputed: UnwrapRef<typeof import('@vueuse/core')['asyncComputed']>
     readonly autoResetRef: UnwrapRef<typeof import('@vueuse/core')['autoResetRef']>
+    readonly buildMallCategoryGroups: UnwrapRef<typeof import('./utils/mall-category')['buildMallCategoryGroups']>
+    readonly buildSessionTitle: UnwrapRef<typeof import('./utils/ai-chat-helpers')['buildSessionTitle']>
+    readonly clampAiFabTop: UnwrapRef<typeof import('./utils/ai-fab-layout')['clampAiFabTop']>
     readonly clearLoginCancelled: UnwrapRef<typeof import('./utils/login-guard')['clearLoginCancelled']>
+    readonly closeAssistantSheet: UnwrapRef<typeof import('./composables/useAssistantSheet')['closeAssistantSheet']>
+    readonly computeAiFabBounds: UnwrapRef<typeof import('./utils/ai-fab-layout')['computeAiFabBounds']>
     readonly computed: UnwrapRef<typeof import('vue')['computed']>
     readonly computedAsync: UnwrapRef<typeof import('@vueuse/core')['computedAsync']>
     readonly computedEager: UnwrapRef<typeof import('@vueuse/core')['computedEager']>
@@ -383,6 +442,7 @@ declare module 'vue' {
     readonly createSharedComposable: UnwrapRef<typeof import('@vueuse/core')['createSharedComposable']>
     readonly createTemplatePromise: UnwrapRef<typeof import('@vueuse/core')['createTemplatePromise']>
     readonly createUnrefFn: UnwrapRef<typeof import('@vueuse/core')['createUnrefFn']>
+    readonly currentRoute: UnwrapRef<typeof import('./composables/useAssistantSheet')['currentRoute']>
     readonly customRef: UnwrapRef<typeof import('vue')['customRef']>
     readonly debouncedRef: UnwrapRef<typeof import('@vueuse/core')['debouncedRef']>
     readonly debouncedWatch: UnwrapRef<typeof import('@vueuse/core')['debouncedWatch']>
@@ -395,25 +455,31 @@ declare module 'vue' {
     readonly formatNoticeStartTime: UnwrapRef<typeof import('./composables/useChannelsLive')['formatNoticeStartTime']>
     readonly getChannelsLiveSnapshot: UnwrapRef<typeof import('./composables/useChannelsLive')['getChannelsLiveSnapshot']>
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
+    readonly getCurrentProductSlug: UnwrapRef<typeof import('./composables/useAssistantSheet')['getCurrentProductSlug']>
     readonly getCurrentScope: UnwrapRef<typeof import('vue')['getCurrentScope']>
+    readonly groupSessionsByTime: UnwrapRef<typeof import('./utils/ai-chat-helpers')['groupSessionsByTime']>
     readonly h: UnwrapRef<typeof import('vue')['h']>
     readonly hideLoading: UnwrapRef<typeof import('./stores/loading')['hideLoading']>
     readonly http: UnwrapRef<typeof import('./utils/http')['default']>
     readonly ignorableWatch: UnwrapRef<typeof import('@vueuse/core')['ignorableWatch']>
     readonly inject: UnwrapRef<typeof import('vue')['inject']>
     readonly injectLocal: UnwrapRef<typeof import('@vueuse/core')['injectLocal']>
+    readonly isAiFabHiddenRoute: UnwrapRef<typeof import('./utils/ai-chat-helpers')['isAiFabHiddenRoute']>
+    readonly isAiTabBarRoute: UnwrapRef<typeof import('./utils/ai-fab-layout')['isAiTabBarRoute']>
+    readonly isArticlePopupDismissed: UnwrapRef<typeof import('./utils/article-display')['isArticlePopupDismissed']>
     readonly isDefined: UnwrapRef<typeof import('@vueuse/core')['isDefined']>
     readonly isLoginRecentlyCancelled: UnwrapRef<typeof import('./utils/login-guard')['isLoginRecentlyCancelled']>
     readonly isProxy: UnwrapRef<typeof import('vue')['isProxy']>
     readonly isReactive: UnwrapRef<typeof import('vue')['isReactive']>
     readonly isReadonly: UnwrapRef<typeof import('vue')['isReadonly']>
     readonly isRef: UnwrapRef<typeof import('vue')['isRef']>
+    readonly isSimulatedVoiceEnv: UnwrapRef<typeof import('./composables/useAssistantVoice')['isSimulatedVoiceEnv']>
     readonly makeDestructurable: UnwrapRef<typeof import('@vueuse/core')['makeDestructurable']>
-    readonly markAiRemoScroll: UnwrapRef<typeof import('./composables/useAiRemoRetract')['markAiRemoScroll']>
-    readonly markAiRemoTouch: UnwrapRef<typeof import('./composables/useAiRemoRetract')['markAiRemoTouch']>
+    readonly markArticlePopupDismissed: UnwrapRef<typeof import('./utils/article-display')['markArticlePopupDismissed']>
     readonly markLoginCancelled: UnwrapRef<typeof import('./utils/login-guard')['markLoginCancelled']>
     readonly markRaw: UnwrapRef<typeof import('vue')['markRaw']>
     readonly nextTick: UnwrapRef<typeof import('vue')['nextTick']>
+    readonly normalizeRoutePath: UnwrapRef<typeof import('./utils/ai-chat-helpers')['normalizeRoutePath']>
     readonly onActivated: UnwrapRef<typeof import('vue')['onActivated']>
     readonly onAddToFavorites: UnwrapRef<typeof import('@dcloudio/uni-app')['onAddToFavorites']>
     readonly onBackPress: UnwrapRef<typeof import('@dcloudio/uni-app')['onBackPress']>
@@ -457,9 +523,15 @@ declare module 'vue' {
     readonly onUnmounted: UnwrapRef<typeof import('vue')['onUnmounted']>
     readonly onUpdated: UnwrapRef<typeof import('vue')['onUpdated']>
     readonly onWatcherCleanup: UnwrapRef<typeof import('vue')['onWatcherCleanup']>
+    readonly openAssistantSheet: UnwrapRef<typeof import('./composables/useAssistantSheet')['openAssistantSheet']>
     readonly openChannelsLive: UnwrapRef<typeof import('./composables/useChannelsLive')['openChannelsLive']>
+    readonly parseInlineMarkdown: UnwrapRef<typeof import('./utils/ai-chat-helpers')['parseInlineMarkdown']>
+    readonly parseLightMarkdown: UnwrapRef<typeof import('./utils/ai-chat-helpers')['parseLightMarkdown']>
     readonly pausableWatch: UnwrapRef<typeof import('@vueuse/core')['pausableWatch']>
+    readonly pickBannerArticles: UnwrapRef<typeof import('./utils/article-display')['pickBannerArticles']>
     readonly pickChannelsLiveCardView: UnwrapRef<typeof import('./composables/useChannelsLive')['pickChannelsLiveCardView']>
+    readonly pickNormalArticles: UnwrapRef<typeof import('./utils/article-display')['pickNormalArticles']>
+    readonly pickPopupArticle: UnwrapRef<typeof import('./utils/article-display')['pickPopupArticle']>
     readonly provide: UnwrapRef<typeof import('vue')['provide']>
     readonly provideLocal: UnwrapRef<typeof import('@vueuse/core')['provideLocal']>
     readonly reactify: UnwrapRef<typeof import('@vueuse/core')['reactify']>
@@ -476,13 +548,16 @@ declare module 'vue' {
     readonly refThrottled: UnwrapRef<typeof import('@vueuse/core')['refThrottled']>
     readonly refWithControl: UnwrapRef<typeof import('@vueuse/core')['refWithControl']>
     readonly reserveChannelsLive: UnwrapRef<typeof import('./composables/useChannelsLive')['reserveChannelsLive']>
+    readonly resolveAiFabTop: UnwrapRef<typeof import('./utils/ai-fab-layout')['resolveAiFabTop']>
     readonly resolveComponent: UnwrapRef<typeof import('vue')['resolveComponent']>
     readonly resolveRef: UnwrapRef<typeof import('@vueuse/core')['resolveRef']>
     readonly resolveUnref: UnwrapRef<typeof import('@vueuse/core')['resolveUnref']>
+    readonly sanitizeSessionsForStorage: UnwrapRef<typeof import('./composables/useAssistantChat')['sanitizeSessionsForStorage']>
     readonly shallowReactive: UnwrapRef<typeof import('vue')['shallowReactive']>
     readonly shallowReadonly: UnwrapRef<typeof import('vue')['shallowReadonly']>
     readonly shallowRef: UnwrapRef<typeof import('vue')['shallowRef']>
     readonly showLoading: UnwrapRef<typeof import('./stores/loading')['showLoading']>
+    readonly syncCurrentRoute: UnwrapRef<typeof import('./composables/useAssistantSheet')['syncCurrentRoute']>
     readonly syncRef: UnwrapRef<typeof import('@vueuse/core')['syncRef']>
     readonly syncRefs: UnwrapRef<typeof import('@vueuse/core')['syncRefs']>
     readonly templateRef: UnwrapRef<typeof import('@vueuse/core')['templateRef']>
@@ -516,6 +591,7 @@ declare module 'vue' {
     readonly useArrayReduce: UnwrapRef<typeof import('@vueuse/core')['useArrayReduce']>
     readonly useArraySome: UnwrapRef<typeof import('@vueuse/core')['useArraySome']>
     readonly useArrayUnique: UnwrapRef<typeof import('@vueuse/core')['useArrayUnique']>
+    readonly useAssistantChat: UnwrapRef<typeof import('./composables/useAssistantChat')['useAssistantChat']>
     readonly useAsyncQueue: UnwrapRef<typeof import('@vueuse/core')['useAsyncQueue']>
     readonly useAsyncState: UnwrapRef<typeof import('@vueuse/core')['useAsyncState']>
     readonly useAttrs: UnwrapRef<typeof import('vue')['useAttrs']>
@@ -671,6 +747,7 @@ declare module 'vue' {
     readonly useWindowFocus: UnwrapRef<typeof import('@vueuse/core')['useWindowFocus']>
     readonly useWindowScroll: UnwrapRef<typeof import('@vueuse/core')['useWindowScroll']>
     readonly useWindowSize: UnwrapRef<typeof import('@vueuse/core')['useWindowSize']>
+    readonly vibrateOnRecordStart: UnwrapRef<typeof import('./composables/useAssistantVoice')['vibrateOnRecordStart']>
     readonly watch: UnwrapRef<typeof import('vue')['watch']>
     readonly watchArray: UnwrapRef<typeof import('@vueuse/core')['watchArray']>
     readonly watchAtMost: UnwrapRef<typeof import('@vueuse/core')['watchAtMost']>

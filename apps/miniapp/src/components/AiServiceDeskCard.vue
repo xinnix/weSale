@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DeskChip, ServiceSummary } from '@/api/serviceDesk'
 import { computed, ref } from 'vue'
+import { openAssistantSheet } from '@/composables/useAssistantSheet'
 
 const props = defineProps<{
   isLoggedIn: boolean
@@ -52,7 +53,7 @@ const TAB_PATHS = new Set([
 
 function runChipAction(action: DeskChip['action']) {
   if (action.type === 'chat') {
-    uni.navigateTo({ url: `/pages/assistant/index?q=${encodeURIComponent(action.q)}` })
+    openAssistantSheet({ q: action.q })
   } else if (TAB_PATHS.has(action.url)) {
     uni.switchTab({ url: action.url })
   } else {
@@ -69,9 +70,9 @@ function goToCustomerService() {
   uni.navigateTo({ url: '/pages/service/index' })
 }
 
-/** 深入交流：进入对话独立页（会话带历史回放，可继续深聊） */
+/** 深入交流：拉起统一半屏对话面板（可切全屏深聊） */
 function goAssistant() {
-  uni.navigateTo({ url: '/pages/assistant/index' })
+  openAssistantSheet()
 }
 </script>
 
@@ -123,7 +124,7 @@ function goAssistant() {
       <!-- AI 主入口：演示式白色问询条 + 黑色「问一问」pill（登录后展示） -->
       <view v-if="isLoggedIn" class="ai-dock" @tap="goAssistant">
         <text class="dock-spark">✦</text>
-        <text class="dock-prompt">护肤、订单、积分，都可以问我</text>
+        <text class="dock-prompt">订单、积分、优惠券，都可以问我</text>
         <view class="dock-ask">
           <text class="dock-ask-text">问一问</text>
         </view>
