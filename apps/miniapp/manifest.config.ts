@@ -74,6 +74,8 @@ export default defineManifestConfig({
       minifyWXML: true,
     },
     usingComponents: true,
+    // 地址页获取微信收货地址（uni.chooseAddress）：微信要求声明隐私接口
+    requiredPrivateInfos: ['chooseAddress'],
     darkmode: true,
     themeLocation: 'theme.json',
     // 企微「联系我」插件（advisor-assignment-plan §1.3 / Phase B）：点击直接拉起加好友半屏。
