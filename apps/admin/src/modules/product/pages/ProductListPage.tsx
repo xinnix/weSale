@@ -1,7 +1,12 @@
+import { useMemo } from 'react';
 import { Space, Button, message, Typography, Tag } from 'antd';
 import type { ColumnType } from 'antd/es/table';
+import { useNavigate } from 'react-router-dom';
+import { isSuperAdminUser } from '@wesale/shared';
 import { StandardListPage } from '../../../shared/components/StandardListPage';
+import { useAuth } from '../../../shared/auth';
 import { ProductForm } from '../components/ProductForm';
+import { stripProductSubmitValues } from '../components/productSubmit';
 import { ProductStatusTag } from '../components/ProductStatusTag';
 import { useUpdate } from '@refinedev/core';
 
@@ -12,6 +17,9 @@ const billingCycleLabels: Record<string, string> = {
   LIFETIME: '终身',
 };
 
+/** 未单独配置商品阈值时的兜底展示阈值（与库存管理全局默认 5 同口径） */
+const DEFAULT_LOW_STOCK_THRESHOLD = 5;
+
 interface ProductRecord {
   id: string;
   name: string;
@@ -21,13 +29,15 @@ interface ProductRecord {
   billingCycle: string;
   category?: string;
   status: string;
+  stock?: number | null;
+  lowStockThreshold?: number | null;
   marketingOnly?: boolean;
   sort: number;
   createdAt: string;
   [key: string]: unknown;
 }
 
-const columns: ColumnType<ProductRecord>[] = [
+const baseColumns: ColumnType<ProductRecord>[] = [
   { title: '商品名称', dataIndex: 'name', key: 'name', width: 200 },
   { title: '标识', dataIndex: 'slug', key: 'slug', width: 140 },
   {
@@ -84,6 +94,60 @@ const columns: ColumnType<ProductRecord>[] = [
 
 export function ProductListPage() {
   const { mutate: updateProduct } = useUpdate();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const canReadInventory =
+    isSuperAdminUser(user) || (user?.permissions ?? []).includes('inventory:read');
+
+  const columns = useMemo<ColumnType<ProductRecord>[]>(() => {
+    const goInventory = (record: ProductRecord) => {
+      navigate(`/products?tab=inventory&keyword=${encodeURIComponent(record.name)}`);
+    };
+
+    const inventoryColumn: ColumnType<ProductRecord> = {
+      title: '库存',
+      dataIndex: 'stock',
+      key: 'stock',
+      width: 130,
+      render: (val: number | null | undefined, record: ProductRecord) => {
+        const threshold = record.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
+        let content;
+        if (val == null) {
+          content = <Tag>不限</Tag>;
+        } else if (val === 0) {
+          content = <Tag color="red">售罄</Tag>;
+        } else {
+          const isLow = val <= threshold;
+          content = (
+            <span>
+              {val}
+              {isLow && (
+                <Tag color="orange" style={{ marginLeft: 6 }}>
+                  低库存
+                </Tag>
+              )}
+            </span>
+          );
+        }
+        if (!canReadInventory) return content;
+        return (
+          <Button
+            type="link"
+            size="small"
+            style={{ padding: 0, height: 'auto' }}
+            onClick={() => goInventory(record)}
+          >
+            {content}
+          </Button>
+        );
+      },
+    };
+
+    const result = [...baseColumns];
+    const categoryIdx = result.findIndex((c) => c.key === 'category');
+    result.splice(categoryIdx + 1, 0, inventoryColumn);
+    return result;
+  }, [canReadInventory, navigate]);
 
   return (
     <StandardListPage<ProductRecord>
@@ -93,6 +157,7 @@ export function ProductListPage() {
       formComponent={ProductForm}
       formWidth={720}
       showDefaultRowActions
+      onBeforeSubmit={(values, ctx) => stripProductSubmitValues(values, ctx.isEdit)}
       searchFields={[{ field: 'search', placeholder: '搜索商品名称/标识' }]}
       filterFields={[
         {

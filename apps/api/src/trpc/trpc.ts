@@ -3,6 +3,7 @@ import { ZodError } from 'zod';
 import { PrismaService } from '../prisma/prisma.service';
 import { FileStorageService } from '../shared/services/file-storage.service';
 import { OrderService } from '../modules/product/services/order.service';
+import { InventoryService } from '../modules/product/services/inventory.service';
 import { WechatPayService } from '../modules/payment/services/wechat-pay.service';
 import { WechatKfApiService } from '../modules/wechat-kf/services/kf-api.service';
 import { WechatService } from '../modules/wechat/wechat.service';
@@ -42,6 +43,7 @@ import { assembleFileUrlsDeep, resolveServerUrl } from '../shared/utils/file-url
 let prismaServiceInstance: PrismaService | null = null;
 let fileStorageServiceInstance: FileStorageService | null = null;
 let orderServiceInstance: OrderService | null = null;
+let inventoryServiceInstance: InventoryService | null = null;
 let wechatPayServiceInstance: WechatPayService | null = null;
 let pointsServiceInstance: PointsService | null = null;
 let membershipServiceInstance: MembershipService | null = null;
@@ -77,6 +79,17 @@ export const setFileStorageService = (fileStorage: FileStorageService) => {
 
 export const setOrderService = (orderService: OrderService) => {
   orderServiceInstance = orderService;
+};
+
+export const setInventoryService = (service: InventoryService) => {
+  inventoryServiceInstance = service;
+};
+
+export const getInventoryService = (): InventoryService => {
+  if (!inventoryServiceInstance) {
+    throw new Error('InventoryService 未注册（应在 main.ts 启动时通过 setInventoryService 注入）');
+  }
+  return inventoryServiceInstance;
 };
 
 export const setCopilotTaskService = (service: CopilotTaskService) => {
