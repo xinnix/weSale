@@ -1,3 +1,4 @@
+import path from 'node:path'
 import process from 'node:process'
 import Uni from '@uni-helper/plugin-uni'
 import UniHelperComponents from '@uni-helper/vite-plugin-uni-components'
@@ -8,6 +9,36 @@ import UnoCSS from 'unocss/vite'
 import AutoImport from 'unplugin-auto-import/vite'
 import { defineConfig, loadEnv } from 'vite'
 import UniPolyfill from 'vite-plugin-uni-polyfill'
+import { formatBuildLog } from './scripts/build-version'
+import { collectBuildVersion, writeVersionJson } from './scripts/collect-build-version'
+
+const miniappRoot = process.cwd()
+const buildVersion = collectBuildVersion(miniappRoot)
+
+/** 构建结束时写入 version.json 并打印本次构建版本 */
+// NOTE: 不 import vite 的 Plugin 类型，避免 vite 5 / vite 7 双版本类型冲突（同上）
+function buildVersionPlugin() {
+  let outDir = ''
+  let isBuild = false
+  let emitted = false
+
+  return {
+    name: 'wesale-build-version',
+    configResolved(config: { command: string; root: string; build: { outDir: string } }) {
+      isBuild = config.command === 'build'
+      const platform = process.env.UNI_PLATFORM
+      outDir = platform
+        ? path.resolve(miniappRoot, 'dist/build', platform)
+        : path.resolve(config.root, config.build.outDir)
+    },
+    closeBundle() {
+      if (!isBuild || emitted) return
+      emitted = true
+      writeVersionJson(outDir, buildVersion)
+      console.log(formatBuildLog(buildVersion))
+    },
+  }
+}
 
 // https://vitejs.dev/config/
 // NOTE: 显式标注返回类型会暴露 vite 7 / vite 5 双版本类型冲突（依赖对齐问题，Phase 1 处理）
@@ -35,6 +66,7 @@ export default defineConfig(({ mode }) => {
         : undefined,
     define: {
       'import.meta.env.VITE_API_BASE_URL': JSON.stringify(env.VITE_API_BASE_URL),
+      '__APP_VERSION__': JSON.stringify(buildVersion),
     },
     resolve: {
       // pnpm 布局下必须跟随真实路径解析依赖（preserveSymlinks=true 会导致 H5
@@ -68,6 +100,7 @@ export default defineConfig(({ mode }) => {
       // https://github.com/antfu/unocss
       // see unocss.config.ts for config
       UnoCSS(),
+      buildVersionPlugin(),
     ],
   }
 })

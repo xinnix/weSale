@@ -3,6 +3,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { authApi } from '@/api/auth'
 import { pointsApi } from '@/api/points'
+import { APP_VERSION, formatVersionDetail, formatVersionLine } from '@/config/version'
 
 definePage({
   style: {
@@ -156,6 +157,17 @@ function goToService() {
 
 function goToEditProfile() {
   uni.navigateTo({ url: '/pages/profile/edit' })
+}
+
+const versionLine = formatVersionLine(APP_VERSION)
+
+function showVersionDetail() {
+  uni.showModal({
+    title: '版本信息',
+    content: formatVersionDetail(APP_VERSION),
+    showCancel: false,
+    confirmText: '知道了',
+  })
 }
 
 function goToAgreement(type: 'user' | 'privacy') {
@@ -313,6 +325,11 @@ function handleLogout() {
     <!-- 退出登录 -->
     <view v-if="isLoggedIn" class="logout-btn" @tap="handleLogout">
       <text class="logout-text">退出登录</text>
+    </view>
+
+    <!-- 版本号：构建期自动注入，点击查看详情 -->
+    <view class="version-row" @tap="showVersionDetail">
+      <text class="version-text">{{ versionLine }}</text>
     </view>
   </view>
 </template>
@@ -676,5 +693,23 @@ function handleLogout() {
   font-size: 28rpx;
   font-weight: 700;
   color: #e5484d;
+}
+
+.version-row {
+  display: flex;
+  justify-content: center;
+  padding: 24rpx 0 8rpx;
+  transition: opacity 0.2s ease;
+
+  &:active {
+    opacity: 0.6;
+  }
+}
+
+.version-text {
+  font-size: 20rpx;
+  color: #8a8a92;
+  line-height: 1.4;
+  letter-spacing: 0.5rpx;
 }
 </style>
