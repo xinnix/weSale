@@ -417,8 +417,10 @@ async function main() {
     });
   }
 
-  // Admin gets all except delete
-  const adminPermissions = permissions.filter((p) => !p.action.includes('delete'));
+  // Admin gets all except delete（数据重置 system:reset 为超管专属能力，不授予 admin）
+  const adminPermissions = permissions.filter(
+    (p) => !p.action.includes('delete') && !(p.resource === 'system' && p.action === 'reset'),
+  );
   for (const permission of adminPermissions) {
     await prisma.rolePermission.upsert({
       where: {

@@ -3599,3 +3599,28 @@ export type {
   PointsNoticePendingOutput,
   PointsNoticeDisplayedInput,
 } from './store-coupon.js';
+
+export {
+  DATA_RESET_CONFIRM_TEXT,
+  DATA_RESET_GROUPS,
+  DATA_RESET_HARD_PROTECTED_TABLES,
+  DATA_RESET_TABLE_COMMENTS,
+  DATA_RESET_TABLE_GROUP,
+  DATA_RESET_RESETTABLE_TABLES,
+  DATA_RESET_PRESET_TEST_TABLES,
+  isHardProtectedTable,
+  isResettableTable,
+  isDataResetEnabled,
+  computeDataResetClosure,
+} from './data-reset.js';
+export type {
+  DataResetTableDef,
+  DataResetGroupDef,
+  DataResetForeignKeyEdge,
+  DataResetClosure,
+  DataResetTableStatus,
+  DataResetGroupStatus,
+  DataResetStatusResult,
+  DataResetTableResult,
+  DataResetResult,
+} from './data-reset.js';

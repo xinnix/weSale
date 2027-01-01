@@ -1,5 +1,6 @@
 import {
   AppstoreOutlined,
+  ClearOutlined,
   CustomerServiceOutlined,
   RobotOutlined,
   SettingOutlined,
@@ -16,6 +17,7 @@ import { type SettingDomain } from '@wesale/shared';
  * - 微信生态：小程序/支付/企微主应用/侧边栏的接入与凭据
  * - 客服接待：微信客服的接入凭据与接待策略/话术/合规/媒体回执
  * - 基础与存储：公网地址、文件存储
+ * - 数据重置：清空业务数据（仅超管 + 服务端 DATA_RESET_ENABLED=true 时可用）
  *
  * Tab ↔ 配置域映射是唯一手工维护点；Tab 内分组清单从 SETTING_GROUPS 按 domain
  * 单源推导（catalog 加组时按其 domain 自动落 Tab，禁止在此硬编码组 key）。
@@ -64,12 +66,21 @@ export const SETTINGS_TAB_ITEMS = [
     domains: ['base'],
     extraPermissions: [],
   },
+  {
+    key: 'reset-data',
+    label: '数据重置',
+    icon: ClearOutlined,
+    domains: null,
+    extraPermissions: ['system:reset'],
+    superAdminOnly: true,
+  },
 ] as const satisfies ReadonlyArray<{
   key: string;
   label: string;
   icon: typeof AppstoreOutlined;
   domains: readonly SettingDomain[] | null;
   extraPermissions: readonly string[];
+  superAdminOnly?: boolean;
 }>;
 
 /** Tab 内配置域集合，供 Tab 内分组推导与 Tab 级权限裁剪（总览页无域） */
