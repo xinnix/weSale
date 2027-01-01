@@ -79,6 +79,13 @@ export default defineManifestConfig({
     usingComponents: true,
     // 地址页获取微信收货地址（uni.chooseAddress）：微信要求声明隐私接口
     requiredPrivateInfos: ['chooseAddress'],
+    permission: {
+      // @uni-helper/uni-types 的 manifest 类型未收录 scope.record（录音权限）
+      ...({ 'scope.record': { desc: '用于小如语音输入，将你的语音转为文字' } } as Record<
+        string,
+        { desc: string }
+      >),
+    },
     darkmode: true,
     themeLocation: 'theme.json',
     // 企微「联系我」插件（advisor-assignment-plan §1.3 / Phase B）：点击直接拉起加好友半屏。

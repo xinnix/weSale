@@ -14,17 +14,21 @@ declare global {
   const CANCEL_SLIDE_PX: typeof import('./composables/useAssistantVoice')['CANCEL_SLIDE_PX']
   const EDIT_SLIDE_PX: typeof import('./composables/useAssistantVoice')['EDIT_SLIDE_PX']
   const EffectScope: typeof import('vue')['EffectScope']
+  const HOME_PAGE_URL: typeof import('./utils/nav-entry')['HOME_PAGE_URL']
   const MAX_ASSISTANT_SESSIONS: typeof import('./composables/useAssistantChat')['MAX_ASSISTANT_SESSIONS']
   const MAX_RECORD_MS: typeof import('./composables/useAssistantVoice')['MAX_RECORD_MS']
   const MAX_RECORD_SECONDS: typeof import('./composables/useAssistantVoice')['MAX_RECORD_SECONDS']
   const MIN_RECORD_MS: typeof import('./composables/useAssistantVoice')['MIN_RECORD_MS']
+  const TAB_BAR_PAGES: typeof import('./utils/nav-entry')['TAB_BAR_PAGES']
   const aiRemoRetracted: typeof import('./composables/useAiRemoRetract')['aiRemoRetracted']
   const articlePopupDismissedKey: typeof import('./utils/article-display')['articlePopupDismissedKey']
   const asyncComputed: typeof import('@vueuse/core')['asyncComputed']
   const autoResetRef: typeof import('@vueuse/core')['autoResetRef']
   const buildMallCategoryGroups: typeof import('./utils/mall-category')['buildMallCategoryGroups']
   const buildSessionTitle: typeof import('./utils/ai-chat-helpers')['buildSessionTitle']
+  const checkPrivacyAuthorization: typeof import('./utils/record-permission')['checkPrivacyAuthorization']
   const clampAiFabTop: typeof import('./utils/ai-fab-layout')['clampAiFabTop']
+  const classifyRecordError: typeof import('./utils/record-permission')['classifyRecordError']
   const clearLoginCancelled: typeof import('./utils/login-guard')['clearLoginCancelled']
   const closeAssistantSheet: typeof import('./composables/useAssistantSheet')['closeAssistantSheet']
   const computeAiFabBounds: typeof import('./utils/ai-fab-layout')['computeAiFabBounds']
@@ -55,6 +59,7 @@ declare global {
   const defineComponent: typeof import('vue')['defineComponent']
   const eagerComputed: typeof import('@vueuse/core')['eagerComputed']
   const effectScope: typeof import('vue')['effectScope']
+  const ensureRecordPermission: typeof import('./utils/record-permission')['ensureRecordPermission']
   const extendRef: typeof import('@vueuse/core')['extendRef']
   const formatElapsed: typeof import('./composables/useAssistantVoice')['formatElapsed']
   const formatNoticeStartTime: typeof import('./composables/useChannelsLive')['formatNoticeStartTime']
@@ -62,8 +67,10 @@ declare global {
   const getCurrentInstance: typeof import('vue')['getCurrentInstance']
   const getCurrentProductSlug: typeof import('./composables/useAssistantSheet')['getCurrentProductSlug']
   const getCurrentScope: typeof import('vue')['getCurrentScope']
+  const getRecordScopeState: typeof import('./utils/record-permission')['getRecordScopeState']
   const groupSessionsByTime: typeof import('./utils/ai-chat-helpers')['groupSessionsByTime']
   const h: typeof import('vue')['h']
+  const hasRecordPermissionApi: typeof import('./utils/record-permission')['hasRecordPermissionApi']
   const hideLoading: typeof import('./stores/loading')['hideLoading']
   const http: typeof import('./utils/http')['default']
   const ignorableWatch: typeof import('@vueuse/core')['ignorableWatch']
@@ -79,14 +86,18 @@ declare global {
   const isReadonly: typeof import('vue')['isReadonly']
   const isRef: typeof import('vue')['isRef']
   const isSimulatedVoiceEnv: typeof import('./composables/useAssistantVoice')['isSimulatedVoiceEnv']
+  const isTabBarPage: typeof import('./utils/nav-entry')['isTabBarPage']
   const makeDestructurable: typeof import('@vueuse/core')['makeDestructurable']
+  const mapWechatAddress: typeof import('./utils/wechat-address')['mapWechatAddress']
   const markAiRemoScroll: typeof import('./composables/useAiRemoRetract')['markAiRemoScroll']
   const markAiRemoTouch: typeof import('./composables/useAiRemoRetract')['markAiRemoTouch']
   const markArticlePopupDismissed: typeof import('./utils/article-display')['markArticlePopupDismissed']
   const markLoginCancelled: typeof import('./utils/login-guard')['markLoginCancelled']
   const markRaw: typeof import('vue')['markRaw']
+  const navigateHome: typeof import('./utils/nav-entry')['navigateHome']
   const nextTick: typeof import('vue')['nextTick']
   const normalizeRoutePath: typeof import('./utils/ai-chat-helpers')['normalizeRoutePath']
+  const normalizeWechatPhone: typeof import('./utils/wechat-address')['normalizeWechatPhone']
   const onActivated: typeof import('vue')['onActivated']
   const onAddToFavorites: typeof import('@dcloudio/uni-app')['onAddToFavorites']
   const onBackPress: typeof import('@dcloudio/uni-app')['onBackPress']
@@ -154,9 +165,11 @@ declare global {
   const refDefault: typeof import('@vueuse/core')['refDefault']
   const refThrottled: typeof import('@vueuse/core')['refThrottled']
   const refWithControl: typeof import('@vueuse/core')['refWithControl']
+  const requestRecordScopeAuthorization: typeof import('./utils/record-permission')['requestRecordScopeAuthorization']
   const reserveChannelsLive: typeof import('./composables/useChannelsLive')['reserveChannelsLive']
   const resolveAiFabTop: typeof import('./utils/ai-fab-layout')['resolveAiFabTop']
   const resolveComponent: typeof import('vue')['resolveComponent']
+  const resolveNavEntry: typeof import('./utils/nav-entry')['resolveNavEntry']
   const resolveRef: typeof import('@vueuse/core')['resolveRef']
   const resolveUnref: typeof import('@vueuse/core')['resolveUnref']
   const sanitizeSessionsForStorage: typeof import('./composables/useAssistantChat')['sanitizeSessionsForStorage']
@@ -395,6 +408,15 @@ declare global {
   // @ts-ignore
   export type { MallCategoryGroup } from './utils/mall-category'
   import('./utils/mall-category')
+  // @ts-ignore
+  export type { NavEntry, HomeNavApi } from './utils/nav-entry'
+  import('./utils/nav-entry')
+  // @ts-ignore
+  export type { RecordErrorKind, RecordPermissionReason, RecordPermissionResult, PrivacyCheckResult, RecordScopeState, EnsureRecordPermissionOptions } from './utils/record-permission'
+  import('./utils/record-permission')
+  // @ts-ignore
+  export type { WechatAddressRaw, AddressFormFields } from './utils/wechat-address'
+  import('./utils/wechat-address')
 }
 
 // for vue template auto import
@@ -410,16 +432,20 @@ declare module 'vue' {
     readonly CANCEL_SLIDE_PX: UnwrapRef<typeof import('./composables/useAssistantVoice')['CANCEL_SLIDE_PX']>
     readonly EDIT_SLIDE_PX: UnwrapRef<typeof import('./composables/useAssistantVoice')['EDIT_SLIDE_PX']>
     readonly EffectScope: UnwrapRef<typeof import('vue')['EffectScope']>
+    readonly HOME_PAGE_URL: UnwrapRef<typeof import('./utils/nav-entry')['HOME_PAGE_URL']>
     readonly MAX_ASSISTANT_SESSIONS: UnwrapRef<typeof import('./composables/useAssistantChat')['MAX_ASSISTANT_SESSIONS']>
     readonly MAX_RECORD_MS: UnwrapRef<typeof import('./composables/useAssistantVoice')['MAX_RECORD_MS']>
     readonly MAX_RECORD_SECONDS: UnwrapRef<typeof import('./composables/useAssistantVoice')['MAX_RECORD_SECONDS']>
     readonly MIN_RECORD_MS: UnwrapRef<typeof import('./composables/useAssistantVoice')['MIN_RECORD_MS']>
+    readonly TAB_BAR_PAGES: UnwrapRef<typeof import('./utils/nav-entry')['TAB_BAR_PAGES']>
     readonly articlePopupDismissedKey: UnwrapRef<typeof import('./utils/article-display')['articlePopupDismissedKey']>
     readonly asyncComputed: UnwrapRef<typeof import('@vueuse/core')['asyncComputed']>
     readonly autoResetRef: UnwrapRef<typeof import('@vueuse/core')['autoResetRef']>
     readonly buildMallCategoryGroups: UnwrapRef<typeof import('./utils/mall-category')['buildMallCategoryGroups']>
     readonly buildSessionTitle: UnwrapRef<typeof import('./utils/ai-chat-helpers')['buildSessionTitle']>
+    readonly checkPrivacyAuthorization: UnwrapRef<typeof import('./utils/record-permission')['checkPrivacyAuthorization']>
     readonly clampAiFabTop: UnwrapRef<typeof import('./utils/ai-fab-layout')['clampAiFabTop']>
+    readonly classifyRecordError: UnwrapRef<typeof import('./utils/record-permission')['classifyRecordError']>
     readonly clearLoginCancelled: UnwrapRef<typeof import('./utils/login-guard')['clearLoginCancelled']>
     readonly closeAssistantSheet: UnwrapRef<typeof import('./composables/useAssistantSheet')['closeAssistantSheet']>
     readonly computeAiFabBounds: UnwrapRef<typeof import('./utils/ai-fab-layout')['computeAiFabBounds']>
@@ -450,6 +476,7 @@ declare module 'vue' {
     readonly defineComponent: UnwrapRef<typeof import('vue')['defineComponent']>
     readonly eagerComputed: UnwrapRef<typeof import('@vueuse/core')['eagerComputed']>
     readonly effectScope: UnwrapRef<typeof import('vue')['effectScope']>
+    readonly ensureRecordPermission: UnwrapRef<typeof import('./utils/record-permission')['ensureRecordPermission']>
     readonly extendRef: UnwrapRef<typeof import('@vueuse/core')['extendRef']>
     readonly formatElapsed: UnwrapRef<typeof import('./composables/useAssistantVoice')['formatElapsed']>
     readonly formatNoticeStartTime: UnwrapRef<typeof import('./composables/useChannelsLive')['formatNoticeStartTime']>
@@ -457,8 +484,10 @@ declare module 'vue' {
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
     readonly getCurrentProductSlug: UnwrapRef<typeof import('./composables/useAssistantSheet')['getCurrentProductSlug']>
     readonly getCurrentScope: UnwrapRef<typeof import('vue')['getCurrentScope']>
+    readonly getRecordScopeState: UnwrapRef<typeof import('./utils/record-permission')['getRecordScopeState']>
     readonly groupSessionsByTime: UnwrapRef<typeof import('./utils/ai-chat-helpers')['groupSessionsByTime']>
     readonly h: UnwrapRef<typeof import('vue')['h']>
+    readonly hasRecordPermissionApi: UnwrapRef<typeof import('./utils/record-permission')['hasRecordPermissionApi']>
     readonly hideLoading: UnwrapRef<typeof import('./stores/loading')['hideLoading']>
     readonly http: UnwrapRef<typeof import('./utils/http')['default']>
     readonly ignorableWatch: UnwrapRef<typeof import('@vueuse/core')['ignorableWatch']>
@@ -474,12 +503,16 @@ declare module 'vue' {
     readonly isReadonly: UnwrapRef<typeof import('vue')['isReadonly']>
     readonly isRef: UnwrapRef<typeof import('vue')['isRef']>
     readonly isSimulatedVoiceEnv: UnwrapRef<typeof import('./composables/useAssistantVoice')['isSimulatedVoiceEnv']>
+    readonly isTabBarPage: UnwrapRef<typeof import('./utils/nav-entry')['isTabBarPage']>
     readonly makeDestructurable: UnwrapRef<typeof import('@vueuse/core')['makeDestructurable']>
+    readonly mapWechatAddress: UnwrapRef<typeof import('./utils/wechat-address')['mapWechatAddress']>
     readonly markArticlePopupDismissed: UnwrapRef<typeof import('./utils/article-display')['markArticlePopupDismissed']>
     readonly markLoginCancelled: UnwrapRef<typeof import('./utils/login-guard')['markLoginCancelled']>
     readonly markRaw: UnwrapRef<typeof import('vue')['markRaw']>
+    readonly navigateHome: UnwrapRef<typeof import('./utils/nav-entry')['navigateHome']>
     readonly nextTick: UnwrapRef<typeof import('vue')['nextTick']>
     readonly normalizeRoutePath: UnwrapRef<typeof import('./utils/ai-chat-helpers')['normalizeRoutePath']>
+    readonly normalizeWechatPhone: UnwrapRef<typeof import('./utils/wechat-address')['normalizeWechatPhone']>
     readonly onActivated: UnwrapRef<typeof import('vue')['onActivated']>
     readonly onAddToFavorites: UnwrapRef<typeof import('@dcloudio/uni-app')['onAddToFavorites']>
     readonly onBackPress: UnwrapRef<typeof import('@dcloudio/uni-app')['onBackPress']>
@@ -547,9 +580,11 @@ declare module 'vue' {
     readonly refDefault: UnwrapRef<typeof import('@vueuse/core')['refDefault']>
     readonly refThrottled: UnwrapRef<typeof import('@vueuse/core')['refThrottled']>
     readonly refWithControl: UnwrapRef<typeof import('@vueuse/core')['refWithControl']>
+    readonly requestRecordScopeAuthorization: UnwrapRef<typeof import('./utils/record-permission')['requestRecordScopeAuthorization']>
     readonly reserveChannelsLive: UnwrapRef<typeof import('./composables/useChannelsLive')['reserveChannelsLive']>
     readonly resolveAiFabTop: UnwrapRef<typeof import('./utils/ai-fab-layout')['resolveAiFabTop']>
     readonly resolveComponent: UnwrapRef<typeof import('vue')['resolveComponent']>
+    readonly resolveNavEntry: UnwrapRef<typeof import('./utils/nav-entry')['resolveNavEntry']>
     readonly resolveRef: UnwrapRef<typeof import('@vueuse/core')['resolveRef']>
     readonly resolveUnref: UnwrapRef<typeof import('@vueuse/core')['resolveUnref']>
     readonly sanitizeSessionsForStorage: UnwrapRef<typeof import('./composables/useAssistantChat')['sanitizeSessionsForStorage']>
