@@ -579,14 +579,18 @@ const fileUrlAssemblyMiddleware = t.middleware(async ({ next }) => {
 });
 
 // Business error middleware: catches BusinessException and converts to TRPCError
+// tRPC v11 的 next() 返回结果对象（不抛出异常），因此按 result.ok + result.error(.cause) 转换；
+// 否则 BusinessException 会被 tRPC 兜底成 500 INTERNAL_SERVER_ERROR（丢失 409/400 等业务状态码）。
 const businessErrorMiddleware = t.middleware(async ({ next }) => {
-  try {
-    return await next();
-  } catch (error) {
-    const trpcError = businessExceptionToTRPCError(error);
+  const result = await next();
+  const error = (result as { ok: boolean; error?: unknown }).error;
+  if (!result.ok && error !== undefined) {
+    const trpcError =
+      businessExceptionToTRPCError(error) ??
+      businessExceptionToTRPCError((error as { cause?: unknown } | null)?.cause);
     if (trpcError) throw trpcError;
-    throw error;
   }
+  return result;
 });
 
 export const publicProcedure = t.procedure
